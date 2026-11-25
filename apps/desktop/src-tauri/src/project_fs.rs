@@ -395,7 +395,7 @@ pub fn rename(root: &Path, from: &str, to: &str) -> FsResult<()> {
     rename_with_retry(&source, &target).map_err(|e| FsErr::io(from, &e))
 }
 
-/// `<parent>/<name>`; `name` must be a single, non-empty folder name.
+/// `<parent>/<name>` (or `<name>-2`, … when taken); `name` must be a single, non-empty folder name.
 pub fn create_project_dir(parent_dir: &Path, name: &str) -> Result<PathBuf, String> {
     let name = name.trim();
     let invalid = name.is_empty()
@@ -405,16 +405,26 @@ pub fn create_project_dir(parent_dir: &Path, name: &str) -> Result<PathBuf, Stri
     if invalid {
         return Err(format!("\"{name}\" is not a valid folder name."));
     }
-    let dir = parent_dir.join(name);
-    if dir.exists() && fs::read_dir(&dir).map_or(true, |mut entries| entries.next().is_some()) {
-        return Err(format!(
-            "{} already exists and is not empty.",
-            dir.display()
-        ));
+    // `name`, else `name-2`, `name-3`, … : the first that doesn't exist or is an empty folder.
+    for n in 1..=99 {
+        let candidate = if n == 1 {
+            name.to_string()
+        } else {
+            format!("{name}-{n}")
+        };
+        let dir = parent_dir.join(&candidate);
+        let free =
+            !dir.exists() || fs::read_dir(&dir).is_ok_and(|mut entries| entries.next().is_none());
+        if free {
+            fs::create_dir_all(&dir)
+                .map_err(|error| format!("Could not create {}: {error}", dir.display()))?;
+            return Ok(dir);
+        }
     }
-    fs::create_dir_all(&dir)
-        .map_err(|error| format!("Could not create {}: {error}", dir.display()))?;
-    Ok(dir)
+    Err(format!(
+        "{} already has folders \"{name}\" to \"{name}-99\": choose another location.",
+        parent_dir.display()
+    ))
 }
 
 // --- Commands --------------------------------------------------------------------------------------
@@ -825,16 +835,24 @@ mod tests {
     }
 
     #[test]
-    fn creates_project_folders_only_where_empty() {
+    fn creates_project_folders_where_free_with_a_numbered_fallback() {
         let tmp = TempDir::new("create");
-        let dir = create_project_dir(&tmp.0, " My API ").unwrap();
-        assert!(dir.ends_with("My API"));
+        let dir = create_project_dir(&tmp.0, " pigeon ").unwrap();
+        assert!(dir.ends_with("pigeon"));
         assert!(
-            create_project_dir(&tmp.0, "My API").is_ok(),
-            "empty folder is fine"
+            create_project_dir(&tmp.0, "pigeon")
+                .unwrap()
+                .ends_with("pigeon"),
+            "an empty folder is reused"
         );
         fs::write(dir.join("x"), b"").unwrap();
-        assert!(create_project_dir(&tmp.0, "My API").is_err());
+        let second = create_project_dir(&tmp.0, "pigeon").unwrap();
+        assert!(second.ends_with("pigeon-2"), "{}", second.display());
+        fs::write(tmp.0.join("pigeon-3"), b"a file").unwrap();
+        fs::write(second.join("x"), b"").unwrap();
+        assert!(create_project_dir(&tmp.0, "pigeon")
+            .unwrap()
+            .ends_with("pigeon-4"));
         for bad in ["", "a/b", "..", "a:b"] {
             assert!(create_project_dir(&tmp.0, bad).is_err(), "{bad}");
         }

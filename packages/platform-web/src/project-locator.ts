@@ -86,11 +86,23 @@ export class WebProjectLocator implements ProjectLocator {
     if (!this.canPickFolders) return this.createBrowserWorkspace(name);
     const parent = await this.#pick();
     if (!parent) return null;
-    const folder = await parent.getDirectoryHandle(name, { create: true });
-    for await (const _entry of (folder as unknown as { keys(): AsyncIterable<string> }).keys()) {
-      throw new Error(`The folder "${name}" already exists and is not empty.`);
+    // `name`, else `name-2`, `name-3`, …: the first that doesn't exist or is an empty folder.
+    for (let n = 1; n <= 99; n++) {
+      const candidate = n === 1 ? name : `${name}-${n}`;
+      let folder: FileSystemDirectoryHandle;
+      try {
+        folder = await parent.getDirectoryHandle(candidate, { create: true });
+      } catch {
+        continue; // a file has that name
+      }
+      let empty = true;
+      for await (const _entry of (folder as unknown as { keys(): AsyncIterable<string> }).keys()) {
+        empty = false;
+        break;
+      }
+      if (empty) return this.#remember(folder);
     }
-    return this.#remember(folder);
+    throw new Error(`That folder already has "${name}" to "${name}-99": choose another location.`);
   }
 
   async createBrowserWorkspace(name: string): Promise<ProjectLocation> {

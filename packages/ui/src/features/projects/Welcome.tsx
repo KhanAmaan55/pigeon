@@ -34,14 +34,16 @@ export function Welcome() {
   const importProjectZip = useAppStore((s) => s.importProjectZip);
   const importIntoNewProject = useAppStore((s) => s.importIntoNewProject);
   const clearError = useAppStore((s) => s.clearError);
-  /** Which "new project" form is open. */
-  const [creating, setCreating] = useState<'folder' | 'workspace' | null>(null);
+  /**
+   * The name form is only for browser workspaces (they have no folder to tell them apart). Create
+   * project goes straight to the location picker and makes a "pigeon" folder there (PIGN-062).
+   */
+  const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const create = creating === 'workspace' ? createWorkspace : createProject;
-    void create(name).then(() => setCreating(null));
+    void createWorkspace(name).then(() => setCreating(false));
   };
 
   return (
@@ -56,7 +58,11 @@ export function Welcome() {
       {canOpenFolders || canUseWorkspaces ? (
         <div className="flex flex-col gap-2">
           {creating ? (
-            <form aria-label="Create project" className="flex flex-col gap-2" onSubmit={submit}>
+            <form
+              aria-label="New browser workspace"
+              className="flex flex-col gap-2"
+              onSubmit={submit}
+            >
               <Input
                 aria-label="Project name"
                 data-testid="create-project-name"
@@ -73,9 +79,9 @@ export function Welcome() {
                   data-testid="create-project-submit"
                   className="flex-1"
                 >
-                  {creating === 'workspace' ? 'Create workspace' : 'Choose location…'}
+                  Create workspace
                 </Button>
-                <Button onClick={() => setCreating(null)}>Cancel</Button>
+                <Button onClick={() => setCreating(false)}>Cancel</Button>
               </div>
             </form>
           ) : (
@@ -85,7 +91,8 @@ export function Welcome() {
                   variant="primary"
                   data-testid="create-project"
                   disabled={busy}
-                  onClick={() => setCreating('folder')}
+                  title="Choose where to create it: Pigeon makes a “pigeon” folder there. Rename the project later from the explorer."
+                  onClick={() => void createProject()}
                   icon={<FolderPlus aria-hidden />}
                   className="w-full"
                 >
@@ -97,7 +104,7 @@ export function Welcome() {
                   variant={canOpenFolders ? 'secondary' : 'primary'}
                   data-testid="new-browser-workspace"
                   disabled={busy}
-                  onClick={() => setCreating('workspace')}
+                  onClick={() => setCreating(true)}
                   icon={<Database aria-hidden />}
                   className="w-full"
                 >

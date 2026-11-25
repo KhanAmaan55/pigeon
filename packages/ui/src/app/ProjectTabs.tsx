@@ -1,5 +1,6 @@
 import { Plus, X } from 'lucide-react';
 import { useState } from 'react';
+import { useStore } from 'zustand';
 
 import { IconButton } from '../components/IconButton';
 import {
@@ -67,7 +68,7 @@ export function ProjectTabs() {
                   : 'hover:bg-hover hover:text-fg'
               }`}
             >
-              <span className="truncate">{project.session.name || 'Untitled project'}</span>
+              <ProjectName project={project} />
               {/* Not a button inside the tab (axe nested-interactive): the keyboard closes a
                 project with File → Close Project or the command palette. */}
               <span
@@ -120,4 +121,10 @@ export function ProjectTabs() {
       </Dialog>
     </div>
   );
+}
+
+/** The project's working name, so a rename shows before it is committed (PIGN-062). */
+function ProjectName({ project }: { project: OpenProject }) {
+  const name = useStore(project.store, (state) => state.model.name);
+  return <span className="truncate">{name || 'Untitled project'}</span>;
 }

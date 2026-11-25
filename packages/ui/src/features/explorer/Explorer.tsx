@@ -9,6 +9,7 @@ import {
   FileInput,
   Folder,
   Library,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -46,6 +47,7 @@ import { useRunner } from '../runner/Runner';
 import { GitDot, GitIgnoredBanner } from '../git/git-status';
 import { ExportDialog } from '../import-export/ExportDialog';
 import { disposeTabEditor } from '../tabs/editor-registry';
+import { useCommand } from '../command-palette/CommandsProvider';
 import type { DropPosition } from './actions';
 import {
   duplicate,
@@ -115,6 +117,7 @@ function ProjectExplorer({ project }: { project: OpenProject }) {
   const filter = useProjectState((s) => s.filter, '');
   const readOnly = useProjectState((s) => s.readOnly, false);
   const [error, setError] = useState<string | null>(null);
+  const [renamingProject, setRenamingProject] = useState(false);
   const [deleting, setDeleting] = useState<TreeRow | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
   const runner = useRunner();
@@ -147,6 +150,9 @@ function ProjectExplorer({ project }: { project: OpenProject }) {
     observeElementRect: (instance, callback) =>
       observeElementRect(instance, (rect) => callback(rect.height === 0 ? FALLBACK_RECT : rect)),
   });
+
+  // Command palette → Project: Rename project (PIGN-062).
+  useCommand('project.rename', readOnly ? undefined : () => setRenamingProject(true));
 
   /** Runs an edit; command errors (e.g. a read-only project) show above the tree. */
   const edit = (action: () => void) => {
@@ -301,12 +307,43 @@ function ProjectExplorer({ project }: { project: OpenProject }) {
   return (
     <div data-testid="explorer" className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
-        <span
-          data-testid="explorer-project-name"
-          className="min-w-0 flex-1 truncate text-sm font-semibold text-fg"
-        >
-          {model?.name || 'Untitled project'}
-        </span>
+        {renamingProject ? (
+          <RenameInput
+            name={model?.name ?? ''}
+            label="Project name"
+            testId="project-rename-input"
+            onDone={(next) => {
+              setRenamingProject(false);
+              if (next.trim() !== '' && next.trim() !== model?.name) {
+                edit(() => session.apply({ type: 'setProjectInfo', name: next }));
+              }
+            }}
+            onCancel={() => setRenamingProject(false)}
+          />
+        ) : (
+          <span className="group/name flex min-w-0 flex-1 items-center gap-0.5">
+            <span
+              data-testid="explorer-project-name"
+              title={readOnly ? undefined : 'Double-click to rename the project'}
+              onDoubleClick={() => !readOnly && setRenamingProject(true)}
+              className="min-w-0 truncate text-sm font-semibold text-fg"
+            >
+              {model?.name || 'Untitled project'}
+            </span>
+            {!readOnly && (
+              <button
+                type="button"
+                aria-label="Rename project"
+                title="Rename project (the name in pigeon.json; the folder keeps its name)"
+                data-testid="rename-project"
+                onClick={() => setRenamingProject(true)}
+                className="flex size-6 shrink-0 cursor-default items-center justify-center rounded-full text-fg-muted opacity-0 transition-opacity group-hover/name:opacity-100 hover:bg-hover hover:text-fg focus-visible:opacity-100"
+              >
+                <Pencil size={12} aria-hidden />
+              </button>
+            )}
+          </span>
+        )}
         {session.location.kind === 'browser-workspace' && (
           <WorkspaceBadge persisted={platform.projects.storagePersisted?.()} />
         )}
@@ -911,10 +948,14 @@ function ExplorerRow({
 
 function RenameInput({
   name,
+  label = 'Name',
+  testId = 'explorer-rename-input',
   onDone,
   onCancel,
 }: {
   name: string;
+  label?: string;
+  testId?: string;
   onDone: (name: string) => void;
   onCancel: () => void;
 }) {
@@ -929,8 +970,8 @@ function RenameInput({
   return (
     <Input
       size="sm"
-      aria-label="Name"
-      data-testid="explorer-rename-input"
+      aria-label={label}
+      data-testid={testId}
       autoFocus
       value={value}
       onFocus={(event) => event.currentTarget.select()}

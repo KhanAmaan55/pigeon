@@ -25,6 +25,7 @@ export type CommandId =
   | 'project.previous'
   | 'project.open'
   | 'project.close'
+  | 'project.rename'
   | 'project.export'
   | 'help.webLimitations'
   | 'settings.keyboard'
@@ -156,6 +157,7 @@ export const COMMANDS: readonly CommandDefinition[] = [
   },
   { id: 'project.open', title: 'Open project…', category: 'Project', bindings: [] },
   { id: 'project.close', title: 'Close project', category: 'Project', bindings: [] },
+  { id: 'project.rename', title: 'Rename project', category: 'Project', bindings: [] },
   { id: 'project.export', title: 'Export project…', category: 'Project', bindings: [] },
   { id: 'help.webLimitations', title: 'Web limitations', category: 'Help', bindings: [] },
   { id: 'settings.keyboard', title: 'Keyboard shortcuts', category: 'Help', bindings: [] },

@@ -26,6 +26,11 @@ export const ACTIVE_PROJECT_KEY = 'activeProject';
 /** `app` key: project id → location key of the first folder seen with it (duplicate detection). */
 export const PROJECT_LOCATIONS_KEY = 'projectLocations';
 export const MAX_RECENT_PROJECTS = 10;
+/**
+ * Create project makes a folder with this name (or `pigeon-2`, …) where the user chooses, and
+ * names the project the same; Rename project changes the name later (PIGN-062).
+ */
+export const DEFAULT_PROJECT_NAME = 'pigeon';
 
 export interface RecentProject {
   projectId: string;
@@ -76,7 +81,8 @@ export interface AppState {
   pendingInit: PendingInit | null;
   loadRecents: () => Promise<void>;
   openFolder: () => Promise<void>;
-  createProject: (name: string) => Promise<void>;
+  /** A new project folder where the user picks; `name` defaults to `DEFAULT_PROJECT_NAME`. */
+  createProject: (name?: string) => Promise<void>;
   /** Web: a new IndexedDB-backed project. */
   createWorkspace: (name: string) => Promise<void>;
   /** Web: a new browser workspace from a project zip the user picks. */
@@ -324,7 +330,7 @@ export function createAppStore(platform: AppPlatform) {
           if (location) await openFs(location, await platform.openProjectFs(location));
         }),
 
-      createProject: (name) =>
+      createProject: (name = DEFAULT_PROJECT_NAME) =>
         run(async () => {
           const trimmed = name.trim();
           if (trimmed === '') throw new Error('Enter a project name.');

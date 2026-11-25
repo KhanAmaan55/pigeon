@@ -175,26 +175,20 @@ describe('opening a project', () => {
     const platform = createMemoryPlatform();
     const first = render(<PigeonApp platform={platform} />);
     const user = userEvent.setup();
+    // No name to type (PIGN-062): straight to the location, a project named "pigeon".
     await user.click(screen.getByTestId('create-project'));
-    // jsdom lays everything out at 0×0, so the panel library's resize handles take pointer
-    // focus; type into the (auto-focused) field directly.
-    expect(document.activeElement).toBe(screen.getByTestId('create-project-name'));
-    await user.keyboard('Shop API');
-    await user.click(screen.getByTestId('create-project-submit'));
-    await waitFor(() =>
-      expect(screen.getByTestId('project-tab').textContent).toContain('Shop API'),
-    );
+    expect(screen.queryByTestId('create-project-name')).toBeNull();
+    await waitFor(() => expect(screen.getByTestId('project-tab').textContent).toContain('pigeon'));
+    expect(screen.getByTestId('explorer-project-name').textContent).toBe('pigeon');
     first.unmount();
 
     // A new app over the same local state, as after a restart.
     render(<PigeonApp platform={platform} />);
     const recent = await screen.findByTestId('recent-project');
     await waitFor(() => expect(recent.getAttribute('data-status')).toBe('ok'));
-    expect(recent.textContent).toContain('Shop API');
-    await user.click(within(recent).getByText('Shop API'));
-    await waitFor(() =>
-      expect(screen.getByTestId('project-tab').textContent).toContain('Shop API'),
-    );
+    expect(recent.textContent).toContain('pigeon');
+    await user.click(within(recent).getByText('pigeon'));
+    await waitFor(() => expect(screen.getByTestId('project-tab').textContent).toContain('pigeon'));
   });
 });
 
@@ -817,6 +811,38 @@ describe('Save for Commit & Pending Changes (PIGN-019)', () => {
     expect(screen.getByTestId('pending-empty').textContent).toContain(
       'Everything is written to files',
     );
+    expect(screen.queryByTestId('pending-count')).toBeNull();
+  });
+
+  it('renames the project from the explorer; pigeon.json changes on Save for Commit (PIGN-062)', async () => {
+    const { fs, user } = await openFixture();
+    await user.click(screen.getByTestId('rename-project'));
+    const input = screen.getByTestId('project-rename-input') as HTMLInputElement;
+    expect(input.value).toBe('Basic project');
+    await act(async () => input.focus());
+    await user.keyboard('{Control>}a{/Control}Billing API{Enter}');
+
+    expect(screen.getByTestId('explorer-project-name').textContent).toBe('Billing API');
+    expect(screen.getByTestId('project-tab').textContent).toContain('Billing API');
+    expect(JSON.parse(await fs.readText('pigeon.json')).name).toBe('Basic project');
+
+    await user.click(screen.getByTestId('activity-pending'));
+    expect((await screen.findByTestId('pending-file')).textContent).toBe('Mpigeon.json');
+    await user.click(screen.getByTestId('commit-selected'));
+    await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Wrote 1 file'));
+    expect(JSON.parse(await fs.readText('pigeon.json')).name).toBe('Billing API');
+  });
+
+  it('keeps the project name when the rename is cancelled or empty (PIGN-062)', async () => {
+    const { user } = await openFixture();
+    await user.dblClick(screen.getByTestId('explorer-project-name'));
+    await act(async () => screen.getByTestId('project-rename-input').focus());
+    await user.keyboard('{Control>}a{/Control}Other{Escape}');
+    expect(screen.getByTestId('explorer-project-name').textContent).toBe('Basic project');
+    await user.click(screen.getByTestId('rename-project'));
+    await act(async () => screen.getByTestId('project-rename-input').focus());
+    await user.keyboard('{Control>}a{/Control}{Backspace}{Enter}');
+    expect(screen.getByTestId('explorer-project-name').textContent).toBe('Basic project');
     expect(screen.queryByTestId('pending-count')).toBeNull();
   });
 

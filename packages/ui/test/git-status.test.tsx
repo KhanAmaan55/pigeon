@@ -172,9 +172,6 @@ describe('Git-ignored project folder (PIGN-061)', () => {
     render(<PigeonApp platform={platform} />);
     const user = userEvent.setup();
     await user.click(screen.getByTestId('create-project'));
-    expect(document.activeElement).toBe(screen.getByTestId('create-project-name'));
-    await user.keyboard('Pigeon');
-    await user.click(screen.getByTestId('create-project-submit'));
     expect((await screen.findByTestId('git-ignored-banner')).textContent).toBe(IGNORED_TEXT);
   });
 

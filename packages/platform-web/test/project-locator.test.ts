@@ -91,13 +91,16 @@ describe('WebProjectLocator', () => {
     expect(await locator({ picked: 'abort' }).web.pickProjectFolder()).toBeNull();
     const parent = new FakeDirectory('code');
     const { web } = locator({ picked: parent });
-    const location = await web.createProject('Shop API');
-    expect(location).toMatchObject({ kind: 'fs-access', name: 'Shop API' });
-    expect(parent.children.has('Shop API')).toBe(true);
+    const location = await web.createProject('pigeon');
+    expect(location).toMatchObject({ kind: 'fs-access', name: 'pigeon' });
+    expect(parent.children.has('pigeon')).toBe(true);
 
-    await (parent.children.get('Shop API') as FakeDirectory).getFileHandle('x', { create: true });
+    // Taken (not empty, or a file of that name): the next free pigeon-N (PIGN-062).
+    await (parent.children.get('pigeon') as FakeDirectory).getFileHandle('x', { create: true });
+    await parent.getFileHandle('pigeon-2', { create: true });
     const again = locator({ picked: parent }).web;
-    await expect(again.createProject('Shop API')).rejects.toThrow(/not empty/);
+    expect(await again.createProject('pigeon')).toMatchObject({ name: 'pigeon-3' });
+    expect(parent.children.has('pigeon-3')).toBe(true);
   });
 
   it('creates browser workspaces without folder access and asks to persist storage once', async () => {
