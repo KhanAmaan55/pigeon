@@ -42,7 +42,6 @@ exports[`importPostmanCollection (PIGN-028) > echo-basic.v2.1.json imports, writ
   "regeneratedIds": [],
   "warnings": [
     "URL parts disagree with the raw URL (the raw URL is used): Derived parts disagree.",
-    "1 item without an id got one.",
   ],
 }
 `;
@@ -56,9 +55,7 @@ exports[`importPostmanCollection (PIGN-028) > examples.v2.1.json imports, writes
   },
   "format": "Postman Collection v2.1",
   "regeneratedIds": [],
-  "warnings": [
-    "1 item without an id got one.",
-  ],
+  "warnings": [],
 }
 `;
 
@@ -138,9 +135,7 @@ exports[`importPostmanCollection (PIGN-028) > test-scripts.v2.1.json imports, wr
   },
   "format": "Postman Collection v2.1",
   "regeneratedIds": [],
-  "warnings": [
-    "3 items without an id got one.",
-  ],
+  "warnings": [],
 }
 `;
 

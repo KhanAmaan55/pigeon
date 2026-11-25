@@ -155,6 +155,8 @@ export class ProjectSession {
   readonly #unsaved = new Set<string>();
   /** Saved drafts by entity id. */
   readonly #drafts = new Map<string, Draft>();
+  /** `#savedModel()`, cached until the drafts or the files change (edits check it, PIGN-063). */
+  #savedCache: ProjectModel | null = null;
   /** Drafts that couldn't be applied on load (entity or parent gone); kept until discarded. */
   #staleDrafts: Draft[] = [];
   readonly #local: LocalStateStore | undefined;
@@ -278,6 +280,7 @@ export class ProjectSession {
     this.#staleDrafts = stale;
     this.#drafts.clear();
     for (const draft of drafts) if (!stale.includes(draft)) this.#drafts.set(draft.ref.id, draft);
+    this.#savedCache = null;
   }
 
   /** Local UI state of this project (tabs, layout, …); `undefined` without local state. */
@@ -470,12 +473,20 @@ export class ProjectSession {
     return this.#working;
   }
 
-  /** Applies an in-memory edit; the entity becomes *unsaved*. Throws for read-only projects. */
+  /**
+   * Applies an in-memory edit; the entity becomes *unsaved*, or stops being unsaved when the
+   * edit brings it back to its saved version (renaming back, retyping the old URL — PIGN-063).
+   * Throws for read-only projects.
+   */
   apply(command: EditCommand): void {
     if (this.readOnly) throw new Error('This project is read-only.');
     const touched = touchedIds(this.#working, command);
     this.#working = applyCommand(this.#working, command);
-    for (const id of touched) this.#unsaved.add(id);
+    const saved = this.#savedModel();
+    for (const id of touched) {
+      if (createDraft(saved, this.#working, id, () => null) === null) this.#unsaved.delete(id);
+      else this.#unsaved.add(id);
+    }
     const scope = variableScopeOf(this.#working, command);
     if (scope) this.#migrateCurrentValues(scope);
     this.#emit();
@@ -570,6 +581,7 @@ export class ProjectSession {
       );
       if (draft) this.#drafts.set(id, draft);
       else this.#drafts.delete(id);
+      this.#savedCache = null;
       this.#unsaved.delete(id);
     }
     await this.#persistDrafts();
@@ -585,6 +597,7 @@ export class ProjectSession {
     const ids = created ? [id, ...descendantIds(this.#working, id)] : [id];
     for (const each of ids) {
       this.#drafts.delete(each);
+      this.#savedCache = null;
       this.#unsaved.delete(each);
       this.#conflicts.delete(each);
       this.#externallyChanged.delete(each);
@@ -714,6 +727,7 @@ export class ProjectSession {
     const kept = new Set(failures.map((failure) => owners.get(failure.path)));
     const done = kept.has(undefined) ? [] : plan.entityIds.filter((id) => !kept.has(id));
     for (const id of done) this.#drafts.delete(id);
+    this.#savedCache = null;
     await this.reload();
     await this.#persistDrafts();
     if (failures.length > 0) {
@@ -790,7 +804,8 @@ export class ProjectSession {
 
   /** The model with saved drafts only (no in-memory edits). */
   #savedModel(): ProjectModel {
-    return applyDrafts(this.#read.model, [...this.#drafts.values()]).model;
+    this.#savedCache ??= applyDrafts(this.#read.model, [...this.#drafts.values()]).model;
+    return this.#savedCache;
   }
 
   #baseHash(id: string): string | null {
@@ -846,6 +861,7 @@ export class ProjectSession {
   async reload(): Promise<void> {
     const previousBase = this.#read.model;
     this.#read = await readProject(this.fs);
+    this.#savedCache = null;
     const before = this.#working;
     this.#loadDrafts([...this.#drafts.values(), ...this.#staleDrafts]);
     let working = this.#working;
@@ -896,6 +912,7 @@ export class ProjectSession {
         : { ...draft, baseHash: this.#baseHash(id) };
     this.#staleDrafts = this.#staleDrafts.filter((d) => d.ref.id !== id);
     this.#drafts.set(id, rebased);
+    this.#savedCache = null;
     const before = this.#working;
     this.#loadDrafts([...this.#drafts.values(), ...this.#staleDrafts]);
     this.#working = reapplyUnsaved(this.#working, before, this.#unsaved);

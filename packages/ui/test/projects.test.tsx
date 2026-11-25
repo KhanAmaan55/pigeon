@@ -846,6 +846,27 @@ describe('Save for Commit & Pending Changes (PIGN-019)', () => {
     expect(screen.queryByTestId('pending-count')).toBeNull();
   });
 
+  it('renaming back leaves nothing to save or commit (PIGN-063)', async () => {
+    const { user } = await openFixture();
+    const rename = async (from: string, to: string) => {
+      fireEvent.contextMenu(screen.getByText(from));
+      fireEvent.click(await screen.findByTestId('menu-rename'));
+      await act(async () => screen.getByTestId('explorer-rename-input').focus());
+      await user.keyboard(`{Control>}a{/Control}${to}{Enter}`);
+    };
+    await rename('Pay invoice', 'Settle invoice');
+    expect(screen.getByTestId('pending-count').textContent).toBe('1');
+    await rename('Settle invoice', 'Pay invoice');
+    expect(screen.queryByTestId('pending-count')).toBeNull();
+    await user.click(screen.getByTestId('activity-pending'));
+    expect((await screen.findByTestId('pending-empty')).textContent).toContain(
+      'Everything is written to files',
+    );
+    // Closing the project doesn't ask about unsaved changes.
+    fireEvent.click(screen.getByTestId('close-project'));
+    expect(screen.queryByTestId('close-project-dialog')).toBeNull();
+  });
+
   it('shows renames as R and lets changes be discarded', async () => {
     const { fs, user } = await openFixture();
     fireEvent.contextMenu(screen.getByText('Pay invoice'));
@@ -1724,9 +1745,7 @@ describe('Postman collection import (PIGN-028)', () => {
     );
     expect(within(dialog).getByTestId('import-count-requests').textContent).toBe('1');
     expect(within(dialog).getByTestId('import-count-examples').textContent).toBe('5');
-    expect(within(dialog).getByTestId('import-warnings').textContent).toContain(
-      '1 item without an id got one.',
-    );
+    expect(within(dialog).queryByText(/without an id/)).toBeNull();
     const name = within(dialog).getByTestId('import-name') as HTMLInputElement;
     expect(name.value).toBe('Examples');
     await user.clear(name);

@@ -42,7 +42,12 @@ export function ImportDialog() {
   const open = files !== null && project !== null;
   return (
     <Dialog open={open} onOpenChange={(next) => !next && setPending(null)}>
-      <DialogContent width="lg" data-testid="import-dialog" aria-describedby={undefined}>
+      <DialogContent
+        width="lg"
+        className="text-base"
+        data-testid="import-dialog"
+        aria-describedby={undefined}
+      >
         {open && (
           <ImportPreviewPanel
             key={files.map((f) => `${f.name}:${f.bytes.byteLength}`).join('|')}
@@ -194,7 +199,7 @@ function ImportPreviewPanel({
           </div>
           {hasBaseUrls && (
             <label className="flex flex-col gap-1.5">
-              <span className="text-xs text-fg-muted">
+              <span className="text-sm text-fg-muted">
                 Base URL variable{' '}
                 <span className="font-mono">{`{{${baseUrlName.trim() || '…'}}}`}</span> (other
                 services get a suffix)
@@ -208,7 +213,7 @@ function ImportPreviewPanel({
                 onChange={(event) => setBaseUrlName(event.target.value)}
               />
               {!baseUrlValid && (
-                <span role="alert" className="text-xs text-fail">
+                <span role="alert" className="text-sm text-fail">
                   Use a name without spaces or braces.
                 </span>
               )}
@@ -216,7 +221,7 @@ function ImportPreviewPanel({
           )}
           {collisions.length > 0 && (
             <fieldset data-testid="import-collision" className="flex flex-col gap-1.5">
-              <legend className="mb-1.5 text-xs text-fg-muted">
+              <legend className="mb-1.5 text-sm text-fg-muted">
                 An environment with the same name exists already:
               </legend>
               <label className="flex items-center gap-2">
@@ -244,16 +249,16 @@ function ImportPreviewPanel({
             </fieldset>
           )}
           {hasVariables && (
-            <label className="flex items-start gap-2">
+            <label className="flex items-start gap-2.5 text-base">
               <Checkbox
                 data-testid="import-use-current"
                 checked={useAsCurrentValues}
                 onChange={(event) => setUseAsCurrentValues(event.target.checked)}
-                className="mt-0.5"
+                className="mt-[3px] size-4"
               />
               <span>
                 Also use imported values as my current values
-                <span className="mt-0.5 block text-xs text-fg-muted">
+                <span className="mt-1 block text-sm text-fg-muted">
                   Kept on this machine only; secret values go to secure storage, never to files.
                 </span>
               </span>
@@ -338,9 +343,9 @@ function ItemPreview({
       className="flex flex-col gap-3 rounded-lg border border-border p-3"
     >
       <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-mono text-xs font-medium">{item.fileName}</span>
+        <span className="font-mono text-base font-medium">{item.fileName}</span>
         {item.kind !== 'rejected' || item.format ? (
-          <span data-testid="import-format" className="text-xs text-fg-muted">
+          <span data-testid="import-format" className="text-sm text-fg-muted">
             Detected: {item.format}
           </span>
         ) : null}
@@ -360,7 +365,7 @@ function ItemPreview({
             ))}
           </dl>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs text-fg-muted">New collection</span>
+            <span className="text-sm text-fg-muted">New collection</span>
             <Input
               data-testid="import-name"
               value={name ?? ''}
@@ -371,12 +376,12 @@ function ItemPreview({
       )}
       {item.kind === 'request' && (
         <>
-          <p data-testid="import-request" className="flex min-w-0 gap-2 font-mono text-xs">
+          <p data-testid="import-request" className="flex min-w-0 gap-2 font-mono text-sm">
             <span className="font-semibold">{item.request.method}</span>
             <span className="min-w-0 truncate">{item.request.url.raw}</span>
           </p>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs text-fg-muted">
+            <span className="text-sm text-fg-muted">
               New request (in the selected collection or folder)
             </span>
             <Input
@@ -404,7 +409,7 @@ function ItemPreview({
         </dl>
       )}
       {item.kind === 'environment' && item.baseUrls && item.baseUrls.length > 0 && (
-        <ul data-testid="import-base-urls" className="flex flex-col gap-0.5 text-xs">
+        <ul data-testid="import-base-urls" className="flex flex-col gap-0.5 text-sm">
           {item.baseUrls.map((baseUrl) => (
             <li
               key={baseUrl.suffix}
@@ -424,7 +429,7 @@ function ItemPreview({
         (item.kind === 'collection' && item.report.regeneratedIds.length > 0) ||
         (item.kind === 'environment' && item.regeneratedId)) && (
         <Callout tone="warn" className="max-h-40 min-h-0 shrink-0 overflow-auto">
-          <ul data-testid="import-warnings" className="flex flex-col gap-1 text-xs">
+          <ul data-testid="import-warnings" className="flex flex-col gap-1 text-sm">
             {warnings.map((warning) => (
               <li key={warning} data-testid="import-warning">
                 <span>{warning}</span>
@@ -463,8 +468,8 @@ function Count({
 }) {
   return (
     <div className="min-w-0 rounded-lg bg-sunken px-2 py-1.5">
-      <dt className="text-xs text-fg-muted capitalize">{label}</dt>
-      <dd data-testid={testId} className="truncate font-mono text-base font-medium">
+      <dt className="text-sm text-fg-muted capitalize">{label}</dt>
+      <dd data-testid={testId} className="truncate font-mono text-lg font-medium">
         {children}
       </dd>
     </div>

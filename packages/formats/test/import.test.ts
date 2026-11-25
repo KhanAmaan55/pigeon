@@ -212,7 +212,8 @@ describe('importPostmanCollection (PIGN-028)', () => {
     expect(collection.fileKey).toBe('nested-folders');
     expect(walk(collection.children).some((item) => item.fileKey === 'request-73e1')).toBe(false);
     const basic = importFixture('echo-basic.v2.1.json');
-    expect(basic.report.warnings).toContain('1 item without an id got one.');
+    // Items without an id get one silently: nothing for the user to do (PIGN-063).
+    expect(basic.report.warnings.join('\n')).not.toMatch(/without an id/);
   });
 
   it('reports unsupported auth, scripts, absolute paths and URL mismatches', () => {

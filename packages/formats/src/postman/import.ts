@@ -69,7 +69,6 @@ export function importPostmanCollection(
   const absolutePaths: string[] = [];
   const urlMismatches: string[] = [];
   const filledPathVariables: string[] = [];
-  let generatedIds = 0;
 
   /** Keeps `id` when it is free, else a fresh one (recorded in the report). */
   const claim = (
@@ -77,8 +76,9 @@ export function importPostmanCollection(
     id: unknown,
     name: string,
   ) => {
+    // Items without an id (common in hand-written collections) just get one: nothing for the
+    // user to act on, so it isn't reported (PIGN-063).
     if (typeof id !== 'string' || id === '') {
-      generatedIds += 1;
       const fresh = newId();
       taken.add(fresh);
       return fresh;
@@ -257,11 +257,6 @@ export function importPostmanCollection(
   if (urlMismatches.length > 0) {
     report.warnings.push(
       `URL parts disagree with the raw URL (the raw URL is used): ${urlMismatches.join(', ')}.`,
-    );
-  }
-  if (generatedIds > 0) {
-    report.warnings.push(
-      `${generatedIds} item${generatedIds === 1 ? '' : 's'} without an id got one.`,
     );
   }
   return { collection, report };

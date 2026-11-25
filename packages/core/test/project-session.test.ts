@@ -202,6 +202,32 @@ describe('in-memory edits (PIGN-016)', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
+  it('is no longer unsaved when an edit brings an entity back to its saved version (PIGN-063)', async () => {
+    const session = await fixtureSession();
+    const original = session.findRequest('get-invoices')!.name;
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { name: 'Renamed' } });
+    expect(session.isUnsaved('get-invoices')).toBe(true);
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { name: original } });
+    expect(session.isUnsaved('get-invoices')).toBe(false);
+    expect(session.unsavedIds()).toEqual([]);
+
+    // Two edits, one undone: still unsaved, by the other.
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { method: 'POST' } });
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { name: 'Renamed' } });
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { name: original } });
+    expect(session.isUnsaved('get-invoices')).toBe(true);
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { method: 'GET' } });
+    expect(session.isUnsaved('get-invoices')).toBe(false);
+
+    // Back to the saved draft, not the file: after Save, editing back to the file is a change.
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { name: 'Saved name' } });
+    await session.save(['get-invoices']);
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { name: original } });
+    expect(session.isUnsaved('get-invoices')).toBe(true);
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { name: 'Saved name' } });
+    expect(session.isUnsaved('get-invoices')).toBe(false);
+  });
+
   it('edits nested requests and keeps edits across a reload', async () => {
     const session = await fixtureSession();
     session.apply({
