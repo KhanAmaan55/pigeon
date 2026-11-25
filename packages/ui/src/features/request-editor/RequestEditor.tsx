@@ -2,7 +2,7 @@ import { ChevronDown, Send, X } from 'lucide-react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 
-import { hasBody, hasScripts } from '@pigeon/core';
+import { hasBody, hasScripts, usableAuth } from '@pigeon/core';
 import { isCurlCommand } from '@pigeon/formats';
 
 import { usePlatform } from '../../app/PlatformProvider';
@@ -184,7 +184,7 @@ export function RequestEditor() {
           </TabTrigger>
           <TabTrigger value="auth" testId="auth-tab">
             Auth
-            {auth && auth.type !== 'noauth' && (
+            {usableAuth(auth) && auth?.type !== 'noauth' && (
               <span
                 data-testid="auth-tab-indicator"
                 aria-label="(has auth)"

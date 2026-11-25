@@ -1,5 +1,215 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`snippets (PIGN-050) > C# (HttpClient) snapshots 1`] = `
+{
+  "file": "using System.Net.Http.Headers;
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(HttpMethod.Put, "https://x.test/blob");
+
+request.Content = new StreamContent(File.OpenRead("files/data.bin"));
+request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/octet-stream");
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  "form": "using System.Net.Http.Headers;
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(HttpMethod.Post, "https://x.test/login");
+
+request.Content = new StringContent("user=ada%40example.com&password=p%26ss");
+request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/x-www-form-urlencoded");
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  "get": "using var client = new HttpClient();
+using var request = new HttpRequestMessage(HttpMethod.Get, "https://api.example.com/users?page=2");
+request.Headers.TryAddWithoutValidation("Accept", "application/json");
+request.Headers.TryAddWithoutValidation("Authorization", "Bearer ••••••");
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  "getWithBody": "using System.Net.Http.Headers;
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(HttpMethod.Get, "https://x.test/search");
+
+request.Content = new StringContent("{\\"q\\":1}");
+request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  "head": "using var client = new HttpClient();
+using var request = new HttpRequestMessage(HttpMethod.Head, "https://x.test");
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  "multipart": "using System.Net.Http.Headers;
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(HttpMethod.Post, "https://x.test/upload");
+
+var form = new MultipartFormDataContent();
+form.Add(new StringContent("@not-a-file"), "title");
+var part2 = new StreamContent(File.OpenRead("files/a b.pdf"));
+part2.Headers.ContentType = MediaTypeHeaderValue.Parse("application/pdf");
+form.Add(part2, "doc", "a b.pdf");
+request.Content = form;
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  "postJson": "using System.Net.Http.Headers;
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.example.com/users");
+
+request.Content = new StringContent("{\\"name\\":\\"Ada\\",\\"note\\":\\"it's \\\\\\"quoted\\\\\\"\\"}");
+request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse("application/json");
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  "putText": "using System.Net.Http.Headers;
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(HttpMethod.Put, "http://localhost:4010/echo");
+
+request.Content = new StringContent("line one\\nline 'two'");
+request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse("text/plain");
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+}
+`;
+
+exports[`snippets (PIGN-050) > Dart (http) snapshots 1`] = `
+{
+  "file": "import 'dart:io';
+import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('PUT', Uri.parse('https://x.test/blob'));
+  request.headers.addAll({
+    'Content-Type': 'application/octet-stream',
+  });
+  request.bodyBytes = await File('files/data.bin').readAsBytes();
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+  "form": "import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('POST', Uri.parse('https://x.test/login'));
+  request.headers.addAll({
+    'Content-Type': 'application/x-www-form-urlencoded',
+  });
+  request.body = 'user=ada%40example.com&password=p%26ss';
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+  "get": "import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('GET', Uri.parse('https://api.example.com/users?page=2'));
+  request.headers.addAll({
+    'Accept': 'application/json',
+    'Authorization': 'Bearer ••••••',
+  });
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+  "getWithBody": "import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('GET', Uri.parse('https://x.test/search'));
+  request.headers.addAll({
+    'Content-Type': 'application/json',
+  });
+  request.body = '{"q":1}';
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+  "head": "import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('HEAD', Uri.parse('https://x.test'));
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+  "multipart": "import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+Future<void> main() async {
+  final request = http.MultipartRequest('POST', Uri.parse('https://x.test/upload'));
+  request.fields['title'] = '@not-a-file';
+  request.files.add(await http.MultipartFile.fromPath('doc', 'files/a b.pdf', contentType: MediaType.parse('application/pdf')));
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+  "postJson": "import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('POST', Uri.parse('https://api.example.com/users'));
+  request.headers.addAll({
+    'Content-Type': 'application/json',
+  });
+  request.body = '{"name":"Ada","note":"it\\'s \\\\"quoted\\\\""}';
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+  "putText": "import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('PUT', Uri.parse('http://localhost:4010/echo'));
+  request.headers.addAll({
+    'Content-Type': 'text/plain',
+  });
+  request.body = 'line one\\nline \\'two\\'';
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+}
+`;
+
 exports[`snippets (PIGN-050) > Go (net/http) snapshots 1`] = `
 {
   "file": "package main
@@ -280,6 +490,220 @@ func main() {
 }
 `;
 
+exports[`snippets (PIGN-050) > HTTPie snapshots 1`] = `
+{
+  "file": "http PUT https://x.test/blob \\
+  Content-Type:application/octet-stream \\
+  < files/data.bin
+",
+  "form": "http --raw='user=ada%40example.com&password=p%26ss' POST https://x.test/login \\
+  Content-Type:application/x-www-form-urlencoded
+",
+  "get": "http GET 'https://api.example.com/users?page=2' \\
+  Accept:application/json \\
+  'Authorization:Bearer ••••••'
+",
+  "getWithBody": "http --raw='{"q":1}' GET https://x.test/search \\
+  Content-Type:application/json
+",
+  "head": "http HEAD https://x.test
+",
+  "multipart": "http --multipart POST https://x.test/upload \\
+  'title=\\@not-a-file' \\
+  'doc@files/a b.pdf;type=application/pdf'
+",
+  "postJson": "http --raw='{"name":"Ada","note":"it'\\''s \\"quoted\\""}' POST https://api.example.com/users \\
+  Content-Type:application/json
+",
+  "putText": "http --raw=$'line one\\nline \\'two\\'' PUT http://localhost:4010/echo \\
+  Content-Type:text/plain
+",
+}
+`;
+
+exports[`snippets (PIGN-050) > Java (HttpClient) snapshots 1`] = `
+{
+  "file": "import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.file.Path;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("https://x.test/blob"))
+            .header("Content-Type", "application/octet-stream")
+            .PUT(HttpRequest.BodyPublishers.ofFile(Path.of("files/data.bin")))
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+  "form": "import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("https://x.test/login"))
+            .header("Content-Type", "application/x-www-form-urlencoded")
+            .POST(HttpRequest.BodyPublishers.ofString("user=ada%40example.com&password=p%26ss"))
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+  "get": "import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("https://api.example.com/users?page=2"))
+            .header("Accept", "application/json")
+            .header("Authorization", "Bearer ••••••")
+            .GET()
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+  "getWithBody": "import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("https://x.test/search"))
+            .header("Content-Type", "application/json")
+            .method("GET", HttpRequest.BodyPublishers.ofString("{\\"q\\":1}"))
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+  "head": "import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("https://x.test"))
+            .method("HEAD", HttpRequest.BodyPublishers.noBody())
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+  "multipart": "import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        String boundary = UUID.randomUUID().toString();
+        ByteArrayOutputStream form = new ByteArrayOutputStream();
+        form.writeBytes(("--" + boundary + "\\r\\n").getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("Content-Disposition: form-data; name=\\"title\\"\\r\\n\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("@not-a-file".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes(("--" + boundary + "\\r\\n").getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("Content-Disposition: form-data; name=\\"doc\\"; filename=\\"a b.pdf\\"\\r\\nContent-Type: application/pdf\\r\\n\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes(Files.readAllBytes(Path.of("files/a b.pdf")));
+        form.writeBytes("\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes(("--" + boundary + "--\\r\\n").getBytes(StandardCharsets.UTF_8));
+
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("https://x.test/upload"))
+            .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+            .POST(HttpRequest.BodyPublishers.ofByteArray(form.toByteArray()))
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+  "postJson": "import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("https://api.example.com/users"))
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString("{\\"name\\":\\"Ada\\",\\"note\\":\\"it's \\\\\\"quoted\\\\\\"\\"}"))
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+  "putText": "import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("http://localhost:4010/echo"))
+            .header("Content-Type", "text/plain")
+            .PUT(HttpRequest.BodyPublishers.ofString("line one\\nline 'two'"))
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+}
+`;
+
 exports[`snippets (PIGN-050) > JavaScript (fetch) snapshots 1`] = `
 {
   "file": "const response = await fetch("https://x.test/blob", {
@@ -366,6 +790,561 @@ console.log(await response.text());
 
 console.log(response.status);
 console.log(await response.text());
+",
+}
+`;
+
+exports[`snippets (PIGN-050) > Kotlin (OkHttp) snapshots 1`] = `
+{
+  "file": "import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
+import java.io.File
+
+fun main() {
+    val client = OkHttpClient()
+
+    val body = File("files/data.bin").asRequestBody("application/octet-stream".toMediaType())
+
+    val request = Request.Builder()
+        .url("https://x.test/blob")
+        .put(body)
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+  "form": "import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+
+fun main() {
+    val client = OkHttpClient()
+
+    val body = "user=ada%40example.com&password=p%26ss".toRequestBody("application/x-www-form-urlencoded".toMediaType())
+
+    val request = Request.Builder()
+        .url("https://x.test/login")
+        .post(body)
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+  "get": "import okhttp3.OkHttpClient
+import okhttp3.Request
+
+fun main() {
+    val client = OkHttpClient()
+
+    val request = Request.Builder()
+        .url("https://api.example.com/users?page=2")
+        .addHeader("Accept", "application/json")
+        .addHeader("Authorization", "Bearer ••••••")
+        .get()
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+  "getWithBody": "import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+
+fun main() {
+    val client = OkHttpClient()
+
+    // OkHttp rejects a GET request with a body; the server may need another method.
+    val body = "{\\"q\\":1}".toRequestBody("application/json".toMediaType())
+
+    val request = Request.Builder()
+        .url("https://x.test/search")
+        .method("GET", body)
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+  "head": "import okhttp3.OkHttpClient
+import okhttp3.Request
+
+fun main() {
+    val client = OkHttpClient()
+
+    val request = Request.Builder()
+        .url("https://x.test")
+        .head()
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+  "multipart": "import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
+import java.io.File
+
+fun main() {
+    val client = OkHttpClient()
+
+    val body = MultipartBody.Builder()
+        .setType(MultipartBody.FORM)
+        .addFormDataPart("title", "@not-a-file")
+        .addFormDataPart("doc", "a b.pdf", File("files/a b.pdf").asRequestBody("application/pdf".toMediaType()))
+        .build()
+
+    val request = Request.Builder()
+        .url("https://x.test/upload")
+        .post(body)
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+  "postJson": "import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+
+fun main() {
+    val client = OkHttpClient()
+
+    val body = "{\\"name\\":\\"Ada\\",\\"note\\":\\"it's \\\\\\"quoted\\\\\\"\\"}".toRequestBody("application/json".toMediaType())
+
+    val request = Request.Builder()
+        .url("https://api.example.com/users")
+        .post(body)
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+  "putText": "import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+
+fun main() {
+    val client = OkHttpClient()
+
+    val body = "line one\\nline 'two'".toRequestBody("text/plain".toMediaType())
+
+    val request = Request.Builder()
+        .url("http://localhost:4010/echo")
+        .put(body)
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+}
+`;
+
+exports[`snippets (PIGN-050) > Node.js (axios) snapshots 1`] = `
+{
+  "file": "import axios from "axios";
+import { readFile } from "node:fs/promises";
+
+const response = await axios.request({
+  method: "put",
+  url: "https://x.test/blob",
+  headers: {
+    "Content-Type": "application/octet-stream",
+  },
+  data: await readFile("files/data.bin"),
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+  "form": "import axios from "axios";
+
+const response = await axios.request({
+  method: "post",
+  url: "https://x.test/login",
+  headers: {
+    "Content-Type": "application/x-www-form-urlencoded",
+  },
+  data: "user=ada%40example.com&password=p%26ss",
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+  "get": "import axios from "axios";
+
+const response = await axios.request({
+  method: "get",
+  url: "https://api.example.com/users?page=2",
+  headers: {
+    "Accept": "application/json",
+    "Authorization": "Bearer ••••••",
+  },
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+  "getWithBody": "import axios from "axios";
+
+const response = await axios.request({
+  method: "get",
+  url: "https://x.test/search",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  data: "{\\"q\\":1}",
+  transformRequest: (data) => data,
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+  "head": "import axios from "axios";
+
+const response = await axios.request({
+  method: "head",
+  url: "https://x.test",
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+  "multipart": "import axios from "axios";
+import { openAsBlob } from "node:fs";
+
+const form = new FormData();
+form.append("title", "@not-a-file");
+form.append("doc", await openAsBlob("files/a b.pdf", { type: "application/pdf" }), "a b.pdf");
+
+const response = await axios.request({
+  method: "post",
+  url: "https://x.test/upload",
+  data: form,
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+  "postJson": "import axios from "axios";
+
+const response = await axios.request({
+  method: "post",
+  url: "https://api.example.com/users",
+  headers: {
+    "Content-Type": "application/json",
+  },
+  data: "{\\"name\\":\\"Ada\\",\\"note\\":\\"it's \\\\\\"quoted\\\\\\"\\"}",
+  transformRequest: (data) => data,
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+  "putText": "import axios from "axios";
+
+const response = await axios.request({
+  method: "put",
+  url: "http://localhost:4010/echo",
+  headers: {
+    "Content-Type": "text/plain",
+  },
+  data: "line one\\nline 'two'",
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+}
+`;
+
+exports[`snippets (PIGN-050) > PHP (cURL) snapshots 1`] = `
+{
+  "file": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://x.test/blob',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST => 'PUT',
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/octet-stream',
+    ],
+    CURLOPT_POSTFIELDS => file_get_contents('files/data.bin'),
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+  "form": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://x.test/login',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/x-www-form-urlencoded',
+    ],
+    CURLOPT_POSTFIELDS => 'user=ada%40example.com&password=p%26ss',
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+  "get": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/users?page=2',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Accept: application/json',
+        'Authorization: Bearer ••••••',
+    ],
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+  "getWithBody": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://x.test/search',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST => 'GET',
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/json',
+    ],
+    CURLOPT_POSTFIELDS => '{"q":1}',
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+  "head": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://x.test',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_NOBODY => true,
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+  "multipart": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://x.test/upload',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_POSTFIELDS => [
+        'title' => '@not-a-file',
+        'doc' => new CURLFile('files/a b.pdf', 'application/pdf', 'a b.pdf'),
+    ],
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+  "postJson": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://api.example.com/users',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: application/json',
+    ],
+    CURLOPT_POSTFIELDS => '{"name":"Ada","note":"it\\'s \\\\"quoted\\\\""}',
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+  "putText": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'http://localhost:4010/echo',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST => 'PUT',
+    CURLOPT_HTTPHEADER => [
+        'Content-Type: text/plain',
+    ],
+    CURLOPT_POSTFIELDS => "line one\\nline 'two'",
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+}
+`;
+
+exports[`snippets (PIGN-050) > PowerShell snapshots 1`] = `
+{
+  "file": "$params = @{
+    Uri = 'https://x.test/blob'
+    Method = 'Put'
+    ContentType = 'application/octet-stream'
+    InFile = 'files/data.bin'
+}
+
+$response = Invoke-RestMethod @params
+$response
+",
+  "form": "$params = @{
+    Uri = 'https://x.test/login'
+    Method = 'Post'
+    ContentType = 'application/x-www-form-urlencoded'
+    Body = 'user=ada%40example.com&password=p%26ss'
+}
+
+$response = Invoke-RestMethod @params
+$response
+",
+  "get": "$params = @{
+    Uri = 'https://api.example.com/users?page=2'
+    Method = 'Get'
+    Headers = [ordered]@{
+        'Accept' = 'application/json'
+        'Authorization' = 'Bearer ••••••'
+    }
+}
+
+$response = Invoke-RestMethod @params
+$response
+",
+  "getWithBody": "$params = @{
+    Uri = 'https://x.test/search'
+    Method = 'Get'
+    ContentType = 'application/json'
+    Body = '{"q":1}'
+}
+
+$response = Invoke-RestMethod @params
+$response
+",
+  "head": "$params = @{
+    Uri = 'https://x.test'
+    Method = 'Head'
+}
+
+$response = Invoke-RestMethod @params
+$response
+",
+  "multipart": "# -Form needs PowerShell 6.1 or later.
+# -Form does not set part content types (files are sent as application/octet-stream).
+$params = @{
+    Uri = 'https://x.test/upload'
+    Method = 'Post'
+    Form = [ordered]@{
+        'title' = '@not-a-file'
+        'doc' = Get-Item -LiteralPath 'files/a b.pdf'
+    }
+}
+
+$response = Invoke-RestMethod @params
+$response
+",
+  "postJson": "$params = @{
+    Uri = 'https://api.example.com/users'
+    Method = 'Post'
+    ContentType = 'application/json'
+    Body = '{"name":"Ada","note":"it''s \\"quoted\\""}'
+}
+
+$response = Invoke-RestMethod @params
+$response
+",
+  "putText": "$params = @{
+    Uri = 'http://localhost:4010/echo'
+    Method = 'Put'
+    ContentType = 'text/plain'
+    Body = "line one\`nline 'two'"
+}
+
+$response = Invoke-RestMethod @params
+$response
 ",
 }
 `;
@@ -475,6 +1454,380 @@ print(response.text)
 }
 `;
 
+exports[`snippets (PIGN-050) > Ruby (Net::HTTP) snapshots 1`] = `
+{
+  "file": "require 'net/http'
+
+uri = URI('https://x.test/blob')
+request = Net::HTTP::Put.new(uri)
+request['Content-Type'] = 'application/octet-stream'
+request.body = File.binread('files/data.bin')
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+  "form": "require 'net/http'
+
+uri = URI('https://x.test/login')
+request = Net::HTTP::Post.new(uri)
+request['Content-Type'] = 'application/x-www-form-urlencoded'
+request.body = 'user=ada%40example.com&password=p%26ss'
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+  "get": "require 'net/http'
+
+uri = URI('https://api.example.com/users?page=2')
+request = Net::HTTP::Get.new(uri)
+request['Accept'] = 'application/json'
+request['Authorization'] = 'Bearer ••••••'
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+  "getWithBody": "require 'net/http'
+
+uri = URI('https://x.test/search')
+request = Net::HTTP::Get.new(uri)
+request['Content-Type'] = 'application/json'
+request.body = '{"q":1}'
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+  "head": "require 'net/http'
+
+uri = URI('https://x.test')
+request = Net::HTTP::Head.new(uri)
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+  "multipart": "require 'net/http'
+
+uri = URI('https://x.test/upload')
+request = Net::HTTP::Post.new(uri)
+request.set_form(
+  [
+    ['title', '@not-a-file'],
+    ['doc', File.open('files/a b.pdf', 'rb'), { filename: 'a b.pdf', content_type: 'application/pdf' }]
+  ],
+  'multipart/form-data'
+)
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+  "postJson": "require 'net/http'
+
+uri = URI('https://api.example.com/users')
+request = Net::HTTP::Post.new(uri)
+request['Content-Type'] = 'application/json'
+request.body = '{"name":"Ada","note":"it\\'s \\\\"quoted\\\\""}'
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+  "putText": "require 'net/http'
+
+uri = URI('http://localhost:4010/echo')
+request = Net::HTTP::Put.new(uri)
+request['Content-Type'] = 'text/plain'
+request.body = "line one\\nline 'two'"
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+}
+`;
+
+exports[`snippets (PIGN-050) > Rust (reqwest) snapshots 1`] = `
+{
+  "file": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"] }
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let response = client
+        .put("https://x.test/blob")
+        .header("Content-Type", "application/octet-stream")
+        .body(std::fs::File::open("files/data.bin")?)
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+  "form": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"] }
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let response = client
+        .post("https://x.test/login")
+        .header("Content-Type", "application/x-www-form-urlencoded")
+        .body("user=ada%40example.com&password=p%26ss")
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+  "get": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"] }
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let response = client
+        .get("https://api.example.com/users?page=2")
+        .header("Accept", "application/json")
+        .header("Authorization", "Bearer ••••••")
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+  "getWithBody": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"] }
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let response = client
+        .get("https://x.test/search")
+        .header("Content-Type", "application/json")
+        .body("{\\"q\\":1}")
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+  "head": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"] }
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let response = client
+        .head("https://x.test")
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+  "multipart": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking", "multipart"] }
+use reqwest::blocking::multipart;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let form = multipart::Form::new()
+        .text("title", "@not-a-file")
+        .part("doc", multipart::Part::file("files/a b.pdf")?.mime_str("application/pdf")?);
+
+    let response = client
+        .post("https://x.test/upload")
+        .multipart(form)
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+  "postJson": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"] }
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let response = client
+        .post("https://api.example.com/users")
+        .header("Content-Type", "application/json")
+        .body("{\\"name\\":\\"Ada\\",\\"note\\":\\"it's \\\\\\"quoted\\\\\\"\\"}")
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+  "putText": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"] }
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let response = client
+        .put("http://localhost:4010/echo")
+        .header("Content-Type", "text/plain")
+        .body("line one\\nline 'two'")
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+}
+`;
+
+exports[`snippets (PIGN-050) > Swift (URLSession) snapshots 1`] = `
+{
+  "file": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "https://x.test/blob")!)
+request.httpMethod = "PUT"
+request.addValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+request.httpBody = try Data(contentsOf: URL(fileURLWithPath: "files/data.bin"))
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+  "form": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "https://x.test/login")!)
+request.httpMethod = "POST"
+request.addValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+request.httpBody = Data("user=ada%40example.com&password=p%26ss".utf8)
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+  "get": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "https://api.example.com/users?page=2")!)
+request.httpMethod = "GET"
+request.addValue("application/json", forHTTPHeaderField: "Accept")
+request.addValue("Bearer ••••••", forHTTPHeaderField: "Authorization")
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+  "getWithBody": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "https://x.test/search")!)
+request.httpMethod = "GET"
+request.addValue("application/json", forHTTPHeaderField: "Content-Type")
+request.httpBody = Data("{\\"q\\":1}".utf8)
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+  "head": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "https://x.test")!)
+request.httpMethod = "HEAD"
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+  "multipart": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "https://x.test/upload")!)
+request.httpMethod = "POST"
+
+let boundary = "Boundary-\\(UUID().uuidString)"
+var body = Data()
+body.append(Data("--\\(boundary)\\r\\n".utf8))
+body.append(Data("Content-Disposition: form-data; name=\\"title\\"\\r\\n\\r\\n".utf8))
+body.append(Data("@not-a-file".utf8))
+body.append(Data("\\r\\n".utf8))
+body.append(Data("--\\(boundary)\\r\\n".utf8))
+body.append(Data("Content-Disposition: form-data; name=\\"doc\\"; filename=\\"a b.pdf\\"\\r\\nContent-Type: application/pdf\\r\\n\\r\\n".utf8))
+body.append(try Data(contentsOf: URL(fileURLWithPath: "files/a b.pdf")))
+body.append(Data("\\r\\n".utf8))
+body.append(Data("--\\(boundary)--\\r\\n".utf8))
+request.setValue("multipart/form-data; boundary=\\(boundary)", forHTTPHeaderField: "Content-Type")
+request.httpBody = body
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+  "postJson": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "https://api.example.com/users")!)
+request.httpMethod = "POST"
+request.addValue("application/json", forHTTPHeaderField: "Content-Type")
+request.httpBody = Data("{\\"name\\":\\"Ada\\",\\"note\\":\\"it's \\\\\\"quoted\\\\\\"\\"}".utf8)
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+  "putText": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "http://localhost:4010/echo")!)
+request.httpMethod = "PUT"
+request.addValue("text/plain", forHTTPHeaderField: "Content-Type")
+request.httpBody = Data("line one\\nline 'two'".utf8)
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+}
+`;
+
 exports[`snippets (PIGN-050) > cURL snapshots 1`] = `
 {
   "file": "curl --request PUT https://x.test/blob \\
@@ -506,6 +1859,762 @@ exports[`snippets (PIGN-050) > cURL snapshots 1`] = `
   "putText": "curl --request PUT http://localhost:4010/echo \\
   --header 'Content-Type: text/plain' \\
   --data-raw $'line one\\nline \\'two\\''
+",
+}
+`;
+
+exports[`snippets (PIGN-050) > wget snapshots 1`] = `
+{
+  "file": "wget --quiet --output-document - \\
+  --method PUT \\
+  --header 'Content-Type: application/octet-stream' \\
+  --body-file files/data.bin \\
+  https://x.test/blob
+",
+  "form": "wget --quiet --output-document - \\
+  --method POST \\
+  --header 'Content-Type: application/x-www-form-urlencoded' \\
+  --body-data 'user=ada%40example.com&password=p%26ss' \\
+  https://x.test/login
+",
+  "get": "wget --quiet --output-document - \\
+  --header 'Accept: application/json' \\
+  --header 'Authorization: Bearer ••••••' \\
+  'https://api.example.com/users?page=2'
+",
+  "getWithBody": "wget --quiet --output-document - \\
+  --method GET \\
+  --header 'Content-Type: application/json' \\
+  --body-data '{"q":1}' \\
+  https://x.test/search
+",
+  "head": "wget --quiet --output-document - \\
+  --method HEAD \\
+  https://x.test
+",
+  "multipart": "# wget cannot send multipart/form-data, so the form fields are left out.
+# The cURL and HTTPie snippets include them.
+wget --quiet --output-document - \\
+  --method POST \\
+  https://x.test/upload
+",
+  "postJson": "wget --quiet --output-document - \\
+  --method POST \\
+  --header 'Content-Type: application/json' \\
+  --body-data '{"name":"Ada","note":"it'\\''s \\"quoted\\""}' \\
+  https://api.example.com/users
+",
+  "putText": "wget --quiet --output-document - \\
+  --method PUT \\
+  --header 'Content-Type: text/plain' \\
+  --body-data $'line one\\nline \\'two\\'' \\
+  http://localhost:4010/echo
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > C# (HttpClient) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "using System.Net.Http.Headers;
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(new HttpMethod("PURGE"), "http://localhost:4010/echo");
+request.Headers.TryAddWithoutValidation("X-A", "1");
+
+var form = new MultipartFormDataContent();
+form.Add(new StringContent("one"), "a");
+var part2 = new StringContent("=two");
+part2.Headers.ContentType = MediaTypeHeaderValue.Parse("text/csv");
+form.Add(part2, "a");
+form.Add(new StreamContent(File.OpenRead("dir/f.txt")), "na\\"me", "f.txt");
+request.Content = form;
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+  "quoting": "using System.Net.Http.Headers;
+
+using var client = new HttpClient();
+using var request = new HttpRequestMessage(HttpMethod.Patch, "https://x.test/items?q=it's&v={{id}}");
+request.Headers.TryAddWithoutValidation("X-Tag", "a");
+request.Headers.TryAddWithoutValidation("x-tag", "b's \\"$HOME\\" #{x} \\\\d \`c\` ‘q’ =@");
+request.Headers.TryAddWithoutValidation("X-Empty", "");
+
+request.Content = new StringContent("line1\\nprice: $5 #{x} \\\\n \\"q\\" 's\\ttab\\u0001 ‘q’ \${x}");
+request.Content.Headers.ContentType = MediaTypeHeaderValue.Parse("text/plain");
+
+using var response = await client.SendAsync(request);
+Console.WriteLine((int)response.StatusCode);
+Console.WriteLine(await response.Content.ReadAsStringAsync());
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > Dart (http) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
+
+Future<void> main() async {
+  final request = http.MultipartRequest('PURGE', Uri.parse('http://localhost:4010/echo'));
+  request.headers.addAll({
+    'X-A': '1',
+  });
+  request.files.add(http.MultipartFile.fromString('a', 'one'));
+  request.files.add(http.MultipartFile.fromString('a', '=two', contentType: MediaType.parse('text/csv')));
+  request.files.add(await http.MultipartFile.fromPath('na"me', 'dir/f.txt'));
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+  "quoting": "import 'package:http/http.dart' as http;
+
+Future<void> main() async {
+  final request = http.Request('PATCH', Uri.parse('https://x.test/items?q=it\\'s&v={{id}}'));
+  request.headers.addAll({
+    'X-Tag': 'a, b\\'s "\\$HOME" #{x} \\\\d \`c\` ‘q’ =@',
+    'X-Empty': '',
+    'Content-Type': 'text/plain',
+  });
+  request.body = 'line1\\nprice: \\$5 #{x} \\\\n "q" \\'s\\ttab\\u{1} ‘q’ \\\${x}';
+
+  final response = await http.Response.fromStream(await request.send());
+  print(response.statusCode);
+  print(response.body);
+}
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > Go (net/http) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "package main
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"mime/multipart"
+	"net/http"
+	"os"
+)
+
+func main() {
+	payload := &bytes.Buffer{}
+	writer := multipart.NewWriter(payload)
+	_ = writer.WriteField("a", "one")
+	_ = writer.WriteField("a", "=two")
+	{
+		file, err := os.Open("dir/f.txt")
+		if err != nil {
+			panic(err)
+		}
+		part, err := writer.CreateFormFile("na\\"me", "f.txt")
+		if err != nil {
+			panic(err)
+		}
+		if _, err := io.Copy(part, file); err != nil {
+			panic(err)
+		}
+		file.Close()
+	}
+	if err := writer.Close(); err != nil {
+		panic(err)
+	}
+
+	req, err := http.NewRequest("PURGE", "http://localhost:4010/echo", payload)
+	if err != nil {
+		panic(err)
+	}
+	req.Header.Add("Content-Type", "multipart/form-data")
+	req.Header.Add("X-A", "1")
+	req.Header.Set("Content-Type", writer.FormDataContentType())
+
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(res.Status)
+	fmt.Println(string(data))
+}
+",
+  "quoting": "package main
+
+import (
+	"fmt"
+	"io"
+	"net/http"
+	"strings"
+)
+
+func main() {
+	payload := strings.NewReader("line1\\nprice: $5 #{x} \\\\n \\"q\\" 's\\ttab\\u0001 ‘q’ \${x}")
+
+	req, err := http.NewRequest("PATCH", "https://x.test/items?q=it's&v={{id}}", payload)
+	if err != nil {
+		panic(err)
+	}
+	req.Header.Add("X-Tag", "a")
+	req.Header.Add("x-tag", "b's \\"$HOME\\" #{x} \\\\d \`c\` ‘q’ =@")
+	req.Header.Add("X-Empty", "")
+	req.Header.Add("Content-Type", "text/plain")
+
+	res, err := http.DefaultClient.Do(req)
+	if err != nil {
+		panic(err)
+	}
+	defer res.Body.Close()
+
+	data, err := io.ReadAll(res.Body)
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println(res.Status)
+	fmt.Println(string(data))
+}
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > HTTPie quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "http --multipart PURGE http://localhost:4010/echo \\
+  X-A:1 \\
+  a=one \\
+  'a=\\=two' \\
+  'na"me@dir/f.txt'
+",
+  "quoting": "http --raw=$'line1\\nprice: $5 #{x} \\\\n "q" \\'s\\ttab\\x01 ‘q’ \${x}' PATCH 'https://x.test/items?q=it'\\''s&v={{id}}' \\
+  X-Tag:a \\
+  'x-tag:b'\\''s "$HOME" #{x} \\d \`c\` ‘q’ =@' \\
+  'X-Empty;' \\
+  Content-Type:text/plain
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > Java (HttpClient) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "import java.io.ByteArrayOutputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.UUID;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        String boundary = UUID.randomUUID().toString();
+        ByteArrayOutputStream form = new ByteArrayOutputStream();
+        form.writeBytes(("--" + boundary + "\\r\\n").getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("Content-Disposition: form-data; name=\\"a\\"\\r\\n\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("one".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes(("--" + boundary + "\\r\\n").getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("Content-Disposition: form-data; name=\\"a\\"\\r\\nContent-Type: text/csv\\r\\n\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("=two".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes(("--" + boundary + "\\r\\n").getBytes(StandardCharsets.UTF_8));
+        form.writeBytes("Content-Disposition: form-data; name=\\"na%22me\\"; filename=\\"f.txt\\"\\r\\nContent-Type: application/octet-stream\\r\\n\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes(Files.readAllBytes(Path.of("dir/f.txt")));
+        form.writeBytes("\\r\\n".getBytes(StandardCharsets.UTF_8));
+        form.writeBytes(("--" + boundary + "--\\r\\n").getBytes(StandardCharsets.UTF_8));
+
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("http://localhost:4010/echo"))
+            .header("X-A", "1")
+            .header("Content-Type", "multipart/form-data; boundary=" + boundary)
+            .method("PURGE", HttpRequest.BodyPublishers.ofByteArray(form.toByteArray()))
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+  "quoting": "import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create("https://x.test/items?q=it's&v={{id}}"))
+            .header("X-Tag", "a")
+            .header("x-tag", "b's \\"$HOME\\" #{x} \\\\d \`c\` ‘q’ =@")
+            .header("X-Empty", "")
+            .header("Content-Type", "text/plain")
+            .method("PATCH", HttpRequest.BodyPublishers.ofString("line1\\nprice: $5 #{x} \\\\n \\"q\\" 's\\ttab\\001 ‘q’ \${x}"))
+            .build();
+
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+        System.out.println(response.statusCode());
+        System.out.println(response.body());
+    }
+}
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > JavaScript (fetch) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "const form = new FormData();
+form.append("a", "one");
+form.append("a", new Blob(["=two"], { type: "text/csv" }));
+form.append("na\\"me", fileInput.files[0], "f.txt"); // dir/f.txt
+
+const response = await fetch("http://localhost:4010/echo", {
+  method: "PURGE",
+  headers: {
+    "Content-Type": "multipart/form-data",
+    "X-A": "1",
+  },
+  body: form,
+});
+
+console.log(response.status);
+console.log(await response.text());
+",
+  "quoting": "const response = await fetch("https://x.test/items?q=it's&v={{id}}", {
+  method: "PATCH",
+  headers: [
+    ["X-Tag", "a"],
+    ["x-tag", "b's \\"$HOME\\" #{x} \\\\d \`c\` ‘q’ =@"],
+    ["X-Empty", ""],
+    ["Content-Type", "text/plain"],
+  ],
+  body: "line1\\nprice: $5 #{x} \\\\n \\"q\\" 's\\ttab\\u0001 ‘q’ \${x}",
+});
+
+console.log(response.status);
+console.log(await response.text());
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > Kotlin (OkHttp) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
+
+fun main() {
+    val client = OkHttpClient()
+
+    val body = MultipartBody.Builder()
+        .setType(MultipartBody.FORM)
+        .addFormDataPart("a", "one")
+        .addFormDataPart("a", null, "=two".toRequestBody("text/csv".toMediaType()))
+        .addFormDataPart("na\\"me", "f.txt", File("dir/f.txt").asRequestBody("application/octet-stream".toMediaType()))
+        .build()
+
+    val request = Request.Builder()
+        .url("http://localhost:4010/echo")
+        .addHeader("X-A", "1")
+        .method("PURGE", body)
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+  "quoting": "import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+
+fun main() {
+    val client = OkHttpClient()
+
+    val body = "line1\\nprice: \\$5 #{x} \\\\n \\"q\\" 's\\ttab\\u0001 ‘q’ \\\${x}".toRequestBody("text/plain".toMediaType())
+
+    val request = Request.Builder()
+        .url("https://x.test/items?q=it's&v={{id}}")
+        .addHeader("X-Tag", "a")
+        .addHeader("x-tag", "b's \\"\\$HOME\\" #{x} \\\\d \`c\` ‘q’ =@")
+        .addHeader("X-Empty", "")
+        .patch(body)
+        .build()
+
+    client.newCall(request).execute().use { response ->
+        println(response.code)
+        println(response.body?.string())
+    }
+}
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > Node.js (axios) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "import axios from "axios";
+import { openAsBlob } from "node:fs";
+
+const form = new FormData();
+form.append("a", "one");
+form.append("a", new Blob(["=two"], { type: "text/csv" }));
+form.append("na\\"me", await openAsBlob("dir/f.txt"), "f.txt");
+
+const response = await axios.request({
+  method: "purge",
+  url: "http://localhost:4010/echo",
+  headers: {
+    "X-A": "1",
+  },
+  data: form,
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+  "quoting": "import axios from "axios";
+
+const response = await axios.request({
+  method: "patch",
+  url: "https://x.test/items?q=it's&v={{id}}",
+  headers: {
+    "X-Tag": "a, b's \\"$HOME\\" #{x} \\\\d \`c\` ‘q’ =@",
+    "X-Empty": "",
+    "Content-Type": "text/plain",
+  },
+  data: "line1\\nprice: $5 #{x} \\\\n \\"q\\" 's\\ttab\\u0001 ‘q’ \${x}",
+});
+
+console.log(response.status);
+console.log(response.data);
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > PHP (cURL) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'http://localhost:4010/echo',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST => 'PURGE',
+    CURLOPT_HTTPHEADER => [
+        'X-A: 1',
+    ],
+    // A PHP array has unique keys: only the last "a" field is sent.
+    CURLOPT_POSTFIELDS => [
+        'a' => 'one',
+        'a' => '=two',
+        'na"me' => new CURLFile('dir/f.txt', null, 'f.txt'),
+    ],
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+  "quoting": "<?php
+
+$curl = curl_init();
+
+curl_setopt_array($curl, [
+    CURLOPT_URL => 'https://x.test/items?q=it\\'s&v={{id}}',
+    CURLOPT_RETURNTRANSFER => true,
+    CURLOPT_CUSTOMREQUEST => 'PATCH',
+    CURLOPT_HTTPHEADER => [
+        'X-Tag: a',
+        'x-tag: b\\'s "$HOME" #{x} \\\\d \`c\` ‘q’ =@',
+        'X-Empty;',
+        'Content-Type: text/plain',
+    ],
+    CURLOPT_POSTFIELDS => "line1\\nprice: \\$5 #{x} \\\\n \\"q\\" 's\\ttab\\x01 ‘q’ \\\${x}",
+]);
+
+$response = curl_exec($curl);
+if ($response === false) {
+    throw new RuntimeException(curl_error($curl));
+}
+
+echo curl_getinfo($curl, CURLINFO_RESPONSE_CODE), PHP_EOL;
+echo $response, PHP_EOL;
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > PowerShell quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "# -Form needs PowerShell 6.1 or later.
+# -Form does not set part content types (files are sent as application/octet-stream).
+$params = @{
+    Uri = 'http://localhost:4010/echo'
+    CustomMethod = 'PURGE'
+    Headers = [ordered]@{
+        'X-A' = '1'
+    }
+    Form = [ordered]@{
+        'a' = @('one', '=two')
+        'na"me' = Get-Item -LiteralPath 'dir/f.txt'
+    }
+}
+
+$response = Invoke-RestMethod @params
+$response
+",
+  "quoting": "$params = @{
+    Uri = 'https://x.test/items?q=it''s&v={{id}}'
+    Method = 'Patch'
+    Headers = [ordered]@{
+        'X-Tag' = 'a, b''s "$HOME" #{x} \\d \`c\` ‘‘q’’ =@'
+        'X-Empty' = ''
+    }
+    ContentType = 'text/plain'
+    Body = "line1\`nprice: \`$5 #{x} \\n \`"q\`" 's\`ttab$([char]0x01) ‘q’ \`\${x}"
+}
+
+$response = Invoke-RestMethod @params
+$response
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > Python (requests) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "import requests
+
+url = "http://localhost:4010/echo"
+headers = {
+    "Content-Type": "multipart/form-data",
+    "X-A": "1",
+}
+files = [
+    ("a", (None, "one")),
+    ("a", (None, "=two", "text/csv")),
+    ("na\\"me", ("f.txt", open("dir/f.txt", "rb"))),
+]
+
+response = requests.request("PURGE", url, headers=headers, files=files)
+
+print(response.status_code)
+print(response.text)
+",
+  "quoting": "import requests
+
+url = "https://x.test/items?q=it's&v={{id}}"
+headers = {
+    "X-Tag": "a, b's \\"$HOME\\" #{x} \\\\d \`c\` ‘q’ =@",
+    "X-Empty": "",
+    "Content-Type": "text/plain",
+}
+data = "line1\\nprice: $5 #{x} \\\\n \\"q\\" 's\\ttab\\u0001 ‘q’ \${x}"
+
+response = requests.request("PATCH", url, headers=headers, data=data.encode("utf-8"))
+
+print(response.status_code)
+print(response.text)
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > Ruby (Net::HTTP) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "require 'net/http'
+
+uri = URI('http://localhost:4010/echo')
+request = Net::HTTPGenericRequest.new('PURGE', true, true, uri)
+request['X-A'] = '1'
+request.set_form(
+  [
+    ['a', 'one'],
+    ['a', '=two'],
+    ['na"me', File.open('dir/f.txt', 'rb'), { filename: 'f.txt' }]
+  ],
+  'multipart/form-data'
+)
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+  "quoting": "require 'net/http'
+
+uri = URI('https://x.test/items?q=it\\'s&v={{id}}')
+request = Net::HTTP::Patch.new(uri)
+request['X-Tag'] = 'a'
+request.add_field('x-tag', 'b\\'s "$HOME" #{x} \\\\d \`c\` ‘q’ =@')
+request['X-Empty'] = ''
+request['Content-Type'] = 'text/plain'
+request.body = "line1\\nprice: $5 \\#{x} \\\\n \\"q\\" 's\\ttab\\u{1} ‘q’ \${x}"
+
+response = Net::HTTP.start(uri.hostname, uri.port, use_ssl: uri.scheme == 'https') do |http|
+  http.request(request)
+end
+
+puts response.code
+puts response.body
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > Rust (reqwest) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking", "multipart"] }
+use reqwest::blocking::multipart;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let form = multipart::Form::new()
+        .text("a", "one")
+        .part("a", multipart::Part::text("=two").mime_str("text/csv")?)
+        .file("na\\"me", "dir/f.txt")?;
+
+    let response = client
+        .request(reqwest::Method::from_bytes("PURGE".as_bytes())?, "http://localhost:4010/echo")
+        .header("X-A", "1")
+        .multipart(form)
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+  "quoting": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"] }
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let client = reqwest::blocking::Client::new();
+    let response = client
+        .patch("https://x.test/items?q=it's&v={{id}}")
+        .header("X-Tag", "a")
+        .header("x-tag", "b's \\"$HOME\\" #{x} \\\\d \`c\` ‘q’ =@")
+        .header("X-Empty", "")
+        .header("Content-Type", "text/plain")
+        .body("line1\\nprice: $5 #{x} \\\\n \\"q\\" 's\\ttab\\u{1} ‘q’ \${x}")
+        .send()?;
+
+    println!("{}", response.status());
+    println!("{}", response.text()?);
+    Ok(())
+}
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > Swift (URLSession) quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "http://localhost:4010/echo")!)
+request.httpMethod = "PURGE"
+request.addValue("1", forHTTPHeaderField: "X-A")
+
+let boundary = "Boundary-\\(UUID().uuidString)"
+var body = Data()
+body.append(Data("--\\(boundary)\\r\\n".utf8))
+body.append(Data("Content-Disposition: form-data; name=\\"a\\"\\r\\n\\r\\n".utf8))
+body.append(Data("one".utf8))
+body.append(Data("\\r\\n".utf8))
+body.append(Data("--\\(boundary)\\r\\n".utf8))
+body.append(Data("Content-Disposition: form-data; name=\\"a\\"\\r\\nContent-Type: text/csv\\r\\n\\r\\n".utf8))
+body.append(Data("=two".utf8))
+body.append(Data("\\r\\n".utf8))
+body.append(Data("--\\(boundary)\\r\\n".utf8))
+body.append(Data("Content-Disposition: form-data; name=\\"na%22me\\"; filename=\\"f.txt\\"\\r\\nContent-Type: application/octet-stream\\r\\n\\r\\n".utf8))
+body.append(try Data(contentsOf: URL(fileURLWithPath: "dir/f.txt")))
+body.append(Data("\\r\\n".utf8))
+body.append(Data("--\\(boundary)--\\r\\n".utf8))
+request.setValue("multipart/form-data; boundary=\\(boundary)", forHTTPHeaderField: "Content-Type")
+request.httpBody = body
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+  "quoting": "import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+var request = URLRequest(url: URL(string: "https://x.test/items?q=it's&v={{id}}")!)
+request.httpMethod = "PATCH"
+request.addValue("a", forHTTPHeaderField: "X-Tag")
+request.addValue("b's \\"$HOME\\" #{x} \\\\d \`c\` ‘q’ =@", forHTTPHeaderField: "x-tag")
+request.addValue("", forHTTPHeaderField: "X-Empty")
+request.addValue("text/plain", forHTTPHeaderField: "Content-Type")
+request.httpBody = Data("line1\\nprice: $5 #{x} \\\\n \\"q\\" 's\\ttab\\u{1} ‘q’ \${x}".utf8)
+
+let (data, response) = try await URLSession.shared.data(for: request)
+print((response as! HTTPURLResponse).statusCode)
+print(String(decoding: data, as: UTF8.self))
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > cURL quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "curl --request PURGE http://localhost:4010/echo \\
+  --header 'Content-Type: multipart/form-data' \\
+  --header 'X-A: 1' \\
+  --form-string a=one \\
+  --form-string a==two \\
+  --form 'na"me=@dir/f.txt'
+",
+  "quoting": "curl --request PATCH 'https://x.test/items?q=it'\\''s&v={{id}}' \\
+  --header 'X-Tag: a' \\
+  --header 'x-tag: b'\\''s "$HOME" #{x} \\d \`c\` ‘q’ =@' \\
+  --header 'X-Empty: ' \\
+  --header 'Content-Type: text/plain' \\
+  --data-raw $'line1\\nprice: $5 #{x} \\\\n "q" \\'s\\ttab\\x01 ‘q’ \${x}'
+",
+}
+`;
+
+exports[`snippets in more languages (PIGN-050) > wget quoting and repeated names 1`] = `
+{
+  "multipartRepeated": "# wget cannot send multipart/form-data, so the form fields are left out.
+# The cURL and HTTPie snippets include them.
+wget --quiet --output-document - \\
+  --method PURGE \\
+  --header 'X-A: 1' \\
+  http://localhost:4010/echo
+",
+  "quoting": "wget --quiet --output-document - \\
+  --method PATCH \\
+  --header 'X-Tag: a' \\
+  --header 'x-tag: b'\\''s "$HOME" #{x} \\d \`c\` ‘q’ =@' \\
+  --header 'X-Empty: ' \\
+  --header 'Content-Type: text/plain' \\
+  --body-data $'line1\\nprice: $5 #{x} \\\\n "q" \\'s\\ttab\\x01 ‘q’ \${x}' \\
+  'https://x.test/items?q=it'\\''s&v={{id}}'
 ",
 }
 `;

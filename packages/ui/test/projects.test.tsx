@@ -2064,7 +2064,8 @@ describe('scripts tab (PIGN-031)', () => {
     const listUsers = screen
       .getAllByTestId('explorer-item')
       .find((row) => row.textContent?.includes('List users'))!;
-    expect(within(listUsers).getByTestId('explorer-scripts').textContent).toBe('JS');
+    // No "JS" tag in the tree (PIGN-064): the Scripts tab's dot says it.
+    expect(within(listUsers).queryByTestId('explorer-scripts')).toBeNull();
 
     await user.dblClick(screen.getByText('List users'));
     expect(screen.getByTestId('scripts-tab-indicator')).toBeTruthy();

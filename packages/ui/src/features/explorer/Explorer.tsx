@@ -21,7 +21,6 @@ import { useMemo, useRef, useState } from 'react';
 import { usePlatform } from '../../app/PlatformProvider';
 import { IconButton } from '../../components/IconButton';
 import {
-  Badge,
   Button,
   Callout,
   cx,
@@ -35,7 +34,13 @@ import {
   Input,
   menu,
 } from '../../components/ui';
-import { inheritedAuth, PROJECT_ENTITY_ID, snippetRequest, withBaseline } from '@pigeon/core';
+import {
+  inheritedAuth,
+  PROJECT_ENTITY_ID,
+  snippetRequest,
+  usableAuth,
+  withBaseline,
+} from '@pigeon/core';
 
 import type { OpenProject } from '../../stores/app-store';
 import { useAppStore, useProjectState } from '../../stores/AppStoreProvider';
@@ -60,7 +65,7 @@ import {
 import type { TreeRow } from './tree';
 import { flattenTree, methodLabel } from './tree';
 
-const ROW_HEIGHT = 30;
+const ROW_HEIGHT = 32;
 /** Rows sit this far in from the sidebar edges, so their rounded hover reads as a pill. */
 const ROW_INSET = 6;
 const NO_ROWS: TreeRow[] = [];
@@ -84,7 +89,9 @@ function ProjectExplorer({ project }: { project: OpenProject }) {
   const copyAsCurl = (id: string) => {
     const request = session.findRequest(id);
     if (!request) return;
-    const inherited = request.auth ? undefined : inheritedAuth(session.getWorkingModel(), id).auth;
+    const inherited = usableAuth(request.auth)
+      ? undefined
+      : inheritedAuth(session.getWorkingModel(), id).auth;
     const { request: snippet } = snippetRequest(
       request,
       inherited ? { inheritedAuth: inherited } : {},
@@ -808,7 +815,7 @@ function ExplorerRow({
         paddingLeft: 10 + row.depth * 14,
       }}
       className={cx(
-        'flex cursor-default items-center gap-1.5 rounded-full pr-2.5 text-sm select-none',
+        'flex cursor-default items-center gap-1.5 rounded-full pr-2.5 text-base select-none',
         drop === 'inside'
           ? 'text-fg'
           : selected
@@ -840,7 +847,7 @@ function ExplorerRow({
       ) : row.kind === 'request' ? (
         <span
           data-testid="explorer-method"
-          className={`w-9 shrink-0 text-right font-mono text-[10px] font-bold ${methodColorClass(row.method ?? '')}`}
+          className={`w-10 shrink-0 text-right font-mono text-[11px] font-bold ${methodColorClass(row.method ?? '')}`}
         >
           {methodLabel(row.method ?? '')}
         </span>
@@ -867,16 +874,6 @@ function ExplorerRow({
         >
           {row.name}
         </span>
-      )}
-      {row.scripts && !renaming && (
-        <Badge
-          data-testid="explorer-scripts"
-          title="Has pre-request or test scripts"
-          aria-label="(has scripts)"
-          className="font-mono"
-        >
-          JS
-        </Badge>
       )}
       {row.exampleCount !== undefined && !renaming && (
         <button

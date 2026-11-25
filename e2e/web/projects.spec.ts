@@ -22,10 +22,10 @@ function fixtureFiles(name = 'basic'): Record<string, string> {
   return files;
 }
 
-/** Row texts: method + name, then badges (`JS`: the collection and List users have scripts). */
+/** Row texts: method + name (no script badge since PIGN-064). */
 const FIXTURE_TREE = [
-  'Users APIJS',
-  'GETList usersJS',
+  'Users API',
+  'GETList users',
   'Admin',
   'POSTCreate user',
   'Billing API',
@@ -838,12 +838,7 @@ test.describe('scripts', () => {
     await expect(page.getByTestId('script-test-lines')).toHaveText('1 line');
     await page.keyboard.press('ControlOrMeta+Shift+s');
     await expect(page.getByTestId('toast')).toContainText('Wrote');
-    await expect(
-      page
-        .getByTestId('explorer-item')
-        .filter({ hasText: 'New Request' })
-        .getByTestId('explorer-scripts'),
-    ).toHaveText('JS');
+    await expect(page.getByTestId('scripts-tab-indicator')).toBeVisible();
 
     await page.getByTestId('send-button').click();
     // The test script runs after the response (PIGN-044).

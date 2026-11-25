@@ -9,6 +9,7 @@ import {
   PanelBottom,
   PanelRight,
   TriangleAlert,
+  X,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { lazy, Suspense, useMemo, useState } from 'react';
@@ -117,7 +118,9 @@ export function ResponseViewer({
             <Cancelled />
           ) : (
             <>
-              {result.warnings.length > 0 && <Warnings warnings={result.warnings} />}
+              {result.warnings.length > 0 && (
+                <Warnings key={result.id} warnings={result.warnings} />
+              )}
               {result.error && <ErrorCard error={result.error} />}
               {/* A failed script: its output explains the error (PIGN-043). */}
               {result.error?.kind === 'script' && (
@@ -144,17 +147,35 @@ export function ResponseViewer({
   );
 }
 
+/** Notes about this send; dismissible, and back with the next response (PIGN-064). */
 function Warnings({ warnings }: { warnings: string[] }) {
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed) return null;
   return (
     <Callout tone="warn" icon={null} className="mx-4 mt-3 shrink-0">
-      <ul data-testid="response-warnings" aria-label="Warnings" className="flex flex-col gap-1">
-        {warnings.map((warning) => (
-          <li key={warning} className="flex items-start gap-2">
-            <TriangleAlert size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />
-            {warning}
-          </li>
-        ))}
-      </ul>
+      <div className="flex items-start gap-2">
+        <ul
+          data-testid="response-warnings"
+          aria-label="Warnings"
+          className="flex min-w-0 flex-1 flex-col gap-1"
+        >
+          {warnings.map((warning) => (
+            <li key={warning} className="flex items-start gap-2">
+              <TriangleAlert size={14} className="mt-0.5 shrink-0 text-warn" aria-hidden />
+              {warning}
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          aria-label="Dismiss warnings"
+          data-testid="response-warnings-dismiss"
+          onClick={() => setDismissed(true)}
+          className="-my-0.5 flex size-6 shrink-0 cursor-default items-center justify-center rounded-full text-fg-muted hover:bg-warn/15 hover:text-fg"
+        >
+          <X size={14} aria-hidden />
+        </button>
+      </div>
     </Callout>
   );
 }

@@ -72,4 +72,15 @@ export const AuthSchema = z.discriminatedUnion('type', [
 ]);
 
 export type Auth = ProjectAuth;
+
+/**
+ * The auth an item really uses as its own: auth Pigeon can't send (kept in the file as
+ * `unsupported`, e.g. Hawk) counts as none, so the item inherits from its folder or collection,
+ * silently (PIGN-064). The file keeps the original until the user picks another type.
+ */
+export function usableAuth(
+  auth: Auth | undefined,
+): Exclude<Auth, { type: 'unsupported' }> | undefined {
+  return auth?.type === 'unsupported' ? undefined : auth;
+}
 export type { AuthType } from '@pigeon/formats';

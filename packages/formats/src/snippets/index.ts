@@ -1,67 +1,52 @@
 /**
- * Code snippets from a request (PIGN-050): cURL (bash), JavaScript fetch, Python requests and Go
- * net/http. Pure text generation from a neutral request shape; `core` builds that shape (resolving
- * variables and masking secrets when asked). New languages implement `SnippetGenerator`.
+ * Code snippets from a request (PIGN-050). Shells: cURL (bash), HTTPie, wget, PowerShell
+ * (Invoke-RestMethod). Languages: C# HttpClient, Dart http, Go net/http, Java HttpClient,
+ * JavaScript fetch, Kotlin OkHttp, Node.js axios, PHP cURL, Python requests, Ruby Net::HTTP, Rust
+ * reqwest and Swift URLSession. Pure text generation from a neutral request shape; `core` builds
+ * that shape (resolving variables and masking secrets when asked). New languages implement
+ * `SnippetGenerator`.
  */
 
-export type SnippetPart =
-  | { name: string; kind: 'text'; value: string; contentType?: string }
-  /** `path`: the file's project path or name; snippets read it from disk. */
-  | { name: string; kind: 'file'; path: string; contentType?: string };
+import type { SnippetGenerator } from './model';
+import { baseName, mergedHeaders, quoted, shellQuote } from './model';
+import {
+  axiosSnippet,
+  csharpSnippet,
+  dartSnippet,
+  javaSnippet,
+  kotlinSnippet,
+  phpSnippet,
+  rubySnippet,
+  rustSnippet,
+  swiftSnippet,
+} from './languages';
+import { httpieSnippet, powershellSnippet, wgetSnippet } from './shells';
 
-export type SnippetBody =
-  | { kind: 'text'; text: string }
-  | { kind: 'multipart'; parts: SnippetPart[] }
-  | { kind: 'file'; path: string };
-
-export interface SnippetRequest {
-  method: string;
-  url: string;
-  /** In order, duplicates allowed. */
-  headers: Array<[string, string]>;
-  body?: SnippetBody;
-}
-
-export interface SnippetGenerator {
-  id: string;
-  label: string;
-  /** For syntax highlighting. */
-  language: 'shell' | 'javascript' | 'python' | 'go';
-  generate(request: SnippetRequest): string;
-}
-
-/**
- * A bash word for `text`: bare when safe, `'…'` otherwise (`'` becomes `'\''`), and ANSI-C
- * `$'…'` when it holds control characters such as newlines (as Chromium's "Copy as cURL" does).
- */
-export function shellQuote(text: string): string {
-  if (/^[A-Za-z0-9_\-./:=@%+,]+$/.test(text)) return text;
-  // eslint-disable-next-line no-control-regex
-  if (/[\x00-\x1f\x7f]/.test(text)) {
-    const named: Record<string, string> = { '\n': '\\n', '\r': '\\r', '\t': '\\t' };
-    // eslint-disable-next-line no-control-regex
-    const escaped = text.replace(/[\\'\x00-\x1f\x7f]/g, (c) =>
-      c === '\\' || c === "'"
-        ? `\\${c}`
-        : (named[c] ?? `\\x${c.charCodeAt(0).toString(16).padStart(2, '0')}`),
-    );
-    return `$'${escaped}'`;
-  }
-  return `'${text.replace(/'/g, `'\\''`)}'`;
-}
-
-/** A double-quoted string literal valid in JavaScript, Python 3 and Go. */
-function quoted(text: string): string {
-  return JSON.stringify(text);
-}
-
-function baseName(path: string): string {
-  return path.split(/[\\/]/).pop() || path;
-}
+export type {
+  SnippetBody,
+  SnippetGenerator,
+  SnippetLanguage,
+  SnippetPart,
+  SnippetRequest,
+} from './model';
+export { shellQuote } from './model';
+export {
+  axiosSnippet,
+  csharpSnippet,
+  dartSnippet,
+  javaSnippet,
+  kotlinSnippet,
+  phpSnippet,
+  rubySnippet,
+  rustSnippet,
+  swiftSnippet,
+} from './languages';
+export { httpieSnippet, powershellSnippet, wgetSnippet } from './shells';
 
 export const curlSnippet: SnippetGenerator = {
   id: 'curl',
   label: 'cURL',
+  group: 'shell',
   language: 'shell',
   generate(req) {
     const lines: string[] = [];
@@ -95,21 +80,10 @@ export const curlSnippet: SnippetGenerator = {
   },
 };
 
-/** Headers as one value per name (Python dicts): duplicates joined like HTTP allows. */
-function mergedHeaders(headers: ReadonlyArray<[string, string]>): Array<[string, string]> {
-  const merged = new Map<string, [string, string]>();
-  for (const [name, value] of headers) {
-    const key = name.toLowerCase();
-    const existing = merged.get(key);
-    if (existing) existing[1] += key === 'cookie' ? `; ${value}` : `, ${value}`;
-    else merged.set(key, [name, value]);
-  }
-  return [...merged.values()];
-}
-
 export const fetchSnippet: SnippetGenerator = {
   id: 'fetch',
   label: 'JavaScript (fetch)',
+  group: 'language',
   language: 'javascript',
   generate(req) {
     const out: string[] = [];
@@ -163,6 +137,7 @@ export const fetchSnippet: SnippetGenerator = {
 export const pythonSnippet: SnippetGenerator = {
   id: 'python',
   label: 'Python (requests)',
+  group: 'language',
   language: 'python',
   generate(req) {
     const out = ['import requests', '', `url = ${quoted(req.url)}`];
@@ -208,6 +183,7 @@ export const pythonSnippet: SnippetGenerator = {
 export const goSnippet: SnippetGenerator = {
   id: 'go',
   label: 'Go (net/http)',
+  group: 'language',
   language: 'go',
   generate(req) {
     const imports = new Set(['fmt', 'io', 'net/http']);
@@ -300,11 +276,24 @@ export const goSnippet: SnippetGenerator = {
   },
 };
 
+/** In picker order: cURL (the default) and the other shells, then languages by name. */
 export const SNIPPET_GENERATORS: readonly SnippetGenerator[] = [
   curlSnippet,
-  fetchSnippet,
-  pythonSnippet,
+  httpieSnippet,
+  wgetSnippet,
+  powershellSnippet,
+  csharpSnippet,
+  dartSnippet,
   goSnippet,
+  javaSnippet,
+  fetchSnippet,
+  kotlinSnippet,
+  axiosSnippet,
+  phpSnippet,
+  pythonSnippet,
+  rubySnippet,
+  rustSnippet,
+  swiftSnippet,
 ];
 
 export function snippetGenerator(id: string): SnippetGenerator | undefined {

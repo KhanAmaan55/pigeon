@@ -1,7 +1,8 @@
 /**
- * Code tab (PIGN-050): the request as cURL, JavaScript fetch, Python requests or Go. Variables
- * stay as `{{name}}` unless "Resolve variables" is on; secret values and auth credentials are
- * masked unless "Show secrets" is on too.
+ * Code tab (PIGN-050): the request as a shell command (cURL, HTTPie, wget, PowerShell) or code in
+ * one of twelve languages, syntax-highlighted in a read-only editor. Variables stay as `{{name}}`
+ * unless "Resolve variables" is on; secret values and auth credentials are masked unless "Show
+ * secrets" is on too.
  */
 
 import { snippetRequest } from '@pigeon/core';
@@ -9,12 +10,18 @@ import { SNIPPET_GENERATORS, snippetGenerator } from '@pigeon/formats';
 import { Copy, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
+import { CodeEditor } from '../../components/CodeEditor';
 import { Callout, Checkbox, Select } from '../../components/ui';
 import { useVariableScopes } from '../../components/VariableInput/VariablesContext';
 import { CopyButton } from '../response-viewer/CopyButton';
 import { useScratchRequest } from './ScratchRequestProvider';
 
 const LANGUAGE_KEY = 'pigeon.snippetLanguage';
+
+const GROUPS = [
+  { group: 'shell', label: 'Shell' },
+  { group: 'language', label: 'Languages' },
+] as const;
 
 function storedLanguage(): string {
   try {
@@ -33,6 +40,7 @@ export function CodePanel() {
   const [resolve, setResolve] = useState(false);
   const [reveal, setReveal] = useState(false);
 
+  const generator = snippetGenerator(language) ?? SNIPPET_GENERATORS[0]!;
   const { code, warnings, masked } = useMemo(() => {
     const inherited = request.auth ? undefined : inheritedAuth?.().auth;
     const source = snippetRequest(
@@ -40,13 +48,12 @@ export function CodePanel() {
       { scopes, ...(inherited ? { inheritedAuth: inherited } : {}) },
       { resolve, revealSecrets: reveal },
     );
-    const generator = snippetGenerator(language) ?? SNIPPET_GENERATORS[0]!;
     return {
       code: generator.generate(source.request),
       warnings: source.warnings,
       masked: source.masked,
     };
-  }, [request, inheritedAuth, scopes, language, resolve, reveal]);
+  }, [request, inheritedAuth, scopes, generator, resolve, reveal]);
 
   return (
     <div
@@ -69,10 +76,14 @@ export function CodePanel() {
               }
             }}
           >
-            {SNIPPET_GENERATORS.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.label}
-              </option>
+            {GROUPS.map(({ group, label }) => (
+              <optgroup key={group} label={label}>
+                {SNIPPET_GENERATORS.filter((g) => g.group === group).map((g) => (
+                  <option key={g.id} value={g.id}>
+                    {g.label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </Select>
         </label>
@@ -119,14 +130,15 @@ export function CodePanel() {
           </ul>
         </Callout>
       )}
-      <pre
-        data-testid="code-snippet"
-        aria-label="Code snippet"
-        tabIndex={0}
-        className="min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-sunken p-3 font-mono text-xs whitespace-pre text-fg"
-      >
-        {code}
-      </pre>
+      <CodeEditor
+        value={code}
+        language={generator.language}
+        readOnly
+        wrap={false}
+        ariaLabel="Code snippet"
+        testId="code-snippet"
+        className="flex-1"
+      />
     </div>
   );
 }

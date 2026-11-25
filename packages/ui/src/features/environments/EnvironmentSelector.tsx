@@ -1,8 +1,8 @@
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Layers } from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useState } from 'react';
 
-import { Button, menu } from '../../components/ui';
+import { cx, menu } from '../../components/ui';
 import { useAppStore, useProjectState } from '../../stores/AppStoreProvider';
 import { useCommand } from '../command-palette/CommandsProvider';
 
@@ -32,17 +32,30 @@ export function EnvironmentSelector() {
   return (
     <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
+        {/* A noticeable pill (PIGN-064): lavender with a live dot when an environment is
+            selected, a dashed outline inviting a choice when none is. */}
+        <button
+          type="button"
           disabled={!project}
           data-testid="environment-selector"
+          data-selected={current ? 'true' : undefined}
           title="Environment (Ctrl/⌘ E)"
-          className="max-w-48"
+          className={cx(
+            'inline-flex h-8 max-w-60 shrink-0 cursor-default items-center gap-2 rounded-full border pr-2.5 pl-3 text-base transition-colors disabled:pointer-events-none disabled:opacity-50',
+            current
+              ? 'border-accent/45 bg-selected font-semibold text-accent-text shadow-sm hover:bg-selected/70'
+              : 'border-dashed border-border-strong bg-sunken font-medium text-fg-muted hover:bg-hover hover:text-fg',
+          )}
         >
+          <span className="relative flex shrink-0" aria-hidden>
+            <Layers className="size-4" />
+            {current && (
+              <span className="absolute -top-0.5 -right-0.5 size-2 rounded-full bg-pass ring-2 ring-selected" />
+            )}
+          </span>
           <span className="min-w-0 truncate">{current?.name ?? 'No environment'}</span>
-          <ChevronDown className="shrink-0 opacity-70" />
-        </Button>
+          <ChevronDown className="size-3.5 shrink-0 opacity-70" aria-hidden />
+        </button>
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content align="end" sideOffset={4} className={menu.content}>

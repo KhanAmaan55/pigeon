@@ -76,7 +76,13 @@ test.describe('performance budgets', () => {
     );
     record('explorer scroll: longest task', Math.max(0, ...longTasks), 50);
 
-    // Tab switch: two pinned tabs, then click → the other request is in the editor.
+    // Tab switch: two pinned tabs, then click → the other request is in the editor. Back to the
+    // top of the tree first: expanding folders scrolled it, and the list is virtualized.
+    await tree.evaluate((element) => {
+      for (let node: Element | null = element; node; node = node.parentElement) {
+        if (node.scrollHeight > node.clientHeight) node.scrollTop = 0;
+      }
+    });
     await items.filter({ hasText: 'Request 0 list resource' }).dblclick();
     await items.filter({ hasText: 'Request 1 create resource' }).dblclick();
     await expect(page.getByTestId('request-tab')).toHaveCount(2);

@@ -1,9 +1,10 @@
 import type { Auth, EffectiveAuth } from '@pigeon/core';
+import { usableAuth } from '@pigeon/core';
 import { authTypeLabel } from '@pigeon/formats';
 import type { ReactNode } from 'react';
 import { useId, useRef } from 'react';
 
-import { Callout, Checkbox, fieldClass, Select } from '../../components/ui';
+import { Checkbox, fieldClass, Select } from '../../components/ui';
 import { VariableInput } from '../../components/VariableInput';
 import { LiteralSecretHint } from '../request-editor/LiteralSecretHint';
 import { emptyOAuth2, OAuth2Fields } from './OAuth2';
@@ -14,16 +15,7 @@ import { emptyOAuth2, OAuth2Fields } from './OAuth2';
  */
 export type AuthLevel = 'request' | 'folder' | 'collection' | 'scratch';
 
-type Choice =
-  | 'inherit'
-  | 'noauth'
-  | 'basic'
-  | 'bearer'
-  | 'apikey'
-  | 'digest'
-  | 'awsv4'
-  | 'oauth2'
-  | 'unsupported';
+type Choice = 'inherit' | 'noauth' | 'basic' | 'bearer' | 'apikey' | 'digest' | 'awsv4' | 'oauth2';
 
 const CHOICES: Array<{ value: Choice; label: string }> = [
   { value: 'inherit', label: 'Inherit from parent' },
@@ -39,7 +31,7 @@ const CHOICES: Array<{ value: Choice; label: string }> = [
 /** Label + field rows of the auth forms (OAuth2.tsx lays out its selects the same way). */
 const FIELD_ROW = 'grid grid-cols-[9rem_minmax(0,1fr)] items-center gap-3';
 
-function emptyAuth(type: Exclude<Choice, 'inherit' | 'unsupported'>): Auth {
+function emptyAuth(type: Exclude<Choice, 'inherit'>): Auth {
   switch (type) {
     case 'noauth':
       return { type };
@@ -114,14 +106,17 @@ export function AuthEditor({
   // Fields typed for other types, so switching back restores them (like Postman).
   const drafts = useRef(new Map<string, Auth>());
   const selectId = useId();
-  const choice: Choice = auth ? auth.type : canInherit ? 'inherit' : 'noauth';
+  // Auth Pigeon can't send shows as Inherit (PIGN-064): that is what the request uses. The
+  // file keeps the original until another type is chosen.
+  const own = usableAuth(auth);
+  const choice: Choice = own ? own.type : canInherit ? 'inherit' : 'noauth';
   const choices = CHOICES.filter((c) => canInherit || c.value !== 'inherit');
 
   const choose = (next: Choice) => {
-    if (auth) drafts.current.set(auth.type, auth);
+    if (own) drafts.current.set(own.type, own);
     if (next === 'inherit') onChange(undefined);
     else if (next === 'noauth' && !canInherit) onChange(undefined);
-    else if (next !== 'unsupported') onChange(drafts.current.get(next) ?? emptyAuth(next));
+    else onChange(drafts.current.get(next) ?? emptyAuth(next));
   };
 
   const text = (
@@ -180,19 +175,15 @@ export function AuthEditor({
               {label}
             </option>
           ))}
-          {auth?.type === 'unsupported' && (
-            <option value="unsupported">Unsupported: {auth.authType}</option>
-          )}
         </Select>
       </div>
 
-      {!auth && canInherit && inherited && (
+      {!own && canInherit && inherited && (
         <p data-testid="auth-inherited" className="text-fg-muted">
           {inheritedLabel(inherited)}
-          {inherited.auth?.type === 'unsupported' && ' (not supported yet; sent without auth)'}
         </p>
       )}
-      {!auth && !canInherit && (
+      {!own && !canInherit && (
         <p className="text-fg-muted">
           {level === 'collection'
             ? 'Requests and folders set to "Inherit from parent" are sent without auth.'
@@ -385,13 +376,6 @@ export function AuthEditor({
           secretField={secretField}
           readOnly={readOnly}
         />
-      )}
-
-      {auth?.type === 'unsupported' && (
-        <Callout tone="warn" role="note" data-testid="auth-unsupported">
-          {auth.authType} auth is not supported yet: the request is sent without auth. Its settings
-          are kept unchanged in the file until you choose another type.
-        </Callout>
       )}
     </div>
   );

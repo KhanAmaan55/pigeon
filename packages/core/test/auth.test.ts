@@ -202,8 +202,8 @@ describe('auth handlers', () => {
     ]);
   });
 
-  it('unsupported auth (hawk) is sent without auth and with a warning', async () => {
-    // oauth2 runs since PIGN-047; Hawk is still kept verbatim and not sent.
+  it('unsupported auth (hawk) inherits from the parent, without a warning (PIGN-064)', async () => {
+    // Hawk is kept verbatim in the file but not sent: the request uses its parent's auth.
     const req = await prepared(
       {
         ...createRequest({ url: 'http://x.test' }),
@@ -211,8 +211,8 @@ describe('auth handlers', () => {
       },
       { type: 'bearer', token: 'parent' },
     );
-    expect(header(req.headers, 'Authorization')).toEqual([]);
-    expect(req.meta.warnings).toContainEqual(expect.stringMatching(/"hawk" is not supported yet/));
+    expect(header(req.headers, 'Authorization')).toEqual(['Bearer parent']);
+    expect(req.meta.warnings ?? []).toEqual([]);
     expect(applyAuth(undefined).headers).toEqual([]);
   });
 

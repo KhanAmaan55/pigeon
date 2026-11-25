@@ -14,7 +14,7 @@ import {
 } from '../components/ui';
 import type { OpenProject } from '../stores/app-store';
 import { useAppStore, useAppStoreApi } from '../stores/AppStoreProvider';
-import { locationLabel } from '../stores/locations';
+import { locationLabel, locationParentName } from '../stores/locations';
 import { useCommand } from '../features/command-palette/CommandsProvider';
 
 /** One tab per open project; each is a fully isolated session and store (PIGN-021). */
@@ -62,10 +62,10 @@ export function ProjectTabs() {
                   api.getState().switchProject(project.key);
                 }
               }}
-              className={`flex h-8 max-w-56 shrink-0 cursor-default items-center gap-1 rounded-full pr-1 pl-3.5 font-medium transition-colors ${
+              className={`flex h-8 max-w-72 shrink-0 cursor-default items-center gap-1 rounded-full border pr-1 pl-3.5 text-base transition-colors ${
                 selected
-                  ? 'bg-bg text-fg shadow-sm ring-1 ring-border'
-                  : 'hover:bg-hover hover:text-fg'
+                  ? 'border-accent/40 bg-selected font-semibold text-fg shadow-sm'
+                  : 'border-border bg-sunken font-medium text-fg-muted hover:bg-hover hover:text-fg'
               }`}
             >
               <ProjectName project={project} />
@@ -126,5 +126,12 @@ export function ProjectTabs() {
 /** The project's working name, so a rename shows before it is committed (PIGN-062). */
 function ProjectName({ project }: { project: OpenProject }) {
   const name = useStore(project.store, (state) => state.model.name);
-  return <span className="truncate">{name || 'Untitled project'}</span>;
+  // `my-api / pigeon`: projects are usually a `pigeon` folder, so say whose (PIGN-064).
+  const parent = locationParentName(project.session.location);
+  return (
+    <span className="flex min-w-0 items-baseline gap-1">
+      {parent && <span className="shrink-0 truncate font-normal text-fg-muted">{parent} /</span>}
+      <span className="truncate">{name || 'Untitled project'}</span>
+    </span>
+  );
 }

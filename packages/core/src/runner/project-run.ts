@@ -22,6 +22,7 @@ import {
   resolveBaseline,
 } from '../comparison/comparison-service';
 import { inheritedAuth } from '../execution/auth/inherit';
+import { usableAuth } from '../model/auth';
 import type { RequestExecutor } from '../execution/executor';
 import { scriptsNotRun } from '../execution/scripts';
 import type { ExecutionPreferences, ExecutionResult } from '../execution/types';
@@ -74,7 +75,7 @@ export function executeProjectRequest(
   request: Request = sendableRequest(session.findRequest(requestId)!),
 ): Promise<ExecutionResult> {
   const working = session.getWorkingModel();
-  const inherited = request.auth ? undefined : inheritedAuth(working, requestId).auth;
+  const inherited = usableAuth(request.auth) ? undefined : inheritedAuth(working, requestId).auth;
   const scripts = options.scripts;
   const enabled = scripts?.enabled ?? false;
   const scriptCallbacks = (sources: ReturnType<typeof scriptChain>) =>

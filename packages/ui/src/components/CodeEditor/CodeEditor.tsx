@@ -167,6 +167,12 @@ const highlight = HighlightStyle.define([
   { tag: [tags.keyword, tags.operatorKeyword], color: 'var(--pg-method-options)' },
   { tag: [tags.tagName, tags.angleBracket], color: 'var(--pg-method-delete)' },
   { tag: tags.attributeName, color: 'var(--pg-method-post)' },
+  // Code snippets (PIGN-050): types, built-ins such as `curl`, and `$variables`.
+  { tag: [tags.typeName, tags.className, tags.namespace], color: 'var(--pg-method-head)' },
+  {
+    tag: [tags.standard(tags.variableName), tags.special(tags.variableName)],
+    color: 'var(--pg-method-put)',
+  },
   { tag: [tags.comment, tags.meta], color: 'var(--pg-fg-muted)', fontStyle: 'italic' },
   { tag: tags.invalid, color: 'var(--pg-fail)' },
 ]);

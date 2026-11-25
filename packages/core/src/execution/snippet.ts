@@ -9,6 +9,7 @@ import type { CurlRequest, SnippetBody, SnippetRequest } from '@pigeon/formats';
 
 import type { Body, KeyValue, Request, RequestSettings, Url } from '../model/request';
 import type { Auth } from '../model/auth';
+import { usableAuth } from '../model/auth';
 import { syncUrlFromRaw, buildRequestUrl } from '../model/url';
 import { createUrl } from '../model/request';
 import { EMPTY_SCOPES, VariableResolver } from '../variables/index';
@@ -68,7 +69,7 @@ export function snippetRequest(
     ? new VariableResolver(ctx.scopes ?? EMPTY_SCOPES, ctx.generators)
     : undefined;
   const request = resolver ? resolveRequest(original, resolver) : original;
-  const definedAuth = original.auth ?? ctx.inheritedAuth;
+  const definedAuth = usableAuth(original.auth) ?? ctx.inheritedAuth;
   const auth = applyAuth(
     definedAuth &&
       (resolver ? resolveAuth(definedAuth, (text) => resolver.resolve(text)) : definedAuth),

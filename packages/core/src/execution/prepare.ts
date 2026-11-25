@@ -13,6 +13,7 @@ import { buildRequestUrl } from '../model/url';
 import { PIGEON_VERSION } from '../version';
 import type { EncodedBody } from './body';
 import type { AuthOutput } from './auth/index';
+import { usableAuth } from '../model/auth';
 import { applyAuth, resolveAuth } from './auth/index';
 import { scriptsNotRunWarning } from './scripts';
 import { encodeBody, graphqlVariablesError } from './body';
@@ -106,7 +107,7 @@ export async function prepareRequest(
 ): Promise<Result<PreparedRequest, ExecutionError>> {
   const resolver = new VariableResolver(ctx.scopes ?? EMPTY_SCOPES, ctx.generators);
   const request = resolveRequest(original, resolver);
-  const definedAuth = original.auth ?? ctx.inheritedAuth;
+  const definedAuth = usableAuth(original.auth) ?? ctx.inheritedAuth;
   const auth = applyAuth(definedAuth && resolveAuth(definedAuth, (text) => resolver.resolve(text)));
   const variables = resolver.result('');
   const variableWarnings = [

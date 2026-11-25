@@ -111,7 +111,7 @@ export function RequestTabs({ project }: { project: OpenProject }) {
           role={tabs.length > 0 ? 'tablist' : 'group'}
           aria-label="Open requests"
           data-testid="request-tabs"
-          className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto"
+          className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-1"
         >
           {tabs.length === 0 && (
             <span className="flex items-center px-1.5 text-sm text-fg-muted">No request open</span>
@@ -139,6 +139,7 @@ export function RequestTabs({ project }: { project: OpenProject }) {
                     : tab.id);
             const active = tab.id === activeTabId;
             const dirty = unsaved?.[tab.id] === true;
+            const iconTone = active ? 'text-accent-fg' : 'text-fg-muted';
             return (
               <div
                 key={tab.id}
@@ -176,23 +177,31 @@ export function RequestTabs({ project }: { project: OpenProject }) {
                 onAuxClick={(event) => {
                   if (event.button === 1) close(tab.id);
                 }}
-                className={`group flex h-8 max-w-56 shrink-0 cursor-default items-center gap-1.5 rounded-full pr-1 pl-3 text-sm transition-colors ${
+                className={`group flex h-8 max-w-56 shrink-0 cursor-default items-center gap-1.5 rounded-full border pr-1 pl-3 text-base transition-colors ${
+                  // Every tab is a filled chip; the open one is solid accent (PIGN-064).
                   active
-                    ? 'bg-selected font-semibold text-fg'
-                    : 'font-medium text-fg-muted hover:bg-hover hover:text-fg'
+                    ? 'border-accent bg-accent font-semibold text-accent-fg shadow-sm'
+                    : 'border-border bg-sunken font-medium text-fg hover:border-border-strong hover:bg-hover'
                 }`}
               >
                 {tab.id === RUNNER_TAB_ID ? (
-                  <Play size={12} className="shrink-0 text-fg-muted" aria-hidden />
+                  <Play size={12} className={`shrink-0 ${iconTone}`} aria-hidden />
                 ) : environment || container || tab.id === GLOBALS_ENTITY_ID ? (
-                  <Variable size={12} className="shrink-0 text-fg-muted" aria-hidden />
+                  <Variable size={12} className={`shrink-0 ${iconTone}`} aria-hidden />
                 ) : example ? (
-                  <Bookmark size={12} className="shrink-0 text-fg-muted" aria-hidden />
+                  <Bookmark size={12} className={`shrink-0 ${iconTone}`} aria-hidden />
                 ) : request?.broken ? (
-                  <AlertTriangle size={12} className="shrink-0 text-warn" aria-hidden />
+                  <AlertTriangle
+                    size={12}
+                    className={`shrink-0 ${active ? 'text-accent-fg' : 'text-warn'}`}
+                    aria-hidden
+                  />
                 ) : (
                   <span
-                    className={`font-mono text-[10px] font-bold ${methodColorClass(request?.method ?? '')}`}
+                    className={`font-mono text-[10px] font-bold ${
+                      // On the accent fill the method reads in white (contrast).
+                      active ? 'text-accent-fg' : methodColorClass(request?.method ?? '')
+                    }`}
                   >
                     {methodLabel(request?.method ?? '')}
                   </span>
@@ -208,7 +217,7 @@ export function RequestTabs({ project }: { project: OpenProject }) {
                     <span
                       data-testid="request-tab-unsaved"
                       aria-label="(unsaved)"
-                      className="size-2 rounded-full bg-fg-muted group-hover:hidden"
+                      className={`size-2 rounded-full group-hover:hidden ${active ? 'bg-accent-fg' : 'bg-fg-muted'}`}
                     />
                   )}
                   <button
@@ -219,7 +228,11 @@ export function RequestTabs({ project }: { project: OpenProject }) {
                       event.stopPropagation();
                       close(tab.id);
                     }}
-                    className={`absolute inset-0 items-center justify-center rounded-full text-fg-muted hover:bg-border hover:text-fg ${
+                    className={`absolute inset-0 items-center justify-center rounded-full ${
+                      active
+                        ? 'text-accent-fg hover:bg-accent-hover'
+                        : 'text-fg-muted hover:bg-border hover:text-fg'
+                    } ${
                       dirty ? 'hidden group-hover:flex' : 'flex'
                     } ${active || dirty ? '' : 'opacity-0 group-hover:opacity-100'}`}
                   >

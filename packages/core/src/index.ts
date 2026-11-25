@@ -214,7 +214,7 @@ export {
   resolveAuth,
 } from './execution/auth/index';
 export type { Auth, AuthType } from './model/auth';
-export { AuthSchema } from './model/auth';
+export { AuthSchema, usableAuth } from './model/auth';
 export type { ResolvedFiles } from './execution/project-files';
 export { resolveProjectFiles } from './execution/project-files';
 export type {

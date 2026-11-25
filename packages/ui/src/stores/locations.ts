@@ -28,6 +28,16 @@ export function locationLabel(location: ProjectLocation): string {
   }
 }
 
+/**
+ * The folder that contains a desktop project (`my-api` for `…/my-api/pigeon`), shown before
+ * the project's name in its tab; web folders don't reveal their parent (PIGN-064).
+ */
+export function locationParentName(location: ProjectLocation): string {
+  if (location.kind !== 'native') return '';
+  const segments = location.absolutePath.split(/[\\/]+/).filter(Boolean);
+  return segments.at(-2) ?? '';
+}
+
 /** Folder name of a location, used to suggest a project name. */
 export function locationFolderName(location: ProjectLocation): string {
   switch (location.kind) {
