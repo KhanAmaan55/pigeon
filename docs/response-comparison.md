@@ -9,7 +9,7 @@ Implementation: `packages/compare` (pure, no I/O). UI: `packages/ui/src/features
 | **Example** | A saved response (Postman-compatible). Any example can serve as a baseline. |
 | **Baseline** | The example a new response is compared against. Selected per request by `ComparisonConfig.baseline`. |
 | **Schema snapshot** | Structural schema inferred from the baseline body (types, keys, array item shape). Derived; cached locally; never committed. |
-| **Field rule** | Path-scoped rule (`optional`, `nullable`, `ignore`, `dynamic`, `type`) that relaxes comparison. Committed in the request's `_pigeon.compare` (project-wide defaults are built in since PIGN-065). |
+| **Field rule** | Path-scoped rule (`optional`, `nullable`, `ignore`, `dynamic`, `type`) that relaxes comparison. Committed in the request's `_pigeon.compare` (project-wide defaults are built in). |
 | **Finding** | One detected difference with a severity: `fail`, `warn`, `info`, `ignored`. |
 | **Outcome** | `fail` if any finding is `fail`; else `warn` if any `warn`; else `pass`. |
 
@@ -115,7 +115,7 @@ Subset of JSONPath, implemented in `compare/src/path.ts`:
 
 Concrete finding paths use indices (`$.items[3].id`); `schemaPath` replaces indices with `[*]` (`$.items[*].id`). "Mark as …" actions from the UI write rules using `schemaPath`.
 
-### 4.7 JSON Schema export (PIGN-056)
+### 4.7 JSON Schema export
 **Copy / Export JSON Schema** (example view toolbar; Compare tab header, for the baseline) turns the schema snapshot of a JSON example into JSON Schema draft 2020-12 (`compare/src/json-schema.ts` `toJsonSchema`, core `exampleJsonSchema`), with the request's effective rules and settings applied. The schema rejects what schema-mode comparison **fails** and accepts what only warns, so it validates the baseline and every body that passes or warns:
 
 | Snapshot / setting | JSON Schema |
@@ -148,12 +148,12 @@ To help users, the comparator flags likely-dynamic fields in **values** mode (UU
 
 All actions are undoable until Save for Commit by discarding the draft.
 
-## 7. Regression runs (PIGN-038)
+## 7. Regression runs
 
 - Scope: collection or folder (recursive), in explorer order; optional filter (only requests with baselines).
 - Environment: the currently selected one (can be changed in the run dialog).
 - Execution: sequential; stop-on-first-fail option; per-request timeout from settings.
-- Report (`RunReport`, local): per request: outcome, status, time, findings counts; totals; duration; environment; started/finished timestamps; transport. Exportable as JSON. In CI, `pigeon run` (PIGN-054, [cli.md](cli.md)) runs the same way from the committed files and reports as text, JSON or JUnit XML.
+- Report (`RunReport`, local): per request: outcome, status, time, findings counts; totals; duration; environment; started/finished timestamps; transport. Exportable as JSON. In CI, `pigeon run` ([cli.md](cli.md)) runs the same way from the committed files and reports as text, JSON or JUnit XML.
 - Reports are local state (last 20 kept). They are not committed.
 
 ## 8. Output shape and examples
@@ -184,5 +184,5 @@ All actions are undoable until Save for Commit by discarding the draft.
 ## 10. Non-goals (MVP)
 
 - XML/HTML structural comparison (text equality only).
-- OpenAPI/JSON-Schema-based contract validation (JSON Schema export is PIGN-056; validation is future).
+- OpenAPI/JSON-Schema-based contract validation (JSON Schema export exists; validation is future).
 - Fuzzy/semantic value comparison (tolerances, regex matchers) — later rule types.

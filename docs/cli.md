@@ -1,7 +1,7 @@
 # Pigeon CLI (`pigeon run`, `pigeon validate`)
 
 The CLI runs the regression checks of a Pigeon project in CI, from the files committed in the
-repository, with exactly the same core as the desktop and web apps (PIGN-054). It never writes
+repository, with exactly the same core as the desktop and web apps. It never writes
 project files and never reads the apps' local state: variables, cookies and tokens set during a
 run stay in memory.
 

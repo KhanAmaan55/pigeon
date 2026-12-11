@@ -34,9 +34,9 @@ Pigeon runs as a desktop app (macOS, Windows, Linux) and as a static web app. Bo
 ## 4. Non-goals
 
 - Cloud sync, accounts, team workspaces, sharing links, or any Pigeon-hosted backend.
-- Implementing Git (commit/push/pull/branches) inside Pigeon — users use their own Git client. (Read-only Git status is shown on desktop since PIGN-057.)
+- Implementing Git (commit/push/pull/branches) inside Pigeon — users use their own Git client. (Read-only Git status is shown on desktop.)
 - Mock servers, monitors, API publishing/documentation portals, API design (OpenAPI editor).
-- 100% Postman script (`pm.*`) compatibility. A documented subset runs since PIGN-043/044 ([compatibility.md §A.7](compatibility.md#a7-scripts-pign-043044)).
+- 100% Postman script (`pm.*`) compatibility. A documented subset runs ([compatibility.md §A.7](compatibility.md#a7-scripts-pign-043044)).
 - Re-implementing every Postman auth type in the MVP.
 - A plugin marketplace.
 
@@ -80,7 +80,7 @@ Pigeon runs as a desktop app (macOS, Windows, Linux) and as a static web app. Bo
 
 ## 6. Scope tiers
 
-### MVP (stories PIGN-001 → PIGN-042)
+### Core
 - Desktop app for macOS, Windows, Linux (unsigned builds acceptable; signing hooks prepared) and a deployable static web app.
 - Projects: create/open folder (desktop), File System Access folder or browser workspace (web), multiple isolated projects.
 - Collections/folders/requests CRUD, reorder, move.
@@ -90,13 +90,13 @@ Pigeon runs as a desktop app (macOS, Windows, Linux) and as a static web app. Bo
 - Variables: environment, collection, project globals; `{{var}}` resolution with highlighting; core dynamic variables (`$guid`, `$timestamp`, `$isoTimestamp`, `$randomInt`, `$randomUUID`).
 - Secret variables: masked, never written to project files.
 - Save (local state) and Save for Commit (project files) with pending-changes review and conflict detection.
-- Postman: import collection v2.0/v2.1, export v2.1, import/export environments and globals; scripts preserved and editable (not executed).
+- Postman: import collection v2.0/v2.1, export v2.1, import/export environments and globals; scripts preserved, editable and run (see below).
 - Response examples: save, view, edit, delete; exported to Postman as `response[]`.
 - Comparison: schema/structure diff, status, headers, value mode, field rules, accept baseline, collection/folder regression run with report.
 - Web: CORS-aware error UX, capability-gated features.
 - Keyboard shortcuts, command palette, performance budget.
 
-### Later (stories PIGN-043 → PIGN-057)
+### Also included
 - Script execution sandbox (pre-request and test scripts, `pm.*` subset) and test results.
 - Cookie jar and cookie manager (desktop full; web limited).
 - More auth: Digest, AWS SigV4, OAuth 2.0.
@@ -110,7 +110,7 @@ Pigeon runs as a desktop app (macOS, Windows, Linux) and as a static web app. Bo
 - JSON Schema export of baseline snapshots.
 - Read-only Git status awareness.
 
-### Future scope (not planned as stories yet)
+### Future scope (not planned yet)
 - WebSocket, Server-Sent Events, gRPC, Socket.IO, MQTT.
 - OpenAPI import/export, contract testing against OpenAPI.
 - Postman's newer file-based collection format (reported for Postman's Git integration — unconfirmed; evaluate when stable).

@@ -48,17 +48,17 @@ The official v2.1 JSON Schema is vendored in `packages/fixtures/postman/schema/c
 | `body.mode: graphql` (`query`, `variables`) | `Body.graphql` | | Full. `variables` stays JSON text (an object from other tools becomes text). Postman has no operation name field: Pigeon keeps it in the item's `_pigeon.operationName`, or in `graphql.operationName` when the file already has it there |
 | `body.disabled`, `body.options.*` | `extra` | | Preserved |
 | `auth` noauth / basic / bearer / apikey | `Auth` typed | | Full (executed) |
-| `auth` digest / awsv4 | `Auth` typed (all Postman params) | unchanged auth written verbatim | Full (executed, PIGN-046). Digest: MD5, MD5-sess, SHA-256, SHA-256-sess, `qop=auth` (not `auth-int`); on the web only when the server exposes `WWW-Authenticate` via CORS. AWS SigV4: header or query signing, session token |
-| `auth` oauth2 | `Auth` typed (Postman params: `grant_type`, `authUrl`, `accessTokenUrl`, `clientId`, `clientSecret`, `scope`, `state`, `redirect_uri`, `username`, `password`, `challengeAlgorithm`, `code_verifier`, `client_authentication`, `addTokenTo`, `headerPrefix`, `accessToken`, `tokenName`; others kept) | unchanged auth written verbatim | Full (PIGN-047): client credentials and password (automatic on send), authorization code with/without PKCE ("Get new token"), refresh; implicit grant not run. Tokens live in the secret store, never in files or exports; a token Postman saved in the file is used when Pigeon has none |
-| `auth` oauth1 / hawk / ntlm / akamai / edgegrid / jwt / asap / others | `Auth unsupported` | preserved verbatim | Preserved only; treated as **Inherit from parent** when sending and in the Auth tab, no warning (PIGN-064) |
-| `event[]` prerequest / test | `ScriptEvent[]` | | Preserved + editable; pre-request and test scripts run (PIGN-043/044, §A.7) |
+| `auth` digest / awsv4 | `Auth` typed (all Postman params) | unchanged auth written verbatim | Full (executed). Digest: MD5, MD5-sess, SHA-256, SHA-256-sess, `qop=auth` (not `auth-int`); on the web only when the server exposes `WWW-Authenticate` via CORS. AWS SigV4: header or query signing, session token |
+| `auth` oauth2 | `Auth` typed (Postman params: `grant_type`, `authUrl`, `accessTokenUrl`, `clientId`, `clientSecret`, `scope`, `state`, `redirect_uri`, `username`, `password`, `challengeAlgorithm`, `code_verifier`, `client_authentication`, `addTokenTo`, `headerPrefix`, `accessToken`, `tokenName`; others kept) | unchanged auth written verbatim | Full: client credentials and password (automatic on send), authorization code with/without PKCE ("Get new token"), refresh; implicit grant not run. Tokens live in the secret store, never in files or exports; a token Postman saved in the file is used when Pigeon has none |
+| `auth` oauth1 / hawk / ntlm / akamai / edgegrid / jwt / asap / others | `Auth unsupported` | preserved verbatim | Preserved only; treated as **Inherit from parent** when sending and in the Auth tab, no warning |
+| `event[]` prerequest / test | `ScriptEvent[]` | | Preserved + editable; pre-request and test scripts run (§A.7) |
 | `variable[]` (collection) | `Collection.variables` | | Full |
 | `variable[]` (folder/request level) | preserved | | Preserved; folder vars resolved (see data-model §5) |
 | `response[]` | `Example[]` | `response[]` (binary bodies: `_pigeon.bodyBase64`) | Full |
 | `response.originalRequest` | `RequestExample` | | Full |
 | `response.code/status/header/cookie/body/_postman_previewlanguage` | `ResponseExample` | | Full |
 | `response.responseTime` | preserved | | Preserved |
-| `protocolProfileBehavior` | `RequestSettings` (known keys) + `extra` | | Partial: `followRedirects`, `maxRedirects`, `strictSSL`, `disableBodyPruning`, `disableCookies` (no cookie jar, PIGN-045) used; others preserved |
+| `protocolProfileBehavior` | `RequestSettings` (known keys) + `extra` | | Partial: `followRedirects`, `maxRedirects`, `strictSSL`, `disableBodyPruning`, `disableCookies` (no cookie jar) used; others preserved |
 | `request.proxy`, `request.certificate` | `extra` | | Preserved, not used |
 | `description` object `{content,type}` | `Description` | | Full |
 | Any unknown key at any level | `extra` | written back | Preserved |
@@ -90,7 +90,7 @@ The compatibility test suite asserts `normalize(export(import(x))) deepEquals no
 | Option | Default | Effect |
 |---|---|---|
 | Include examples | on | writes `response[]` with bodies inlined as strings |
-| Include Pigeon metadata | off | keeps `_pigeon` keys (Postman ignores unknown keys on import — **Assumption**: not yet checked in Postman, see PIGN-029 notes) |
+| Include Pigeon metadata | off | keeps `_pigeon` keys (Postman ignores unknown keys on import — **Assumption**: not yet checked in Postman notes) |
 | Scope | whole collection | also: a single folder as a collection |
 
 Exported file name: `<collection name>.postman_collection.json`.
@@ -102,7 +102,7 @@ Exported file name: `<collection name>.postman_collection.json`.
 - Scripts run with the `pm` subset in §A.7 only (no `pm.sendRequest`, cookies, visualizer, `setNextRequest`, `require`).
 - Postman vault references (`{{vault:…}}`) are left unresolved (highlighted).
 
-### A.7 Scripts (PIGN-043/044)
+### A.7 Scripts
 
 Pre-request scripts run before each send and test scripts after the response (also in regression
 runs) in a QuickJS sandbox in a Web Worker, the same on desktop and web: collection → folders
@@ -164,7 +164,7 @@ Globals (`*.postman_globals.json`, `_postman_variable_scope: "globals"`) map to 
 
 Export: one Postman environment file per environment. Secret variables are exported with their **shared** value only (normally empty) — current values/secrets are never exported.
 
-### B.2 Apidog (Observed — PIGN-048)
+### B.2 Apidog (Observed)
 
 Observed from four real exports (Apidog desktop, November 2026; project export format `$schema.version` **1.2.0**): two environment exports and two project exports, sanitized into `packages/fixtures/apidog/` (`environment-export`, `project-export`, `airport-gap-environment`, `airport-gap-project`):
 
@@ -195,7 +195,7 @@ A base URL variable whose name is already used by an exported variable is not ad
 
 Fallback: an Apidog-looking file that does not match shows "Unrecognized Apidog export. Export environments from Apidog in Postman format, or share a sample to add support."
 
-### B.3 Echo API (Observed — PIGN-049)
+### B.3 Echo API (Observed)
 
 Observed from a real Echo API **project export** (November 2026; the file has no format version), in `packages/fixtures/echoapi/airport-gap.echoapi.json` (the API list trimmed to one folder and one request). No standalone environment export was available. Echo API can also export a project as a Postman collection, which the Postman importer already handles (§B.1).
 
@@ -224,7 +224,7 @@ Detection is structural: `global.envs` whose entries have `env_id` and `env_var_
 
 ### B.4 Detection order
 
-`detectFormat()` checks, in order: Pigeon project zip → Postman collection v2.1 → v2.0 → v1 (reject) → Postman environment → Postman globals → Apidog environment/project export (PIGN-048) → Echo API project export (PIGN-049) → cURL text (PIGN-050) → unknown. Detection is structural (keys and schema URLs), never by file name alone.
+`detectFormat()` checks, in order: Pigeon project zip → Postman collection v2.1 → v2.0 → v1 (reject) → Postman environment → Postman globals → Apidog environment/project export → Echo API project export → cURL text → unknown. Detection is structural (keys and schema URLs), never by file name alone.
 
 ### B.5 Compatibility summary
 
@@ -232,11 +232,11 @@ Detection is structural: `global.envs` whose entries have `env_id` and `env_var_
 |---|---|---|---|---|
 | Postman v2.1 | import + export | import + export | import + export | MVP, Confirmed/Observed |
 | Postman v2.0 | import | — | — | MVP |
-| Apidog | via Postman/OpenAPI export (not Pigeon's concern) | import (environment and project exports) | import (project export) | PIGN-048, Observed (format 1.2.0) |
-| Echo API | via Postman export | import (project export; or via Postman export) | import (project export) | PIGN-049, Observed |
-| cURL command | one request (import); snippet out | — | — | Later (PIGN-050), Observed |
+| Apidog | via Postman/OpenAPI export (not Pigeon's concern) | import (environment and project exports) | import (project export) | Observed (format 1.2.0) |
+| Echo API | via Postman export | import (project export; or via Postman export) | import (project export) | Observed |
+| cURL command | one request (import); snippet out | — | — | Later, Observed |
 
-### B.6 cURL commands (PIGN-050)
+### B.6 cURL commands
 
 `formats/src/curl/parse.ts` splits the text into words with the quoting of the shell it was written for, detected from its line continuations and escapes: **bash** (`'…'`, `"…"`, `$'…'`, `\` + newline — Chromium "Copy as cURL" on macOS/Linux and "Copy as cURL (bash)" on Windows), **cmd** (`^` escapes, `^"…^"` quoting, `\"` inside arguments, `^` + newline — "Copy as cURL (cmd)") and **PowerShell** (`curl.exe`, `'…'` with `''`, backtick continuations). Nothing is executed. Fixtures: `packages/fixtures/curl/`.
 

@@ -9,7 +9,7 @@ Every Postman-derived entity has `extra: Record<string, unknown>` holding unknow
 ```text
 Project (the folder: name = folder name, id from its location)
  ├── globals: VariableSet                         (<g>.postman_globals.json)
- ├── comparisonDefaults: ComparisonDefaults       (built-in; no file since PIGN-065)
+ ├── comparisonDefaults: ComparisonDefaults       (built-in; no file)
  ├── Collection[]  (by file name)                 (<c>.postman_collection.json — one file each)
  │    ├── variables: Variable[]
  │    ├── auth?, events[]
@@ -50,7 +50,7 @@ interface ProjectModel {
   environments: Environment[];        // ordered by fileKey on load; UI may sort by name
   globals: VariableSet;
   comparisonDefaults: ComparisonDefaults;
-  extra: Record<string, unknown>;     // unused since PIGN-065 (no manifest)
+  extra: Record<string, unknown>;     // unused (no manifest)
 }
 ```
 
@@ -141,7 +141,7 @@ interface RequestSettings {           // maps to protocolProfileBehavior + Pigeo
 }
 ```
 
-**File sources** (`FormDataParam.src`, file body `src`) are strings, as in Postman: an absolute path (desktop), a project-relative path (PIGN-014), or `picked:<id>/<file name>` for a file picked this session in the editor. Picked files live only in memory (`Platform.pickedFiles`) and must be picked again after a restart; they are never meant to be committed (PIGN-012 decides how they are saved). `fileRefFromSrc` / `fileNameFromSrc` in `core/model/body.ts` interpret them.
+**File sources** (`FormDataParam.src`, file body `src`) are strings, as in Postman: an absolute path (desktop), a project-relative path, or `picked:<id>/<file name>` for a file picked this session in the editor. Picked files live only in memory (`Platform.pickedFiles`) and must be picked again after a restart; they are never meant to be committed. `fileRefFromSrc` / `fileNameFromSrc` in `core/model/body.ts` interpret them.
 
 **Body modes in the editor**: the request stores only the active body, like Postman. The editor keeps the bodies of the other modes in its own state (`bodyDrafts` in the scratch store) while the user switches between them; they are not saved.
 
@@ -172,7 +172,7 @@ interface ScriptEvent {
   extra?: Record<string, unknown>;
 }
 ```
-MVP: stored, displayed, editable; **not executed** (PIGN-031). Execution: PIGN-043/044.
+Stored, displayed and editable, and run in the script sandbox ([api-execution.md §9](api-execution.md#9-scripts)).
 Implementation: events stay the Postman objects read from the file (`events: unknown[]`), so `script.id`, `type`, `name`, `src` and unknown keys survive untouched; `readScript` / `writeScript` / `hasScripts` (`formats/src/postman/events.ts`) read and edit one script (`exec` joined with `\n`; edits normalize CRLF and split into lines, so a one-line edit is a one-line diff).
 
 ## 5. Variables and environments
@@ -264,7 +264,7 @@ interface ComparisonConfig {
   rules: FieldRule[];                                // sorted by path on write
 }
 
-interface ComparisonDefaults {                       // built-in (no project file since PIGN-065)
+interface ComparisonDefaults {                       // built-in (no project file)
   status: 'exact' | 'class' | 'ignore';              // default 'exact'
   headers: HeaderComparison;                         // default { compare: ['content-type'], mode: 'media-type' }
   body: BodyComparison;                              // default { mode: 'schema', additionalFields: 'warn', distinguishIntegers: false }
@@ -313,7 +313,7 @@ interface SchemaNode {
   someEmpty?: boolean;                 // some baseline arrays here were empty, others not
 }
 ```
-Snapshots are **derived** from the baseline example body; they are cached in local state and never committed. They can be exported as JSON Schema (PIGN-056, [response-comparison.md §4.7](response-comparison.md#47-json-schema-export-pign-056)).
+Snapshots are **derived** from the baseline example body; they are cached in local state and never committed. They can be exported as JSON Schema ([response-comparison.md §4.7](response-comparison.md#47-json-schema-export-pign-056)).
 
 ### 7.2 Results (local)
 
@@ -339,7 +339,7 @@ interface Finding {
 }
 ```
 
-### 7.3 Run reports (local, PIGN-038)
+### 7.3 Run reports (local)
 
 A regression run (`core/runner`) produces a `RunReport`. Reports are local state (`runReports`, newest first, last 20); **Export report (JSON)** writes the same object. Entries carry finding counts, not findings; URLs are masked (an entry whose URL had a secret too short to mask has no `url`).
 
@@ -369,7 +369,7 @@ interface RunEntry {
   exampleId?: Id; exampleName?: string; // the baseline compared with
   counts?: { fail: number; warn: number; info: number; ignored: number };
   message?: string;                    // error message, or why nothing was compared
-  tests?: {                            // test scripts (PIGN-044)
+  tests?: {                            // test scripts
     pass: number; fail: number; error: number;
     failures?: Array<{ name: string; message?: string }>; // first 20
   };
@@ -396,7 +396,7 @@ interface LocalProjectState {
   lastResults: Record<Id /* requestId */, StoredExecutionResult>; // bounded, see file-format.md
   lastComparisons: Record<Id, ComparisonResult>;
   runReports: RunReport[];           // newest first, bounded (last 20), see §7.3
-  cookies?: StoredCookie[];          // the project's cookie jar (PIGN-045; ≤ 50 per domain, 3,000 in all)
+  cookies?: StoredCookie[];          // the project's cookie jar (≤ 50 per domain, 3,000 in all)
   conflicts: Conflict[];
 }
 

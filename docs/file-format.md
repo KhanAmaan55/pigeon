@@ -13,7 +13,7 @@ my-api/                                   # the folder the user opens or creates
   globals.postman_globals.json            # project globals (optional, at most one)
 ```
 
-**Create project** makes a `pigeon` folder (or `pigeon-2`, … when taken, PIGN-062) holding a single file, `pigeon.postman_collection.json`: one empty collection named `pigeon`. Environments and globals files appear next to it when they are first saved. Opening a folder that has no Postman files offers to start a project there, which writes one `<name>.postman_collection.json` and nothing else (PIGN-065).
+**Create project** makes a `pigeon` folder (or `pigeon-2`, … when taken) holding a single file, `pigeon.postman_collection.json`: one empty collection named `pigeon`. Environments and globals files appear next to it when they are first saved. Opening a folder that has no Postman files offers to start a project there, which writes one `<name>.postman_collection.json` and nothing else.
 
 **Opening a Postman folder**: a folder of files exported from Postman (`<name>.postman_collection.json`, `<name>.postman_environment.json`, `workspace.postman_globals.json`) opens directly as a project. Collection v2.1 and v2.0 files are read; v2.0 is converted and written back as v2.1 on the first Save for Commit.
 
@@ -49,7 +49,7 @@ Project-wide comparison defaults have no file: built-in defaults apply, and each
 
 ## 2. File contents
 
-All files use Postman's own shapes and field names, written the way Postman exports them: JSON indented with tabs, keys in Postman's order, a final newline. Pigeon-only data inside a Postman object goes under a single `_pigeon` key (mirroring Postman's own `_postman_*` keys), which Postman ignores. **Export to Postman** (PIGN-029) writes the same collection without `_pigeon`.
+All files use Postman's own shapes and field names, written the way Postman exports them: JSON indented with tabs, keys in Postman's order, a final newline. Pigeon-only data inside a Postman object goes under a single `_pigeon` key (mirroring Postman's own `_postman_*` keys), which Postman ignores. **Export to Postman** writes the same collection without `_pigeon`.
 
 ### 2.1 `<collection>.postman_collection.json`
 
@@ -106,7 +106,7 @@ A Postman Collection v2.1, produced by `exportCollection(collection, { projectFi
 - **Order** is the order of `item[]`; there is no separate order list.
 - **URLs**: `raw` is the source of truth; Postman's derived parts (`protocol`, `host`, `path`, `port`) are regenerated from it on every write.
 - **Ids**: every item and example is written with an `id`. Items, examples or a collection without one (hand-written files, some exports) get a stable id derived from the file name and the item's place (`stableId`), so drafts keep pointing at them across reloads until the first Save for Commit writes it. Duplicate ids are replaced the same way.
-- **Pigeon-only request keys** in the item's `_pigeon`: `timeoutMs`, `includeCredentials`, `operationName` (GraphQL, PIGN-032), `graphql.schemaFile` (PIGN-055: a project-relative SDL or introspection JSON file), and `compare` (§2.3).
+- **Pigeon-only request keys** in the item's `_pigeon`: `timeoutMs`, `includeCredentials`, `operationName` (GraphQL), `graphql.schemaFile` (a project-relative SDL or introspection JSON file), and `compare` (§2.3).
 - **Examples** (Postman `response[]`): text bodies inline in `body`. A binary body (an image saved from a response) is kept byte for byte as base64 in the example's `_pigeon.bodyBase64`, with no `body`. Volatile response headers (`Date`, `Age`, `X-Request-Id`, `Set-Cookie`, `ETag`, `Last-Modified`, `CF-Ray`, `X-Amzn-Trace-Id`, …) are **dropped by default** when saving an example from a live response (configurable in preferences); imported examples keep all headers. `responseTime` is not written for saved responses.
 - Unknown keys anywhere are kept and written back where they were read.
 
@@ -150,7 +150,7 @@ Only keys that override the defaults are written; no config, no key. `rules` sor
 
 **Invariant (tested):** `serialize(read(files)) === files` for any files Pigeon wrote, and Save for Commit with no drafts is a no-op. The first Save for Commit of a file exported by Postman may reformat it once (derived URL parts, ids, key order).
 
-**Line endings (PIGN-040):** files are compared by `contentHash` (`formats/src/hash.ts`): SHA-256 with CRLF → LF. A CRLF checkout (Git `core.autocrlf`, a Windows editor) therefore equals Pigeon's LF output: it loads, raises no external-change or conflict, and is only rewritten (as LF) when one of its entities really changes.
+**Line endings:** files are compared by `contentHash` (`formats/src/hash.ts`): SHA-256 with CRLF → LF. A CRLF checkout (Git `core.autocrlf`, a Windows editor) therefore equals Pigeon's LF output: it loads, raises no external-change or conflict, and is only rewritten (as LF) when one of its entities really changes.
 
 ## 4. Naming rules
 
@@ -232,13 +232,13 @@ Desktop layout:
   app.json                               # AppState
   projects/<projectId>/state.json        # LocalProjectState (drafts, tabs, current values, ...)
   projects/<projectId>/results/<requestId>.json   # last response per request (bounded)
-  projects/<projectId>/history/index.jsonl        # request history summaries, one line each (PIGN-051)
+  projects/<projectId>/history/index.jsonl        # request history summaries, one line each
   projects/<projectId>/history/entries/<id>.json  # one full history entry each
   logs/pigeon.log
 ```
 
-Request history (PIGN-051): every send of a project request — the request as sent and as defined, the response, environment, timing, size and comparison outcome — with secret values and auth credentials masked (`••••••`). Response bodies are kept up to 256 KB each (binary as base64); a project keeps the last 1,000 entries or 100 MB, the oldest evicted first. Writes are batched off the send path; `index.jsonl` is only appended to except when entries are evicted, removed or cleared (then rewritten atomically), and a torn last line is skipped. On the web the same data lives in the `history` (entries) and `historyIndex` (summaries with an append sequence) stores, keyed `<localKey>/<entryId>`. Results with a secret too short to mask, and cancelled sends, are never recorded. Recording can be turned off (preference `recordHistory`), and history is cleared per project from the History view.
-GraphQL schemas fetched by introspection (PIGN-055) are cached in local state per request URL (the raw URL without query string; `graphqlSchema:<url>` keys plus a `graphqlSchemas` index; the scratch request uses the app namespace): the last 20 URLs, each up to 5 MB (larger ones are used only until the editor closes). **Clear** in the GraphQL body forgets one.
+Request history: every send of a project request — the request as sent and as defined, the response, environment, timing, size and comparison outcome — with secret values and auth credentials masked (`••••••`). Response bodies are kept up to 256 KB each (binary as base64); a project keeps the last 1,000 entries or 100 MB, the oldest evicted first. Writes are batched off the send path; `index.jsonl` is only appended to except when entries are evicted, removed or cleared (then rewritten atomically), and a torn last line is skipped. On the web the same data lives in the `history` (entries) and `historyIndex` (summaries with an append sequence) stores, keyed `<localKey>/<entryId>`. Results with a secret too short to mask, and cancelled sends, are never recorded. Recording can be turned off (preference `recordHistory`), and history is cleared per project from the History view.
+GraphQL schemas fetched by introspection are cached in local state per request URL (the raw URL without query string; `graphqlSchema:<url>` keys plus a `graphqlSchemas` index; the scratch request uses the app namespace): the last 20 URLs, each up to 5 MB (larger ones are used only until the editor closes). **Clear** in the GraphQL body forgets one.
 Run reports (last 20) are part of `state.json` (`runReports`, data-model.md §7.3): they hold counts, not findings, so they stay small.
 
 Limits (defaults): last-response bodies stored up to 1 MB each, 50 MB per project on desktop, 20 MB on web; older entries evicted LRU. State files have `schemaVersion` and are migrated forward; unreadable state is backed up (`state.json.bak-<ts>`) and reset — project files are unaffected.
@@ -248,7 +248,7 @@ Keying: local state is keyed by the project id, which is derived from the folder
 ## 7. Secrets
 
 - Variables of `type: "secret"`: current values (and OAuth 2.0 tokens, scope `oauth2`) are stored in `SecretStore`, never in `state.json`, never in project files, never in exported files (export writes the shared value only).
-- Desktop (PIGN-053): the OS credential store — macOS Keychain, Windows Credential Manager, Linux Secret Service — one entry per value: service `pigeon:<localKey>`, account `<scope>/<key>` (`%` and `/` escaped in the scope). The stores cannot list entries portably, so `<app-data>/projects/<localKey>/keychain.json` lists the account **names** (never values); a project's secrets are read in one batch when it opens. A `secrets.json` from before (or from the fallback) is moved into the keychain when the project opens and deleted only after every value reads back unchanged; repeating the move is harmless.
+- Desktop: the OS credential store — macOS Keychain, Windows Credential Manager, Linux Secret Service — one entry per value: service `pigeon:<localKey>`, account `<scope>/<key>` (`%` and `/` escaped in the scope). The stores cannot list entries portably, so `<app-data>/projects/<localKey>/keychain.json` lists the account **names** (never values); a project's secrets are read in one batch when it opens. A `secrets.json` from before (or from the fallback) is moved into the keychain when the project opens and deleted only after every value reads back unchanged; repeating the move is harmless.
 - Fallback: when the credential store is unavailable (no Secret Service on Linux, a denied or broken keychain), values go to `<app-data>/projects/<localKey>/secrets.json` (`0600` on macOS/Linux) for the rest of the run; Settings → Secrets and Diagnostics say so and why.
 - Settings → Secrets → **Forget all secrets for this project** removes every keychain entry, the index and `secrets.json` of the project.
 - Web: IndexedDB (not encrypted at rest; the UI says so).
@@ -277,4 +277,4 @@ Conflict resolution (per entity): **Keep mine** (rebase the draft on the entity 
 
 There is no format version: the files are Postman Collection v2.1 (v2.0 is read and converted) and Postman environment/globals exports. Pigeon-only data lives in `_pigeon` keys that Postman ignores.
 
-Before PIGN-065 a project was a `pigeon.json` folder tree (`collections/`, `environments/`, `examples/`, one file per request). That layout is no longer read; export such a project's collections and environments as Postman files with an older Pigeon (or copy them out of a Postman export) and open the folder.
+Before version 0.9 a project was a `pigeon.json` folder tree (`collections/`, `environments/`, `examples/`, one file per request). That layout is no longer read; export such a project's collections and environments as Postman files with an older Pigeon (or copy them out of a Postman export) and open the folder.

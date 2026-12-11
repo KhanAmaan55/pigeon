@@ -60,12 +60,12 @@ interface SecretStore {
   get(projectId: string, key: string): Promise<string | undefined>;
   set(projectId: string, key: string, value: string): Promise<void>;
   delete(projectId: string, key: string): Promise<void>;
-  clear(projectId: string): Promise<void>;                      // "Forget all secrets" (PIGN-053)
+  clear(projectId: string): Promise<void>;                      // "Forget all secrets"
   readonly backend: 'os-keychain' | 'local-state' | 'indexeddb' | 'memory'; // current, after any fallback
   readonly notice?: string;                                     // why the preferred backend is not in use
 }
 
-interface HistoryStore {               // request history (PIGN-051), per project local key
+interface HistoryStore {               // request history, per project local key
   append(projectKey: string, records: { id: string; summary: unknown; entry: unknown }[]): Promise<void>;
   list(projectKey: string): Promise<unknown[]>;   // summaries, oldest first
   get(projectKey: string, id: string): Promise<unknown>;
@@ -88,7 +88,7 @@ interface ProjectLocator {
 
 `PreparedRequest` / `RawResponse` are defined in [api-execution.md](api-execution.md).
 
-Supporting types (added in PIGN-004; source of truth is `packages/platform/src`):
+Supporting types (added; source of truth is `packages/platform/src`):
 
 ```ts
 type Unsubscribe = () => void;
@@ -134,7 +134,7 @@ interface Capabilities {
   persistentFolderAccess: boolean;   // reopen folder without re-prompt
   fileReferencesByPath: boolean;     // form-data/binary file by path at send time
   secretStorage: SecretStore['backend'];
-  gitStatus: boolean;                // read-only Git status of project folders (PIGN-057)
+  gitStatus: boolean;                // read-only Git status of project folders
   multiWindow: boolean;
   offline: boolean;                  // full offline for local workflows
 }
@@ -169,13 +169,13 @@ interface Capabilities {
 ### 5.1 Shared desktop implementation
 All three OSes use the same `platform-desktop` package and the same Rust code:
 - **Transport**: Rust `http_send` command (reqwest + rustls; native-tls optional later). Returns status, raw header list, body bytes, timings, redirect chain, HTTP version. `http_cancel(requestId)` aborts.
-- **FileSystem**: `TauriFs` over app commands `project_fs_*` (`src-tauri/src/project_fs.rs`; read/write/stat/list/mkdirp/remove/rename). Atomic write = write `.<name>.pigeon-<pid>-<n>.tmp` in the same directory, then `rename` (retried on Windows locks). Watching arrives with PIGN-020.
+- **FileSystem**: `TauriFs` over app commands `project_fs_*` (`src-tauri/src/project_fs.rs`; read/write/stat/list/mkdirp/remove/rename). Atomic write = write `.<name>.pigeon-<pid>-<n>.tmp` in the same directory, then `rename` (retried on Windows locks). Changes are watched natively (debounced, then verified by hash).
 - **Dialogs**: folder pickers run in Rust (`project_pick_folder`, `project_create`; tauri-plugin-dialog used from Rust only). The webview has no fs or dialog permission.
 - **Scope**: a folder becomes reachable only after the user picked or created it; Rust stores these roots in `<app-data>/project-roots.json`, so recent projects reopen without re-picking (`project_reopen`), and checks the root and path of every call (D-15).
 - **AppState**: JSON files under `appDataDir()` (see [file-format.md §6](file-format.md#6-local-app-state)).
 - **Watch**: Rust `notify` watcher (`project_watch`, `src-tauri/src/watch.rs`; recursive, debounced 250 ms) → `project-fs-change` events → `FsChangeEvent[]`; the session verifies by hash.
-- **Secrets** (PIGN-053): `KeychainSecretStore` over Rust `keychain_status/get_all/set/delete/clear` (`src-tauri/src/keychain.rs`, `keyring` crate behind a `KeyStore` trait; an in-memory store in tests and `--smoke` runs). The availability probe runs once per launch; any keychain error switches to `FileSecretStore` (`secrets.json`) for the rest of the run, with the reason in Settings → Secrets and Diagnostics. Capability `secretStorage` is `os-keychain`; `platform.secrets.backend` reports what is in use now. Storage layout, migration and "Forget all secrets": [file-format.md §7](file-format.md#7-secrets).
-- **Git status** (PIGN-057, read-only): `DesktopGitStatus` → Rust `git_status(root)` (`src-tauri/src/git.rs`) for a granted project root only. It runs the user's installed `git` (none is bundled) and can only build the allow-listed read-only invocations `git --version`, `git rev-parse --show-prefix`, `git status --porcelain=v2 -z --branch --untracked-files=all -- .` and `git check-ignore -q -- .` (a `cargo test` checks the allowlist), each with `--no-optional-locks` and `-c core.fsmonitor=false`, no terminal prompts, and no console window on Windows. `-z` output keeps unicode and spaces in paths. When `git` is missing (on macOS also the Xcode shim without the command line tools, which would otherwise open an install dialog) the status is `available: false` and the UI shows nothing; outside a work tree it is `repository: null`. The UI reads it when the project opens, on window focus and shortly after project changes (Save for Commit, external changes), and shows the branch and changed-file count in the status bar and a dot per changed entity in the explorer (a request counts its example files). The status also carries the project folder's path in the repository and whether Git ignores it (`check-ignore` exit 0, the folder itself or a parent, e.g. a project created under a gitignored `dist/`; PIGN-061): then the explorer shows a non-blocking warning, "This folder is ignored by Git (dist/Pigeon): changes here won't be committed. Move the project out of it to share it.", because its collections and environments never reach teammates through Git and build steps may delete them. It is hidden on web, without `git` and outside a repository, and goes away on the next refresh once the folder is no longer ignored. Capability `gitStatus` is `true` on desktop; whether `git` is installed is only known from the status. Pigeon never runs a Git command that writes.
+- **Secrets**: `KeychainSecretStore` over Rust `keychain_status/get_all/set/delete/clear` (`src-tauri/src/keychain.rs`, `keyring` crate behind a `KeyStore` trait; an in-memory store in tests and `--smoke` runs). The availability probe runs once per launch; any keychain error switches to `FileSecretStore` (`secrets.json`) for the rest of the run, with the reason in Settings → Secrets and Diagnostics. Capability `secretStorage` is `os-keychain`; `platform.secrets.backend` reports what is in use now. Storage layout, migration and "Forget all secrets": [file-format.md §7](file-format.md#7-secrets).
+- **Git status** (read-only): `DesktopGitStatus` → Rust `git_status(root)` (`src-tauri/src/git.rs`) for a granted project root only. It runs the user's installed `git` (none is bundled) and can only build the allow-listed read-only invocations `git --version`, `git rev-parse --show-prefix`, `git status --porcelain=v2 -z --branch --untracked-files=all -- .` and `git check-ignore -q -- .` (a `cargo test` checks the allowlist), each with `--no-optional-locks` and `-c core.fsmonitor=false`, no terminal prompts, and no console window on Windows. `-z` output keeps unicode and spaces in paths. When `git` is missing (on macOS also the Xcode shim without the command line tools, which would otherwise open an install dialog) the status is `available: false` and the UI shows nothing; outside a work tree it is `repository: null`. The UI reads it when the project opens, on window focus and shortly after project changes (Save for Commit, external changes), and shows the branch and changed-file count in the status bar and a dot per changed entity in the explorer (a request counts its example files). The status also carries the project folder's path in the repository and whether Git ignores it (`check-ignore` exit 0, the folder itself or a parent, e.g. a project created under a gitignored `dist/`): then the explorer shows a non-blocking warning, "This folder is ignored by Git (dist/Pigeon): changes here won't be committed. Move the project out of it to share it.", because its collections and environments never reach teammates through Git and build steps may delete them. It is hidden on web, without `git` and outside a repository, and goes away on the next refresh once the folder is no longer ignored. Capability `gitStatus` is `true` on desktop; whether `git` is installed is only known from the status. Pigeon never runs a Git command that writes.
 - **Keychain prompts**: on macOS an unsigned build is a different app to the Keychain after every rebuild, so reading entries written by an earlier build asks "Pigeon wants to use your confidential information" (choose *Always Allow*). Signed releases (D-11) keep one identity and do not ask again.
 
 ### 5.2 macOS
@@ -199,14 +199,14 @@ All three OSes use the same `platform-desktop` package and the same Rust code:
 - Packaging: AppImage (needs FUSE 2 on some distributions, or `--appimage-extract-and-run`) and `.deb`.
 - App data: `$XDG_DATA_HOME/<app-id>/` (usually `~/.local/share/`).
 - Filesystem: case-sensitive; inotify watch limits — on watch failure fall back to "refresh on window focus" and show a status-bar notice.
-- Secrets (PIGN-053): Secret Service (GNOME Keyring/KWallet); fall back to local-state backend when unavailable.
+- Secrets: Secret Service (GNOME Keyring/KWallet); fall back to local-state backend when unavailable.
 
-### 5.4.1 Versions, windows and releases (PIGN-041)
+### 5.4.1 Versions, windows and releases
 - One version: the root `package.json` (`pnpm version:sync` copies it to the crate, the packages and `PIGEON_VERSION`/`User-Agent`; Tauri reads it via `tauri.conf.json` `"version": "../../../package.json"`).
 - The main window's size, position and maximized state are saved on close to `<app-data>/window-state.json` and restored at start (a position no longer on any monitor is ignored).
 - Releases: `.github/workflows/release.yml` on `v*` tags builds and smoke-tests all installers and drafts a GitHub release with `SHA256SUMS`; steps and manual checks in [release-checklist.md](release-checklist.md).
 
-### 5.4.2 OAuth 2.0 redirects (PIGN-047)
+### 5.4.2 OAuth 2.0 redirects
 - Desktop: `src-tauri/src/oauth.rs` binds a loopback listener (`oauth_begin`; a loopback redirect URI from the auth, with its port and path, is honoured, else a free port and `/callback`), opens the system browser (`oauth_complete`, http/https URLs only) and returns the redirect's query parameters; 5-minute timeout. Register `http://127.0.0.1:<port>/callback` (or the URI you entered) with the provider.
 - Web: a popup to the provider; it redirects to `oauth-callback.html` (served next to `index.html`), which posts the parameters to the opener (same origin only) and closes. Register that page's URL. Token endpoints must allow CORS.
 
@@ -229,11 +229,11 @@ The web version uses `fetch()`. The browser, not Pigeon, decides what is allowed
 
 | Limitation | Effect in Pigeon | UX |
 |---|---|---|
-| **CORS** — target must return `Access-Control-Allow-Origin` (and allow methods/headers via preflight) | Request fails with an opaque `TypeError`; the real status is invisible | Error classified as `cors-suspected`; panel explains CORS, suggests the desktop app, a CORS-enabled dev server, or a self-hosted proxy (§6.2.1, PIGN-052) |
+| **CORS** — target must return `Access-Control-Allow-Origin` (and allow methods/headers via preflight) | Request fails with an opaque `TypeError`; the real status is invisible | Error classified as `cors-suspected`; panel explains CORS, suggests the desktop app, a CORS-enabled dev server, or a self-hosted proxy (§6.2.1) |
 | Preflight (`OPTIONS`) for non-simple requests | Extra round trip; server must answer it | Mentioned in the CORS help |
 | **Forbidden request headers** (`Host`, `Cookie`, `Content-Length`, `Origin`, `Referer`, `Connection`, `Accept-Encoding`, `Sec-*`, `Proxy-*`, …) | Silently dropped or error | Header editor shows a warning icon on forbidden headers when `!canSetAnyHeader` (`isForbiddenHeader` in `@pigeon/platform`, the list FetchTransport drops) |
 | **Response headers** limited to CORS-safelisted + `Access-Control-Expose-Headers`; `Set-Cookie` never readable | Headers tab incomplete | Notice: "Some headers are hidden by the browser" |
-| Cookies managed by the browser (`credentials: 'include'` optional per request) | No cookie jar control | Cookie manager explains; per-request "Send browser cookies" (`_pigeon.includeCredentials`) sends and stores the browser's own cookies (PIGN-045) |
+| Cookies managed by the browser (`credentials: 'include'` optional per request) | No cookie jar control | Cookie manager explains; per-request "Send browser cookies" (`_pigeon.includeCredentials`) sends and stores the browser's own cookies |
 | **Redirects** followed transparently; `redirect: 'manual'` yields an opaque response | No redirect chain; "follow redirects: off" unsupported | Setting disabled with tooltip |
 | **GET/HEAD with body** throws | Cannot send | Validation error before send |
 | **Mixed content**: an `https://` Pigeon page cannot call `http://` APIs (except `localhost`/`127.0.0.1` in most browsers) | Blocked | Error classified `mixed-content` with explanation; suggest running web locally or desktop |
@@ -243,7 +243,7 @@ The web version uses `fetch()`. The browser, not Pigeon, decides what is allowed
 | Timings: total only (Resource Timing needs `Timing-Allow-Origin`) | — | Timing tab shows total |
 | Content-Encoding decoded by browser; raw compressed size unknown | Size = decoded size | Size tooltip explains |
 
-#### 6.2.1 Optional self-hosted CORS proxy (PIGN-052)
+#### 6.2.1 Optional self-hosted CORS proxy
 
 Users whose APIs lack CORS can run a small proxy themselves — never a Pigeon-hosted service:
 
@@ -273,20 +273,20 @@ Options: `--port`, `--host` (default `127.0.0.1`), `--allow-origin <url>` (repea
 - Import: `<input type="file">` / drag & drop / `showOpenFilePicker` (Chromium). Works everywhere.
 - Export: `showSaveFilePicker` where available; otherwise `Blob` + `<a download>` (`WebFileExchange`, `platform-web/src/files.ts`; a dismissed picker is `'cancelled'`).
 - Desktop `FileExchange` (`platform-desktop/src/files.ts`): `saveFile` sends one binary frame (`[u32 LE JSON length][{ suggestedName, mime }][bytes]`, like `http_send`) to the Rust `save_file` command (`src-tauri/src/files.rs`), which shows the native Save dialog (tauri-plugin-dialog, used from Rust only) and writes the bytes itself through a temporary file and a rename. The webview gets no filesystem or dialog permission, only `allow-save-file`. `pickFiles` uses the webview's file input.
-- Form-data/binary file bodies: the browser can't re-read a file by path. With an fs-access project, files inside the project folder are read through the handle (PIGN-015); otherwise the user re-picks the file (kept in memory for the session only, `Platform.pickedFiles`). The desktop editor uses the same `<input type="file">` picker for now, so its picked files travel to Rust as bytes; native dialogs with real paths (`absolute` refs) come with the dialog work.
+- Form-data/binary file bodies: the browser can't re-read a file by path. With an fs-access project, files inside the project folder are read through the handle; otherwise the user re-picks the file (kept in memory for the session only, `Platform.pickedFiles`). The desktop editor uses the same `<input type="file">` picker for now, so its picked files travel to Rust as bytes; native dialogs with real paths (`absolute` refs) come with the dialog work.
 
 ### 6.6 Git / local repository access
 - The browser cannot run Git or read `.git` meaningfully. Pigeon on web never touches Git.
 - In Chromium with an fs-access folder that is inside a Git checkout, Save for Commit writes into the working tree; users run Git themselves. This is the full Git workflow on web.
 - In browser-workspace mode there is no Git; export a zip and commit elsewhere.
-- Desktop shows read-only Git status (branch, changed files; §5.1, PIGN-057) and warns when the project folder is ignored by Git (PIGN-061); capability `gitStatus` is `false` on web.
+- Desktop shows read-only Git status (branch, changed files; §5.1) and warns when the project folder is ignored by Git; capability `gitStatus` is `false` on web.
 
 ## 7. Node (tests, CLI)
 
-`platform-node` implements `NodeFs` (node:fs/promises; recursive `fs.watch`; locked-file retries; symlinked directories not followed) and `NodeTransport` (node:http/https: raw header order and duplicates, manual redirects with every hop, gzip/deflate/br, `strictSSL`, timeouts, aborts; `NODE_CAPABILITIES`). Both pass the shared conformance suites. They are used by the cross-OS integration suite (`packages/core/test/cross-os.test.ts`, PIGN-040) and the CLI (`apps/cli`, PIGN-054, [cli.md](cli.md)), which reads projects through a read-only wrapper and keeps app state and secrets in memory (`MemoryAppState`, `MemorySecretStore`). Capabilities mirror desktop (no CORS, all headers).
+`platform-node` implements `NodeFs` (node:fs/promises; recursive `fs.watch`; locked-file retries; symlinked directories not followed) and `NodeTransport` (node:http/https: raw header order and duplicates, manual redirects with every hop, gzip/deflate/br, `strictSSL`, timeouts, aborts; `NODE_CAPABILITIES`). Both pass the shared conformance suites. They are used by the cross-OS integration suite (`packages/core/test/cross-os.test.ts`) and the CLI (`apps/cli`, [cli.md](cli.md)), which reads projects through a read-only wrapper and keeps app state and secrets in memory (`MemoryAppState`, `MemorySecretStore`). Capabilities mirror desktop (no CORS, all headers).
 
 ## 8. Conformance suites
 
 `packages/platform/src/conformance/` contains reusable test suites that every adapter must pass:
-- `fsConformance(createFs)` — read/write/atomic write/rename/list/remove/unicode names/nested dirs; the cases are framework-free (`fsConformanceCases()`, export `@pigeon/platform/conformance/fs-cases`). Run against MemoryFs, TauriFs (IPC contract), NodeFs (all 3 OSes in CI, PIGN-040), IdbFs (fake-indexeddb), FsAccessFs (fake handles in Vitest; Playwright Chromium using OPFS `navigator.storage.getDirectory()`, which returns the same handle type).
-- `transportConformance(name, createTransport, caps, { baseUrl, expectedFailures? })` — against `@pigeon/test-server`; `createTransport(pickedFiles)` gets the `PickedFileStore` the cases put files in (multipart, binary file body, missing file → `file-unavailable`); assertions are capability-aware (e.g. forbidden headers only asserted when `canSetAnyHeader`). The cases themselves (`transportConformanceCases(caps)`, export `@pigeon/platform/conformance/transport-cases`) import no test framework, so Playwright runs them too. Run against MockTransport (a test-server double, `packages/platform/test`), FetchTransport (Playwright, `e2e/web/transport-conformance.spec.ts`: the browser makes every `fetch` from the app's origin) and later NodeTransport. The Rust transport has equivalent `cargo test` cases against the same test server (`src-tauri/src/http/tests.rs`). Cases a transport can't pass yet are listed as expected failures with the story that fixes them (none at the moment).
+- `fsConformance(createFs)` — read/write/atomic write/rename/list/remove/unicode names/nested dirs; the cases are framework-free (`fsConformanceCases()`, export `@pigeon/platform/conformance/fs-cases`). Run against MemoryFs, TauriFs (IPC contract), NodeFs (all 3 OSes in CI), IdbFs (fake-indexeddb), FsAccessFs (fake handles in Vitest; Playwright Chromium using OPFS `navigator.storage.getDirectory()`, which returns the same handle type).
+- `transportConformance(name, createTransport, caps, { baseUrl, expectedFailures? })` — against `@pigeon/test-server`; `createTransport(pickedFiles)` gets the `PickedFileStore` the cases put files in (multipart, binary file body, missing file → `file-unavailable`); assertions are capability-aware (e.g. forbidden headers only asserted when `canSetAnyHeader`). The cases themselves (`transportConformanceCases(caps)`, export `@pigeon/platform/conformance/transport-cases`) import no test framework, so Playwright runs them too. Run against MockTransport (a test-server double, `packages/platform/test`), FetchTransport (Playwright, `e2e/web/transport-conformance.spec.ts`: the browser makes every `fetch` from the app's origin) and later NodeTransport. The Rust transport has equivalent `cargo test` cases against the same test server (`src-tauri/src/http/tests.rs`). Cases a transport can't pass yet are listed as expected failures with the reason (none at the moment).
