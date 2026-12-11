@@ -105,15 +105,18 @@ describe('auth inheritance (PIGN-026)', () => {
     expect('auth' in session.findRequest('basic')!).toBe(false);
     expect(session.isUnsaved('basic')).toBe(true);
     await session.saveForCommit();
-    const files = session.fs;
-    const basic = JSON.parse(
-      new TextDecoder().decode(await files.readFile('collections/auth-api/basic.request.json')),
-    ) as { request: Record<string, unknown> };
-    expect(basic.request['auth']).toBeUndefined();
-    const folder = JSON.parse(
-      new TextDecoder().decode(await files.readFile('collections/auth-api/public/folder.json')),
-    ) as Record<string, unknown>;
-    expect(folder['auth']).toBeUndefined();
+    type Item = { id: string; auth?: unknown; request?: { auth?: unknown }; item?: Item[] };
+    const file = JSON.parse(
+      new TextDecoder().decode(await session.fs.readFile('auth-api.postman_collection.json')),
+    ) as { auth?: unknown; item: Item[] };
+    const find = (items: Item[], id: string): Item | undefined =>
+      items.reduce<Item | undefined>(
+        (found, item) => found ?? (item.id === id ? item : item.item && find(item.item, id)),
+        undefined,
+      );
+    expect(find(file.item, 'basic')!.request).not.toHaveProperty('auth');
+    expect(find(file.item, 'public-folder')).not.toHaveProperty('auth');
+    expect(file.auth).toBeDefined(); // the collection keeps its own
   });
 });
 

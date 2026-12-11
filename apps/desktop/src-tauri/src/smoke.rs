@@ -77,18 +77,15 @@ pub fn install(builder: Builder<Wry>) -> Builder<Wry> {
 /// external change → reload on every OS). Returns the project root as the app stores it.
 fn seed_project(data: &std::path::Path, url: &str) -> io::Result<String> {
     let dir = data.join("Smoke project");
-    let files = [
-        (
-            "pigeon.json",
-            r#"{"pigeon":{"formatVersion":1},"id":"smoke-project","name":"Smoke project","collections":["smoke"]}"#.to_owned(),
-        ),
-        (
-            "collections/smoke/collection.json",
-            r#"{"info":{"_postman_id":"smoke-collection","name":"Smoke","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},"_pigeon":{"order":["ping"]}}"#.to_owned(),
-        ),
-        (
-            "collections/smoke/ping.request.json",
-            serde_json::json!({
+    // One Postman collection file holds the whole collection (file-format.md §1).
+    let collection = serde_json::json!({
+        "info": {
+            "_postman_id": "smoke-collection",
+            "name": "Smoke",
+            "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+        },
+        "item": [
+            {
                 "id": "smoke-ping",
                 "name": "Ping",
                 "request": {
@@ -111,15 +108,14 @@ fn seed_project(data: &std::path::Path, url: &str) -> io::Result<String> {
                     "listen": "prerequest",
                     "script": { "exec": ["pm.request.headers.add({ key: 'X-Script', value: 'desktop' });"] }
                 }]
-            })
-            .to_string(),
-        ),
-    ];
-    for (path, text) in files {
-        let file = dir.join(path);
-        std::fs::create_dir_all(file.parent().unwrap_or(&dir))?;
-        std::fs::write(file, text)?;
-    }
+            }
+        ]
+    });
+    std::fs::create_dir_all(&dir)?;
+    std::fs::write(
+        dir.join("smoke.postman_collection.json"),
+        collection.to_string(),
+    )?;
     let root = dir.display().to_string();
     std::fs::write(
         data.join("project-roots.json"),

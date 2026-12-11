@@ -1,5 +1,7 @@
 # PIGN-062 — Create project without a name prompt; rename later
 
+> **Changed by [PIGN-065](PIGN-065-postman-folder-projects.md):** the `pigeon` folder now holds one `pigeon.postman_collection.json`, and the project is named after its folder (project rename was removed).
+
 | Story ID | Phase | Tier | Status | Dependencies |
 |---|---|---|---|---|
 | PIGN-062 | 9 — Later | Later | Done | PIGN-014, PIGN-015 |

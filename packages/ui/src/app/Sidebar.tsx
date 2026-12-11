@@ -8,7 +8,6 @@ import { CorsProxySettings } from '../features/settings/CorsProxySettings';
 import { Diagnostics } from '../features/settings/Diagnostics';
 import { ExampleSettings } from '../features/settings/ExampleSettings';
 import { KeyboardSettings } from '../features/settings/Keyboard';
-import { ProjectComparisonSettings } from '../features/settings/ProjectComparisonSettings';
 import { RequestDefaults } from '../features/settings/RequestDefaults';
 import { ScriptSettings } from '../features/settings/ScriptSettings';
 import { SecretsSettings } from '../features/settings/SecretsSettings';
@@ -33,7 +32,6 @@ export function Sidebar({ view }: { view: SidebarView }) {
           <RequestDefaults />
           <CorsProxySettings />
           <ExampleSettings />
-          <ProjectComparisonSettings />
           <SecretsSettings />
           <ScriptSettings />
           <KeyboardSettings />

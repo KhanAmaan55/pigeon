@@ -15,12 +15,11 @@ import {
   findItem,
   GLOBALS_ENTITY_ID,
   placementOf,
-  PROJECT_ENTITY_ID,
+  sortCollections,
   replaceItem,
 } from './commands';
 
-export type DraftEntityKind =
-  'project' | 'globals' | 'collection' | 'folder' | 'request' | 'environment';
+export type DraftEntityKind = 'globals' | 'collection' | 'folder' | 'request' | 'environment';
 
 export interface Draft {
   ref: { kind: DraftEntityKind; id: string };
@@ -31,7 +30,7 @@ export interface Draft {
   parentId?: string | null;
   /** Position among the parent's children (or among collections). */
   index?: number;
-  /** sha-256 of the entity's file when the draft was made; `null` for new entities. */
+  /** `entityHash` of the entity in the files when the draft was made; `null` for new entities. */
   baseHash?: string | null;
   /** ISO time (local only). */
   savedAt: string;
@@ -83,13 +82,6 @@ export function createDraft(
   hashOf: (id: string) => string | null,
   now: string = new Date().toISOString(),
 ): Draft | null {
-  if (id === PROJECT_ENTITY_ID) {
-    // `comparison` (project comparison defaults, PIGN-035): `null` when removed.
-    const data = { id: working.id, name: working.name, comparison: working.comparison ?? null };
-    if (sameJson({ id: base.id, name: base.name, comparison: base.comparison ?? null }, data))
-      return null;
-    return { ref: { kind: 'project', id }, op: 'update', data, baseHash: hashOf(id), savedAt: now };
-  }
   if (id === GLOBALS_ENTITY_ID) {
     const ref = { kind: 'globals' as const, id };
     if (!working.globals)
@@ -156,21 +148,6 @@ export function applyDrafts(base: ProjectModel, drafts: readonly Draft[]): Appli
   let model = base;
   const stale: Draft[] = [];
   for (const draft of drafts) {
-    if (draft.ref.kind !== 'project') continue;
-    const { id, name, comparison } = draft.data ?? {};
-    model = {
-      ...model,
-      ...(typeof id === 'string' ? { id } : {}),
-      ...(typeof name === 'string' ? { name } : {}),
-    };
-    if (comparison === null) {
-      const { comparison: _removed, ...rest } = model;
-      model = rest;
-    } else if (comparison !== undefined) {
-      model = { ...model, comparison };
-    }
-  }
-  for (const draft of drafts) {
     if (draft.ref.kind !== 'globals') continue;
     if (draft.op === 'delete') {
       const { globals: _globals, ...rest } = model;
@@ -198,10 +175,7 @@ export function applyDrafts(base: ProjectModel, drafts: readonly Draft[]): Appli
       };
     }
   }
-  let pending = drafts.filter(
-    (draft) =>
-      draft.op !== 'delete' && draft.ref.kind !== 'project' && draft.ref.kind !== 'environment',
-  );
+  let pending = drafts.filter((draft) => draft.op !== 'delete' && draft.ref.kind !== 'environment');
 
   // Creates and updates, repeated until no progress: a child may wait for its created parent.
   for (let progress = true; progress && pending.length > 0;) {
@@ -228,7 +202,7 @@ export function applyDrafts(base: ProjectModel, drafts: readonly Draft[]): Appli
     const order = draft.op !== 'delete' ? draft.data?.childOrder : undefined;
     if (order && !stale.includes(draft)) model = applyChildOrder(model, draft.ref.id, order);
   }
-  return { model, stale };
+  return { model: sortCollections(model), stale };
 }
 
 function applyOne(model: ProjectModel, draft: Draft): ProjectModel | 'wait' | 'stale' {

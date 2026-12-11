@@ -25,7 +25,7 @@ Stories are small, ordered, vertical slices. Implement them **one at a time, in 
 
 ## Story index
 
-Tiers: **MVP** (PIGN-001 → PIGN-042) and **Later** (PIGN-043 → PIGN-064). Future/out-of-scope items are listed in [product.md §6](../product.md#6-scope-tiers).
+Tiers: **MVP** (PIGN-001 → PIGN-042) and **Later** (PIGN-043 → PIGN-065). Future/out-of-scope items are listed in [product.md §6](../product.md#6-scope-tiers).
 
 | ID | Title | Phase | Tier | Depends on | Status |
 |---|---|---|---|---|---|
@@ -93,6 +93,7 @@ Tiers: **MVP** (PIGN-001 → PIGN-042) and **Later** (PIGN-043 → PIGN-064). Fu
 | [PIGN-062](PIGN-062-create-project-default-name.md) | Create project without a name prompt; rename later | 9 Later | Later | 014, 015 | Done |
 | [PIGN-063](PIGN-063-import-dialog-and-reverted-edits.md) | Edits undone by hand are no longer changes; quieter, larger import dialog | 9 Later | Later | 016, 028 | Done |
 | [PIGN-064](PIGN-064-tabs-examples-code-polish.md) | Clearer tabs, Postman-like example view, more code snippets, quieter auth | 9 Later | Later | 059, 027, 050 | Done |
+| [PIGN-065](PIGN-065-postman-folder-projects.md) | Projects are folders of Postman files (one collection file per collection) | 9 Later | Later | 013, 019, 062 | Done |
 
 ### Parallelism notes
 - PIGN-005, PIGN-012 and PIGN-033 are pure libraries/tools and can be done early or in parallel with UI stories.

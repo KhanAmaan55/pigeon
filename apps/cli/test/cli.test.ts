@@ -301,7 +301,18 @@ describe('pigeon run (PIGN-054)', () => {
     expect((await cli(['run', '.', '--collection', 'Nope'])).code).toBe(2);
     expect((await cli(['run', '.', '--folder', 'Missing'])).code).toBe(2);
     expect((await cli(['frobnicate'])).code).toBe(2);
-    expect((await cli(['run', join(dir, 'collections')])).stderr).toContain('not a Pigeon project');
+    expect((await cli(['run', join(dir, 'missing')])).stderr).toContain('is not a folder.');
+    const empty = await mkdtemp(join(tmpdir(), 'pigeon-cli-empty-'));
+    try {
+      await writeFile(join(empty, 'README.md'), '# not a project');
+      const notProject = await cli(['run', empty]);
+      expect(notProject.code).toBe(2);
+      expect(notProject.stderr).toContain(
+        'is not a Pigeon project (no *.postman_collection.json or *.postman_environment.json files).',
+      );
+    } finally {
+      await rm(empty, { recursive: true, force: true });
+    }
   });
 
   it('loads an environment file and --var values; passing runs exit 0', async () => {
@@ -357,7 +368,7 @@ describe('pigeon validate (PIGN-054)', () => {
       const session = await ProjectSession.fromFs(fs, { appState: new MemoryAppState() });
       session.apply({ type: 'createCollection', id: 'c', name: 'C' });
       await session.saveForCommit();
-      await writeFile(join(broken, 'collections', 'c', 'bad.request.json'), '{ not json');
+      await writeFile(join(broken, 'bad.postman_collection.json'), '{ not json');
       const result = await cli(['validate', broken, '--reporter', 'json']);
       expect(result.code).toBe(1);
       const json = JSON.parse(result.stdout) as {
@@ -366,7 +377,7 @@ describe('pigeon validate (PIGN-054)', () => {
       };
       expect(json.ok).toBe(false);
       expect(json.problems).toContainEqual(
-        expect.objectContaining({ path: 'collections/c/bad.request.json', severity: 'error' }),
+        expect.objectContaining({ path: 'bad.postman_collection.json', severity: 'error' }),
       );
       const run = await cli(['run', broken]);
       expect(run.stderr).toContain('could not be read');

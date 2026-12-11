@@ -17,6 +17,7 @@ import {
   DEFAULT_PREFERENCES,
   executeProjectRequest,
   findContainer,
+  isPigeonProject,
   maskSecrets,
   ProjectSession,
   RequestExecutor,
@@ -52,9 +53,15 @@ const CLI_ENVIRONMENT_ID = 'pigeon-cli';
 
 /** Opens a project folder read-only, with empty in-memory local state and secrets. */
 export async function openProject(dir: string): Promise<ProjectSession> {
-  const info = await stat(resolve(dir, 'pigeon.json')).catch(() => null);
-  if (!info?.isFile()) throw new UsageError(`${dir} is not a Pigeon project (no pigeon.json).`);
-  return ProjectSession.fromFs(new ReadOnlyFs(new NodeFs(dir)), {
+  const info = await stat(resolve(dir)).catch(() => null);
+  if (!info?.isDirectory()) throw new UsageError(`${dir} is not a folder.`);
+  const fs = new ReadOnlyFs(new NodeFs(dir));
+  if (!(await isPigeonProject(fs))) {
+    throw new UsageError(
+      `${dir} is not a Pigeon project (no *.postman_collection.json or *.postman_environment.json files).`,
+    );
+  }
+  return ProjectSession.fromFs(fs, {
     appState: new MemoryAppState(),
     secrets: new MemorySecretStore(),
   });

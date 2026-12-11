@@ -12,7 +12,8 @@ import { describe, expect, it } from 'vitest';
 import { CommitError, initializeProject, ProjectSession } from '../src/index';
 
 const fixtureDirectory = join(import.meta.dirname, '../../fixtures/projects/basic');
-const decoder = new TextDecoder();
+const BILLING = 'billing.postman_collection.json';
+const USERS = 'users-api.postman_collection.json';
 
 async function copyInto(fs: ProjectFileSystem, local: string, prefix = ''): Promise<void> {
   for (const entry of await readdir(local, { withFileTypes: true })) {
@@ -42,7 +43,7 @@ function changed(before: Map<string, string>, after: Map<string, string>): strin
 }
 
 describe('Save for Commit (PIGN-019)', () => {
-  it('writes exactly one file with a minimal diff for one header change', async () => {
+  it('rewrites only the collection file, with a minimal diff, for one header change', async () => {
     const { fs, session } = await fixtureSession();
     const before = await files(fs);
     const request = session.findRequest('get-invoices')!;
@@ -54,15 +55,18 @@ describe('Save for Commit (PIGN-019)', () => {
 
     const { plan, result } = await session.saveForCommit(['get-invoices']);
 
-    expect(plan.writes.map((w) => [w.path, w.kind])).toEqual([
-      ['collections/billing/get-invoices.request.json', 'modify'],
+    expect(plan.writes.map((w) => [w.path, w.kind, w.entityId])).toEqual([
+      [BILLING, 'modify', 'billing-collection'],
     ]);
-    expect(result.written).toEqual(['collections/billing/get-invoices.request.json']);
+    expect(result.written).toEqual([BILLING]);
     const after = await files(fs);
-    expect(changed(before, after)).toEqual(['collections/billing/get-invoices.request.json']);
-    const oldLines = before.get('collections/billing/get-invoices.request.json')!.split('\n');
-    const newLines = after.get('collections/billing/get-invoices.request.json')!.split('\n');
-    expect(newLines.filter((line, i) => line !== oldLines[i])).toEqual(['        "value": "2",']);
+    expect(changed(before, after)).toEqual([BILLING]);
+    const oldLines = before.get(BILLING)!.split('\n');
+    const newLines = after.get(BILLING)!.split('\n');
+    expect(newLines).toHaveLength(oldLines.length);
+    expect(newLines.filter((line, i) => line !== oldLines[i])).toEqual([
+      '\t\t\t\t\t\t"value": "2",',
+    ]);
     expect(session.drafts).toEqual([]);
     expect(session.changeState('get-invoices')).toBe('clean');
     expect(session.getWorkingModel()).toEqual(session.getBaseModel());
@@ -72,32 +76,68 @@ describe('Save for Commit (PIGN-019)', () => {
     const { fs, session } = await fixtureSession();
     const before = await files(fs);
     const plan = await session.planCommit();
-    expect([plan.writes, plan.deletes, plan.rmdirs]).toEqual([[], [], []]);
+    expect([plan.writes, plan.deletes, plan.rmdirs, plan.warnings]).toEqual([[], [], [], []]);
     await session.commit(plan);
     expect(changed(before, await files(fs))).toEqual([]);
   });
 
-  it('shows a rename as R old → new (delete + write) and updates the parent order', async () => {
+  it('commits one request and keeps the other drafts of the same file as drafts', async () => {
+    const { fs, session } = await fixtureSession();
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { method: 'PUT' } });
+    session.apply({ type: 'updateRequest', id: 'pay-invoice', patch: { method: 'PATCH' } });
+    await session.save();
+
+    const { plan } = await session.saveForCommit(['get-invoices']);
+    expect(plan.entityIds).toEqual(['get-invoices']);
+    expect(plan.writes.map((w) => w.path)).toEqual([BILLING]);
+    const committed = await readProject(fs);
+    const billing = committed.model.collections.find((c) => c.id === 'billing-collection')!;
+    expect(billing.children.map((c) => (c.kind === 'request' ? c.method : c.kind))).toEqual([
+      'PUT',
+      'POST',
+    ]);
+    expect(session.drafts.map((d) => d.ref.id)).toEqual(['pay-invoice']);
+    expect(session.changeState('pay-invoice')).toBe('updated');
+    expect(session.findRequest('pay-invoice')?.method).toBe('PATCH');
+    expect(session.conflicts).toEqual([]);
+
+    await session.saveForCommit();
+    expect(await fs.readText(BILLING)).toContain('"PATCH"');
+    expect(session.drafts).toEqual([]);
+  });
+
+  it('shows a collection rename as R old → new (delete + write) and lists it by its new file', async () => {
+    const { fs, session } = await fixtureSession();
+    session.apply({ type: 'renameItem', id: 'users-collection', name: 'Accounts API' });
+    await session.save();
+    const plan = await session.planCommit(['users-collection']);
+    expect(plan.renames).toEqual([
+      { from: USERS, to: 'accounts-api.postman_collection.json', entityId: 'users-collection' },
+    ]);
+    expect(plan.writes.map((w) => [w.path, w.kind])).toEqual([
+      ['accounts-api.postman_collection.json', 'add'],
+    ]);
+    expect(plan.deletes).toEqual([USERS]);
+    expect(plan.deleteOwners).toEqual({ [USERS]: 'users-collection' });
+    await session.commit(plan);
+    expect(await fs.exists(USERS)).toBe(false);
+    const read = await readProject(fs);
+    expect(read.problems).toEqual([]);
+    expect(read.model.collections.map((c) => [c.id, c.fileKey])).toEqual([
+      ['users-collection', 'accounts-api'],
+      ['billing-collection', 'billing'],
+    ]);
+    expect(session.getBaseModel()).toEqual(read.model);
+  });
+
+  it('renaming a request rewrites its collection file and renames no file', async () => {
     const { fs, session } = await fixtureSession();
     session.apply({ type: 'renameItem', id: 'list-users', name: 'List all users' });
-    await session.save();
-    const plan = await session.planCommit(['list-users']);
-    expect(plan.renames).toEqual([
-      {
-        from: 'collections/users-api/list-users.request.json',
-        to: 'collections/users-api/list-all-users.request.json',
-        entityId: 'list-users',
-      },
-    ]);
-    // The collection's order lists file keys, so its file changes too.
-    expect(plan.prerequisites).toEqual([]);
-    expect(plan.writes.map((w) => w.path).sort()).toEqual([
-      'collections/users-api/collection.json',
-      'collections/users-api/list-all-users.request.json',
-    ]);
-    await session.commit(plan);
-    expect(await fs.exists('collections/users-api/list-users.request.json')).toBe(false);
-    expect((await readProject(fs)).problems).toEqual([]);
+    const { plan } = await session.saveForCommit();
+    expect(plan.renames).toEqual([]);
+    expect(plan.deletes).toEqual([]);
+    expect(plan.writes.map((w) => w.path)).toEqual([USERS]);
+    expect(await fs.readText(USERS)).toContain('"List all users"');
   });
 
   it('writes a new folder with a request committed inside it', async () => {
@@ -112,100 +152,97 @@ describe('Save for Commit (PIGN-019)', () => {
     await session.save();
     const plan = await session.planCommit(['r']);
     expect(plan.prerequisites.sort()).toEqual(['billing-collection', 'f']);
-    expect(plan.writes.map((w) => [w.path, w.kind]).sort()).toEqual([
-      ['collections/billing/collection.json', 'modify'],
-      ['collections/billing/refunds/folder.json', 'add'],
-      ['collections/billing/refunds/refund.request.json', 'add'],
-    ]);
+    expect(plan.writes.map((w) => [w.path, w.kind])).toEqual([[BILLING, 'modify']]);
     await session.commit(plan);
     const read = await readProject(fs);
     expect(read.model).toEqual(session.getBaseModel());
     expect(session.drafts).toEqual([]);
   });
 
-  it('deletes a folder, removes empty directories and keeps ones with user files', async () => {
+  it('writes a new collection as a new file', async () => {
     const { fs, session } = await fixtureSession();
-    await fs.writeFileAtomic('collections/users-api/admin/nested/notes.md', 'mine');
-    await session.reload();
-    session.apply({ type: 'deleteItem', id: 'admin-folder' });
-    await session.save();
-    const plan = await session.planCommit();
-    expect(plan.deletes).toEqual([
-      'collections/users-api/admin/delete-user.request.json',
-      'collections/users-api/admin/folder.json',
-      'collections/users-api/admin/nested/folder.json',
-      'collections/users-api/admin/nested/get-audit.request.json',
+    session.apply({ type: 'createCollection', id: 'c', name: 'Orders' });
+    session.apply({ type: 'createRequest', id: 'r', parentId: 'c', name: 'List orders' });
+    const { plan } = await session.saveForCommit();
+    expect(plan.writes.map((w) => [w.path, w.kind, w.entityId])).toEqual([
+      ['orders.postman_collection.json', 'add', 'c'],
     ]);
-    expect(plan.rmdirs).toEqual([]);
-    expect(plan.warnings).toEqual([
-      "collections/users-api/admin/nested is kept: it contains files Pigeon doesn't manage (notes.md).",
-      "collections/users-api/admin is kept: it contains files Pigeon doesn't manage (nested/notes.md).",
+    expect(session.getBaseModel().collections.map((c) => c.fileKey)).toEqual([
+      'billing',
+      'orders',
+      'users-api',
     ]);
-    await session.commit(plan);
-    expect(await fs.readText('collections/users-api/admin/nested/notes.md')).toBe('mine');
-
-    const clean = await fixtureSession();
-    clean.session.apply({ type: 'deleteItem', id: 'admin-folder' });
-    await clean.session.save();
-    const cleanPlan = await clean.session.planCommit();
-    expect(cleanPlan.rmdirs).toEqual([
-      'collections/users-api/admin/nested',
-      'collections/users-api/admin',
-    ]);
-    await clean.session.commit(cleanPlan);
-    expect(await clean.fs.exists('collections/users-api/admin')).toBe(false);
+    expect((await fs.readText('orders.postman_collection.json')).endsWith('}\n')).toBe(true);
   });
 
-  it('never overwrites or deletes broken files, and blocks drafts whose file changed on disk', async () => {
+  it("deletes a folder inside its file and a deleted collection's whole file; other files stay", async () => {
     const { fs, session } = await fixtureSession();
-    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { method: 'PUT' } });
-    session.apply({ type: 'updateRequest', id: 'pay-invoice', patch: { method: 'PUT' } });
+    await fs.writeFileAtomic('notes.md', 'mine');
+    await fs.writeFileAtomic('docs/billing.postman_collection.json', 'not the project');
+    session.apply({ type: 'deleteItem', id: 'admin-folder' });
+    session.apply({ type: 'deleteItem', id: 'billing-collection' });
     await session.save();
-    // Schema-invalid but with its id: the entity stays known and is marked broken.
-    await fs.writeFileAtomic(
-      'collections/billing/get-invoices.request.json',
-      '{"id": "get-invoices", "name": "x"}',
-    );
-    await fs.writeFileAtomic('collections/users-api/broken.request.json', '<<<<<<<');
+    const plan = await session.planCommit();
+    expect(plan.writes.map((w) => [w.path, w.kind])).toEqual([[USERS, 'modify']]);
+    expect(plan.deletes).toEqual([BILLING]);
+    expect(plan.deleteOwners).toEqual({ [BILLING]: 'billing-collection' });
+    expect(plan.rmdirs).toEqual([]);
+    expect(plan.warnings).toEqual([]);
+    await session.commit(plan);
+    expect(await fs.exists(BILLING)).toBe(false);
+    expect(await fs.readText('notes.md')).toBe('mine');
+    expect(await fs.readText('docs/billing.postman_collection.json')).toBe('not the project');
+    expect(session.findRequest('get-audit')).toBeUndefined();
+    expect(session.getBaseModel().collections.map((c) => c.id)).toEqual(['users-collection']);
+    expect(session.drafts).toEqual([]);
+  });
+
+  it('never overwrites or deletes broken files', async () => {
+    const { fs, session } = await fixtureSession();
+    session.apply({ type: 'renameItem', id: 'billing-collection', name: 'Billing' });
+    await session.save();
+    // Not a collection, but with its id: the entity stays known and is marked broken.
+    const broken = '{"info": {"_postman_id": "billing-collection", "name": "x"}}';
+    await fs.writeFileAtomic(BILLING, broken);
+    await fs.writeFileAtomic('conflicted.postman_collection.json', '<<<<<<<');
     await session.reload();
     session.apply({ type: 'deleteItem', id: 'users-collection' });
     await session.save();
 
     const plan = await session.planCommit();
     expect(plan.blocked).toEqual([
-      {
-        entityId: 'get-invoices',
-        path: 'collections/billing/get-invoices.request.json',
-        reason: 'broken-file',
-      },
+      { entityId: 'billing-collection', path: BILLING, reason: 'broken-file' },
     ]);
-    expect(plan.deletes).not.toContain('collections/users-api/broken.request.json');
-    expect(plan.writes.map((w) => w.path)).not.toContain(
-      'collections/billing/get-invoices.request.json',
-    );
+    expect(plan.deletes).toEqual([USERS]);
+    expect(plan.writes).toEqual([]);
     await session.commit(plan);
-    expect(await fs.readText('collections/users-api/broken.request.json')).toBe('<<<<<<<');
-    expect(session.drafts.map((d) => d.ref.id)).toEqual(['get-invoices']);
+    expect(await fs.readText(BILLING)).toBe(broken);
+    expect(await fs.readText('conflicted.postman_collection.json')).toBe('<<<<<<<');
+    expect(await fs.exists(USERS)).toBe(false);
+    expect(session.drafts.map((d) => d.ref.id)).toEqual(['billing-collection']);
   });
 
-  it('blocks an entity whose file changed on disk after its draft', async () => {
+  it('blocks an entity changed on disk after its draft, but not others in the same file', async () => {
     const { fs, session } = await fixtureSession();
     session.apply({ type: 'updateRequest', id: 'pay-invoice', patch: { method: 'PUT' } });
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { method: 'PUT' } });
     await session.save();
-    const original = await fs.readText('collections/billing/pay-invoice.request.json');
-    await fs.writeFileAtomic(
-      'collections/billing/pay-invoice.request.json',
-      original.replace('Pay invoice', 'Pay it'),
-    );
+    const original = await fs.readText(BILLING);
+    await fs.writeFileAtomic(BILLING, original.replace('"Pay invoice"', '"Pay it"'));
     const plan = await session.planCommit();
     expect(plan.blocked).toEqual([
-      {
-        entityId: 'pay-invoice',
-        path: 'collections/billing/pay-invoice.request.json',
-        reason: 'changed-on-disk',
-      },
+      { entityId: 'pay-invoice', path: BILLING, reason: 'changed-on-disk' },
     ]);
-    expect(plan.writes).toEqual([]);
+    expect(plan.entityIds).toEqual(['get-invoices']);
+    expect(plan.writes.map((w) => w.path)).toEqual([BILLING]);
+    await session.commit(plan);
+    const text = await fs.readText(BILLING);
+    // Their rename is kept; my blocked draft isn't written.
+    expect(text).toContain('"Pay it"');
+    expect(
+      session.getBaseModel().collections[0]!.children.map((c) => c.kind === 'request' && c.method),
+    ).toEqual(['PUT', 'POST']);
+    expect(session.drafts.map((d) => d.ref.id)).toEqual(['pay-invoice']);
   });
 
   it('keeps the failed draft and leaves no temporary files when a write fails mid-plan', async () => {
@@ -228,22 +265,25 @@ describe('Save for Commit (PIGN-019)', () => {
     };
     await copyInto(memory, fixtureDirectory);
     const session = await ProjectSession.fromFs(failing, { appState: new MemoryAppState() });
+    // Two collections, so two files: the second write fails.
     session.apply({ type: 'createRequest', id: 'a', parentId: 'billing-collection', name: 'A' });
-    session.apply({ type: 'createRequest', id: 'b', parentId: 'billing-collection', name: 'B' });
+    session.apply({ type: 'createRequest', id: 'b', parentId: 'users-collection', name: 'B' });
     await session.save();
 
     const error = await session.commit(await session.planCommit()).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(CommitError);
-    // The other files are still written (PIGN-040): only the failed entity keeps its draft.
+    // The other files are still written (PIGN-040): only the failed file's entities keep drafts.
     const failed = (error as CommitError).failed;
-    expect(failed).toHaveLength(1);
-    expect((error as CommitError).message).toContain(`${failed[0]} (disk full)`);
-    expect(session.drafts.map((d) => d.ref.id)).toEqual(['a']);
+    expect(failed).toEqual([USERS]);
+    expect((error as CommitError).written).toEqual([BILLING]);
+    expect((error as CommitError).message).toContain(`${USERS} (disk full)`);
+    expect(session.drafts.map((d) => d.ref.id).sort()).toEqual(['b', 'users-collection']);
     expect(session.conflicts).toEqual([]);
     expect((await memory.list('', { recursive: true })).some((e) => e.path.includes('.tmp'))).toBe(
       false,
     );
     expect(session.findRequest('a')).toBeDefined();
+    expect(session.findRequest('b')).toBeDefined();
   });
 
   it('commits through NodeFs into a Git working tree with only the expected diff', async () => {
@@ -268,27 +308,23 @@ describe('Save for Commit (PIGN-019)', () => {
       await session.saveForCommit();
       git('add', '-A');
       git('commit', '-q', '-m', 'init');
+      expect(git('ls-files').trim().split('\n')).toEqual([
+        'git-api.postman_collection.json',
+        'users.postman_collection.json',
+      ]);
 
       session.apply({ type: 'updateRequest', id: 'r', patch: { method: 'POST' } });
       await session.saveForCommit(['r']);
-      expect(git('diff', '--stat').trim().split('\n')[0]).toContain(
-        'collections/users/list-users.request.json',
-      );
-      expect(git('diff', '--numstat').trim()).toBe(
-        '1\t1\tcollections/users/list-users.request.json',
-      );
-      expect(git('status', '--porcelain').trim()).toBe(
-        'M collections/users/list-users.request.json',
-      );
+      expect(git('diff', '--numstat').trim()).toBe('1\t1\tusers.postman_collection.json');
+      expect(git('status', '--porcelain').trim()).toBe('M users.postman_collection.json');
 
       // Nothing to commit → nothing changes.
       await session.saveForCommit();
-      expect(git('status', '--porcelain').trim()).toBe(
-        'M collections/users/list-users.request.json',
-      );
-      expect(decoder.decode(serializeProject(session.getBaseModel()).get('pigeon.json'))).toContain(
-        '"users"',
-      );
+      expect(git('status', '--porcelain').trim()).toBe('M users.postman_collection.json');
+      expect([...serializeProject(session.getBaseModel()).keys()]).toEqual([
+        'git-api.postman_collection.json',
+        'users.postman_collection.json',
+      ]);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

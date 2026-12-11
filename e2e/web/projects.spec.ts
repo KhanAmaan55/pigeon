@@ -22,16 +22,19 @@ function fixtureFiles(name = 'basic'): Record<string, string> {
   return files;
 }
 
-/** Row texts: method + name (no script badge since PIGN-064). */
+/** Row texts: method + name (no script badge since PIGN-064); collections by file name. */
 const FIXTURE_TREE = [
+  'Billing API',
+  'GETGet invoices',
+  'POSTPay invoice',
   'Users API',
   'GETList users',
   'Admin',
   'POSTCreate user',
-  'Billing API',
-  'GETGet invoices',
-  'POSTPay invoice',
 ];
+
+/** The fixture's folder: the project is named after it. */
+const FIXTURE_FOLDER = 'fixture-project';
 
 /** Loads the app and waits for the E2E hooks (installed after a dynamic import). */
 async function gotoApp(page: Page) {
@@ -42,15 +45,13 @@ async function gotoApp(page: Page) {
 async function openFixtureFolder(page: Page, extra: Record<string, string> = {}) {
   const files = { ...fixtureFiles(), ...extra };
   // Point a request at the test server so it can be sent.
-  files['collections/billing/get-invoices.request.json'] = files[
-    'collections/billing/get-invoices.request.json'
-  ]!.replace(
+  files['billing.postman_collection.json'] = files['billing.postman_collection.json']!.replace(
     'https://billing.example.test/invoices?status=open&archived&page=',
     `${TEST_SERVER_URL}/json/user?status=open&archived&page=`,
   );
   await page.evaluate((f) => window.__pigeonTest!.preloadProject(f), files);
   await page.getByTestId('open-folder').click();
-  await expect(page.getByTestId('project-tab')).toContainText('Basic project');
+  await expect(page.getByTestId('project-tab')).toContainText(FIXTURE_FOLDER);
 }
 
 test.describe('project folders (File System Access)', () => {
@@ -58,24 +59,53 @@ test.describe('project folders (File System Access)', () => {
 
   test('opens a folder, browses the explorer and sends a project request', async ({ page }) => {
     await gotoApp(page);
-    await openFixtureFolder(page, { 'collections/billing/broken.request.json': '{ "id": ' });
+    await openFixtureFolder(page, { 'broken.postman_collection.json': '{ "id": ' });
     const items = page.getByTestId('explorer-item');
-    // `broken` is not in `_pigeon.order`: appended alphabetically.
-    await expect(items).toHaveText([...FIXTURE_TREE, 'broken']);
+    // A broken collection file is listed by its file name, between the others.
+    await expect(items).toHaveText([
+      ...FIXTURE_TREE.slice(0, 3),
+      'broken',
+      ...FIXTURE_TREE.slice(3),
+    ]);
     await expect(items.filter({ hasText: 'broken' }).getByTestId('explorer-broken')).toBeVisible();
 
     await items.filter({ hasText: 'Admin' }).click();
-    await expect(items.nth(3)).toHaveText('DELDelete user');
+    await expect(items.nth(7)).toHaveText('DELDelete user');
 
     await items.filter({ hasText: 'Get invoices' }).click();
     await expect(page.getByTestId('request-tab-name')).toHaveText(['Get invoices']);
     await page.getByTestId('send-button').click();
     await expect(page.getByTestId('response-status')).toHaveText('200 OK');
+  });
 
-    await items.filter({ hasText: 'broken' }).click();
-    await expect(page.getByTestId('broken-file-panel')).toContainText(
-      'collections/billing/broken.request.json',
-    );
+  test('opens a folder of Postman exports directly', async ({ page }) => {
+    await gotoApp(page);
+    const collection = {
+      info: {
+        name: 'Users',
+        schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+      },
+      item: [{ name: 'Get user', request: { method: 'GET', url: '{{baseUrl}}/user' } }],
+    };
+    const environment = {
+      name: 'Local',
+      values: [{ key: 'baseUrl', value: `${TEST_SERVER_URL}/json`, enabled: true }],
+      _postman_variable_scope: 'environment',
+    };
+    await page.evaluate((f) => window.__pigeonTest!.preloadProject(f, 'postman-export'), {
+      'Users.postman_collection.json': JSON.stringify(collection),
+      'Local.postman_environment.json': JSON.stringify(environment),
+    });
+    await page.getByTestId('open-folder').click();
+    await expect(page.getByTestId('explorer-project-name')).toHaveText('postman-export');
+    await expect(page.getByTestId('init-project-dialog')).toHaveCount(0);
+    await expect(page.getByTestId('explorer-item')).toHaveText(['Users', 'GETGet user']);
+
+    await page.getByTestId('environment-selector').click();
+    await page.getByTestId('environment-option').filter({ hasText: 'Local' }).click();
+    await page.getByTestId('explorer-item').filter({ hasText: 'Get user' }).click();
+    await page.getByTestId('send-button').click();
+    await expect(page.getByTestId('response-status')).toHaveText('200 OK');
   });
 
   test('reconnects to a folder after a reload', async ({ page }) => {
@@ -85,21 +115,35 @@ test.describe('project folders (File System Access)', () => {
     await page.reload();
     await page.waitForFunction(() => window.__pigeonTest !== undefined);
 
-    const recent = page.getByTestId('recent-project').filter({ hasText: 'Basic project' });
+    const recent = page.getByTestId('recent-project').filter({ hasText: FIXTURE_FOLDER });
     await expect(recent).toHaveAttribute('data-status', 'needs-permission');
     await recent.getByTestId('recent-reconnect').click();
     await expect(page.getByTestId('explorer-item')).toHaveText(FIXTURE_TREE);
   });
 
-  test('initializes an empty folder', async ({ page }) => {
+  test('starts a project in a folder without Postman files', async ({ page }) => {
     await gotoApp(page);
     await page.evaluate(() =>
       window.__pigeonTest!.preloadProject({ 'README.md': '# repo' }, 'empty-repo'),
     );
     await page.getByTestId('open-folder').click();
+    await expect(page.getByTestId('init-project-dialog')).toContainText(
+      'Start a Pigeon project here?',
+    );
     await page.getByTestId('init-project-name').fill('Repo API');
     await page.getByTestId('init-project-confirm').click();
-    await expect(page.getByTestId('explorer-project-name')).toHaveText('Repo API');
+    // The project is the folder; the name entered names its one collection file.
+    await expect(page.getByTestId('explorer-project-name')).toHaveText('empty-repo');
+    await expect(page.getByTestId('explorer-item')).toHaveText(['Repo API']);
+    const files = await page.evaluate(async () => {
+      const root = await navigator.storage.getDirectory();
+      const folder = await root.getDirectoryHandle('empty-repo');
+      const names: string[] = [];
+      for await (const name of (folder as unknown as { keys(): AsyncIterable<string> }).keys())
+        names.push(name);
+      return names.sort();
+    });
+    expect(files).toEqual(['README.md', 'repo-api.postman_collection.json']);
   });
 
   test('picks up changes made outside the app on focus and Refresh', async ({ page }) => {
@@ -114,12 +158,8 @@ test.describe('project folders (File System Access)', () => {
       page.evaluate(
         async ([a, b]) => {
           const root = await navigator.storage.getDirectory();
-          const dir = await (
-            await (
-              await root.getDirectoryHandle('fixture-project')
-            ).getDirectoryHandle('collections')
-          ).getDirectoryHandle('billing');
-          const handle = await dir.getFileHandle('pay-invoice.request.json');
+          const dir = await root.getDirectoryHandle('fixture-project');
+          const handle = await dir.getFileHandle('billing.postman_collection.json');
           const text = (await (await handle.getFile()).text()).replace(a!, b!);
           const writable = await handle.createWritable();
           await writable.write(text);
@@ -192,7 +232,7 @@ test.describe('explorer CRUD', () => {
     await page.getByTestId('create-project-submit').click();
     const items = page.getByTestId('explorer-item');
 
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await items.filter({ hasText: 'Users' }).click({ button: 'right' });
@@ -203,7 +243,8 @@ test.describe('explorer CRUD', () => {
     await page.getByTestId('menu-new-request').click();
     await expect(page.getByTestId('url-input')).toBeFocused();
     await page.getByTestId('url-input').fill('{{baseUrl}}/users');
-    await expect(items).toHaveText(['Users', 'Admin', 'GETNew Request']);
+    // The workspace starts with one collection named after it; collections sort by file name.
+    await expect(items).toHaveText(['CRUD API', 'Users', 'Admin', 'GETNew Request']);
 
     // Rename with F2 from the keyboard.
     await items.filter({ hasText: 'New Request' }).click();
@@ -214,14 +255,14 @@ test.describe('explorer CRUD', () => {
 
     // Drag the request into the folder.
     await items.filter({ hasText: 'List users' }).dragTo(items.filter({ hasText: 'Admin' }));
-    await expect(items).toHaveText(['Users', 'Admin', 'GETList users']);
+    await expect(items).toHaveText(['CRUD API', 'Users', 'Admin', 'GETList users']);
     await expect(items.filter({ hasText: 'List users' })).toHaveAttribute('aria-level', '3');
 
     // Delete the folder: its request's tab closes.
     await items.filter({ hasText: 'Admin' }).click({ button: 'right' });
     await page.getByTestId('menu-delete').click();
     await page.getByTestId('delete-confirm').click();
-    await expect(items).toHaveText(['Users']);
+    await expect(items).toHaveText(['CRUD API', 'Users']);
     await expect(page.getByTestId('request-tab-name')).toHaveCount(0);
   });
 });
@@ -235,7 +276,7 @@ test.describe('save to local state', () => {
     await page.getByTestId('create-project-name').fill('Drafts API');
     await page.getByTestId('create-project-submit').click();
     const items = page.getByTestId('explorer-item');
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await items.filter({ hasText: 'Users' }).click({ button: 'right' });
@@ -272,7 +313,7 @@ test.describe('save for commit', () => {
     await page.getByTestId('create-project-name').fill('Commit API');
     await page.getByTestId('create-project-submit').click();
     const items = page.getByTestId('explorer-item');
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await items.filter({ hasText: 'Users' }).click({ button: 'right' });
@@ -283,17 +324,14 @@ test.describe('save for commit', () => {
 
     await page.getByTestId('activity-pending').click();
     await expect(page.getByTestId('pending-changes-item')).toHaveCount(2);
-    await expect(page.getByTestId('pending-file')).toHaveText([
-      'Acollections/users/collection.json',
-      'Acollections/users/new-request.request.json',
-      'Mpigeon.json',
-    ]);
-    await page.getByTestId('pending-file').filter({ hasText: 'pigeon.json' }).click();
+    // The collection and its request are one file.
+    await expect(page.getByTestId('pending-file')).toHaveText(['Ausers.postman_collection.json']);
+    await page.getByTestId('pending-file').click();
     await expect(page.getByTestId('diff-view').locator('[data-kind="add"]')).toContainText([
-      '"users"',
+      '"Users"',
     ]);
     await page.getByTestId('commit-all').click();
-    await expect(page.getByTestId('toast')).toHaveText(/Wrote 3 files/);
+    await expect(page.getByTestId('toast')).toHaveText(/Wrote 1 file/);
     await expect(page.getByTestId('pending-empty')).toBeVisible();
     await expect(page.getByTestId('pending-count')).toHaveCount(0);
 
@@ -301,7 +339,7 @@ test.describe('save for commit', () => {
     await page.waitForFunction(() => window.__pigeonTest !== undefined);
     // The project that was open reopens by itself (PIGN-021).
     await expect(page.getByTestId('project-tab')).toContainText('Commit API');
-    await expect(items).toHaveText(['Users', 'GETNew Request']);
+    await expect(items).toHaveText(['Commit API', 'Users', 'GETNew Request']);
     await expect(page.getByTestId('explorer-badge')).toHaveCount(0);
   });
 });
@@ -358,9 +396,11 @@ test.describe('variables', () => {
       await table.getByLabel('Shared value').first().fill(url);
     }
     await page.getByTestId('activity-collections').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
-    await page.getByTestId('explorer-rename-input').press('Enter');
-    await page.getByTestId('explorer-item').first().click({ button: 'right' });
+    // The workspace's own collection.
+    await page
+      .getByTestId('explorer-item')
+      .filter({ hasText: 'Vars API' })
+      .click({ button: 'right' });
     await page.getByTestId('menu-new-request').click();
     await page.getByTestId('url-input').fill('{{baseUrl}}/json/user');
     await expect(page.locator('[data-variable-state="unresolved"]').first()).toBeVisible();
@@ -387,7 +427,7 @@ test.describe('collection variables', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Scopes API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     const collection = page.getByTestId('explorer-item').filter({ hasText: 'Users' });
@@ -469,7 +509,7 @@ test.describe('auth', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Auth API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Secured');
     await page.getByTestId('explorer-rename-input').press('Enter');
     const collection = page.getByTestId('explorer-item').filter({ hasText: 'Secured' });
@@ -502,7 +542,7 @@ test.describe('auth', () => {
     test.skip(browserName !== 'chromium', 'uses a folder (Chromium-only)');
     await gotoApp(page);
     const files = fixtureFiles('auth');
-    const collectionPath = 'collections/auth-api/collection.json';
+    const collectionPath = 'auth-api.postman_collection.json';
     const collection = JSON.parse(files[collectionPath]!) as {
       variable: Array<{ key: string; value: string }>;
     };
@@ -513,7 +553,7 @@ test.describe('auth', () => {
     files[collectionPath] = JSON.stringify(collection);
     await page.evaluate((f) => window.__pigeonTest!.preloadProject(f), files);
     await page.getByTestId('open-folder').click();
-    await expect(page.getByTestId('project-tab')).toContainText('Auth project');
+    await expect(page.getByTestId('project-tab')).toContainText(FIXTURE_FOLDER);
 
     await page.getByTestId('explorer-item').filter({ hasText: 'Inherited bearer' }).dblclick();
     await page.getByTestId('auth-tab').click();
@@ -545,7 +585,7 @@ test.describe('examples', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Examples API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     const collection = page.getByTestId('explorer-item').filter({ hasText: 'Users' });
@@ -577,7 +617,7 @@ test.describe('examples', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Schema API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await page.getByTestId('explorer-item').filter({ hasText: 'Users' }).click({ button: 'right' });
@@ -823,7 +863,7 @@ test.describe('scripts', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Scripts API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     const collection = page.getByTestId('explorer-item').filter({ hasText: 'Users' });
@@ -855,7 +895,7 @@ test.describe('scripts', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Pre API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await page.getByTestId('explorer-item').filter({ hasText: 'Users' }).click({ button: 'right' });
@@ -899,7 +939,7 @@ test.describe('GraphQL', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('GraphQL API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     const collection = page.getByTestId('explorer-item').filter({ hasText: 'Users' });
@@ -948,7 +988,7 @@ test.describe('GraphQL schema (PIGN-055)', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Schema API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await page.getByTestId('explorer-item').filter({ hasText: 'Users' }).click({ button: 'right' });
@@ -1008,7 +1048,7 @@ test.describe('comparison', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Compare API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await page.getByTestId('explorer-item').filter({ hasText: 'Users' }).click({ button: 'right' });
@@ -1055,7 +1095,7 @@ test.describe('field rules', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Rules API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await page.getByTestId('explorer-item').filter({ hasText: 'Users' }).click({ button: 'right' });
@@ -1090,7 +1130,7 @@ test.describe('values mode', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Values API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Echo');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await page.getByTestId('explorer-item').filter({ hasText: 'Echo' }).click({ button: 'right' });
@@ -1125,7 +1165,7 @@ test.describe('accept new baseline', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Accept API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await page.getByTestId('explorer-item').filter({ hasText: 'Users' }).click({ button: 'right' });
@@ -1173,7 +1213,7 @@ test.describe('comparison of large bodies', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Large API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Big');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await page.getByTestId('explorer-item').filter({ hasText: 'Big' }).click({ button: 'right' });
@@ -1202,7 +1242,7 @@ test.describe('Postman export', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Export API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     const collection = page.getByTestId('explorer-item').filter({ hasText: 'Users' });
@@ -1242,7 +1282,7 @@ test.describe('regression runs', () => {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Run API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     const items = page.getByTestId('explorer-item');
@@ -1366,8 +1406,14 @@ test.describe('browser workspaces', () => {
       page.waitForEvent('filechooser'),
       page.getByTestId('import-project-zip').click(),
     ]);
-    await chooser.setFiles(firstPath);
-    await expect(page.getByTestId('explorer-project-name')).toHaveText('Zip API');
+    await chooser.setFiles({
+      name: 'zip-api.zip',
+      mimeType: 'application/zip',
+      buffer: readFileSync(firstPath),
+    });
+    // The imported workspace is named after the zip file; its collection comes along.
+    await expect(page.getByTestId('explorer-project-name')).toHaveText('zip-api');
+    await expect(page.getByTestId('explorer-item')).toHaveText(['Zip API']);
 
     const [second] = await Promise.all([
       page.waitForEvent('download'),

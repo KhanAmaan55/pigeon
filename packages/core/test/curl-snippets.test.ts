@@ -25,9 +25,10 @@ const fixture = (name: string) => ({
   bytes: new Uint8Array(readFileSync(join(curlFixtures, name))),
 });
 
-async function session() {
+/** A new project (`initializeProject` creates its first collection), or an `empty` folder. */
+async function session({ empty = false } = {}) {
   const fs = new MemoryFs();
-  await initializeProject(fs, 'Curl');
+  if (!empty) await initializeProject(fs, 'Curl');
   return ProjectSession.fromFs(fs, {
     appState: new MemoryAppState(),
     secrets: new MemorySecretStore(),
@@ -98,7 +99,8 @@ describe('cURL import (PIGN-050)', () => {
   });
 
   it('with no collection, requests go into a new "Imported" collection', async () => {
-    const s = await session();
+    const s = await session({ empty: true });
+    expect(s.getWorkingModel().collections).toEqual([]);
     const items = previewImportFiles(
       [{ name: 'pasted', bytes: "curl -u ada:pw 'https://x.test/a'" }],
       importContext(s.getWorkingModel()),

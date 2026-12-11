@@ -62,7 +62,7 @@ OS keychain, `secrets.json` or any other local app state.
 |---|---|
 | 0 | Every request passed (warnings, requests without a baseline and skipped requests don't fail). |
 | 1 | A request failed (differences, a failed test) or errored (no response); with `--fail-on-warn`, also a warning. |
-| 2 | Usage or configuration error: unknown option, no `pigeon.json`, unknown collection, folder or environment, unreadable `--env` file. |
+| 2 | Usage or configuration error: unknown option, a folder with no Postman collection or environment files, unknown collection, folder or environment, unreadable `--env` file. |
 
 Project files that cannot be read are reported on stderr (see `pigeon validate`); their requests
 are not run, the rest is.

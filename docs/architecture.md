@@ -223,7 +223,7 @@ Local state is never stored inside the project folder, so it can't be committed 
 
 ## 6. Filesystem / project model
 
-A project is a folder containing `pigeon.json`. Pigeon manages only these paths: `pigeon.json`, `collections/**`, `environments/**`, `examples/**`, and optionally writes `.gitattributes` on project creation. All other files are ignored and never modified. Core code uses POSIX-style paths relative to the project root; adapters convert. See [file-format.md](file-format.md).
+A project is a folder of Postman files (PIGN-065): Pigeon manages only the `*.postman_collection.json`, `*.postman_environment.json` and `*.postman_globals.json` files at its top level — one file per collection, holding its folders, requests and examples. A folder exported from Postman opens as it is; a new project is a folder with one collection file. All other files are ignored and never modified. Core code uses POSIX-style paths relative to the project root; adapters convert. See [file-format.md](file-format.md).
 
 ## 7. Import / export
 
@@ -272,8 +272,8 @@ Status: **Proposed** = recommended, confirm before the dependent story starts. *
 | D-02 | Language & tooling | TypeScript 6.0 (strict), pnpm 11 workspaces, Vite, Vitest 5, Playwright, ESLint 10 (flat) + typescript-eslint + Prettier, Node 24 LTS (`.nvmrc`; engines ≥ 22.12), Rust stable. TypeScript 7 is not used yet: typescript-eslint 8 supports TS < 6.1. | **Accepted** (PIGN-001) | PIGN-001 |
 | D-03 | Desktop HTTP | Custom Rust commands `http_send`/`http_cancel` using `reqwest` (full control of redirects, raw multi-value headers, timings, TLS options, cancellation). `tauri-plugin-http` acceptable as a spike only. | **Accepted** (PIGN-007) | PIGN-007 |
 | D-04 | UI stack | React 19, Zustand, CodeMirror 6, Tailwind v4, Radix (`radix-ui` package), react-resizable-panels v4, lucide-react icons, cmdk, @tanstack/react-virtual. PIGN-002 adopted React, Tailwind, Radix, resizable panels and lucide; the rest are added by the stories that need them. | **Accepted** (PIGN-002) | PIGN-002 |
-| D-05 | On-disk format | Exploded **Postman v2.1 fragments** as JSON: one file per collection root, folder, request, environment, example. Pigeon-only data under `_pigeon` or in Pigeon-only files. Alternatives rejected: single v2.1 file per collection (huge diffs, merge conflicts); YAML (diverges from Postman, harder determinism). | Proposed | PIGN-012 |
-| D-06 | Example bodies | Stored in sidecar files (`*.body.json` pretty-printed, `*.body.txt`, …) for readable diffs; inlined on Postman export. | Proposed | PIGN-027 |
+| D-05 | On-disk format | **Changed** (PIGN-065): one plain **Postman Collection v2.1 file per collection** (`<name>.postman_collection.json`) plus Postman environment/globals files, at the top of the project folder; Pigeon-only data under `_pigeon`. Was: exploded v2.1 fragments (one file per collection root, folder, request, example) under `pigeon.json`. Reason: a project should be the same folder Postman exports and imports, with no Pigeon-only files; conflicts are tracked per entity (`entityHash`) so one file per collection doesn't make drafts of other requests conflict. | **Changed** (PIGN-065) | PIGN-012 |
+| D-06 | Example bodies | **Changed** (PIGN-065): inline in the request's `response[]` as Postman stores them; binary bodies as base64 in `_pigeon.bodyBase64`. Was: sidecar files. | **Changed** (PIGN-065) | PIGN-027 |
 | D-07 | Local state storage | Desktop: JSON files in app-data dir (one per project + app file). Web: IndexedDB. SQLite deferred until needed (large caches); history does without it (D-16). | **Accepted** (PIGN-018) | PIGN-018 |
 | D-08 | Web filesystem | File System Access API (Chromium) for real folders; IndexedDB browser workspace + zip import/export elsewhere. | Proposed | PIGN-015 |
 | D-09 | Validation | zod for file/import validation | Proposed | PIGN-006 |

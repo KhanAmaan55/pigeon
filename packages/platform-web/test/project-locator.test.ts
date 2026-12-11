@@ -29,6 +29,7 @@ function locator(
     handles: {
       get: async (key) => handles.get(key),
       put: async (key, record) => void handles.set(key, record),
+      entries: async () => [...handles],
     },
     ...(opts.picked
       ? {
@@ -61,6 +62,18 @@ describe('WebProjectLocator', () => {
     expect(await web.reopen({ kind: 'fs-access', handleKey: 'unknown', name: 'x' })).toBe(
       'missing',
     );
+  });
+
+  it('keeps the same key when the same folder is picked again', async () => {
+    const folder = new FakeDirectory('my-api');
+    const { web } = locator({ picked: folder });
+    const first = (await web.pickProjectFolder())!;
+    const again = (await web.pickProjectFolder())!;
+    expect(again).toEqual(first);
+    web.nextPickedHandle = new FakeDirectory('my-api').asHandle();
+    const other = (await web.pickProjectFolder())!;
+    expect(other).toMatchObject({ kind: 'fs-access', name: 'my-api' });
+    expect(other).not.toEqual(first);
   });
 
   it('asks for permission again after a reload (Reconnect)', async () => {

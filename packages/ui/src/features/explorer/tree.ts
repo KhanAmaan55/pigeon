@@ -2,6 +2,7 @@
 
 import type { Collection, Problem, ProjectItem, ProjectModel } from '@pigeon/core';
 import { hasScripts } from '@pigeon/core';
+import { collectionPath } from '@pigeon/formats';
 
 import { fuzzyMatch } from './actions';
 
@@ -23,7 +24,7 @@ export interface TreeRow {
   hasChildren: boolean;
   expanded: boolean;
   broken: boolean;
-  /** File backing the row (`collection.json`, `folder.json` or the request file). */
+  /** File backing the row: its collection's `*.postman_collection.json`. */
   path: string;
   /** Error message for broken files. */
   problem?: string;
@@ -101,7 +102,7 @@ export function flattenTree(
   for (const entity of visible ? [] : (options.deleted ?? [])) {
     deletedByParent.set(entity.parentId, [...(deletedByParent.get(entity.parentId) ?? []), entity]);
   }
-  const deletedRows = (parentId: string | null, depth: number, directory: string): TreeRow[] =>
+  const deletedRows = (parentId: string | null, depth: number, file: string): TreeRow[] =>
     (deletedByParent.get(parentId) ?? []).map((entity) => ({
       id: entity.id,
       kind: entity.kind,
@@ -111,7 +112,7 @@ export function flattenTree(
       hasChildren: false,
       expanded: false,
       broken: false,
-      path: directory,
+      path: file,
       parentId,
       change: 'deleted' as const,
       deleted: true,
@@ -125,23 +126,23 @@ export function flattenTree(
   const rows: TreeRow[] = [];
   const pushChildren = (
     items: readonly ProjectItem[],
-    directory: string,
+    file: string,
     depth: number,
     parentId: string,
   ): void => {
-    pushItems(items, directory, depth, parentId);
-    rows.push(...deletedRows(parentId, depth, directory));
+    pushItems(items, file, depth, parentId);
+    rows.push(...deletedRows(parentId, depth, file));
   };
   const pushItems = (
     items: readonly ProjectItem[],
-    directory: string,
+    file: string,
     depth: number,
     parentId: string,
   ): void => {
     for (const item of items) {
       if (!shown(item.id)) continue;
       if (item.kind === 'request') {
-        const path = `${directory}/${item.fileKey}.request.json`;
+        const path = file;
         const examplesShown = expanded[item.id] === true && item.examples.length > 0;
         rows.push({
           id: item.id,
@@ -163,7 +164,6 @@ export function flattenTree(
         });
         if (examplesShown) {
           const baselineId = baselineExampleId(item, options.baselines);
-          const exampleDirectory = `examples/${directory.slice('collections/'.length)}/${item.fileKey}`;
           for (const example of item.examples) {
             rows.push({
               id: example.id,
@@ -175,15 +175,14 @@ export function flattenTree(
               hasChildren: false,
               expanded: false,
               broken: false,
-              path: `${exampleDirectory}/${example.fileKey}.example.json`,
+              path: file,
               parentId: item.id,
             });
           }
         }
         continue;
       }
-      const folderDirectory = `${directory}/${item.fileKey}`;
-      const path = `${folderDirectory}/folder.json`;
+      const path = file;
       const isExpanded = expanded[item.id] === true;
       rows.push({
         id: item.id,
@@ -200,7 +199,7 @@ export function flattenTree(
         ...(unsaved[item.id] ? { unsaved: true } : {}),
         ...changeOf(changes, item.id),
       });
-      if (isExpanded) pushChildren(item.children, folderDirectory, depth + 1, item.id);
+      if (isExpanded) pushChildren(item.children, file, depth + 1, item.id);
     }
   };
   for (const collection of model.collections) {
@@ -211,10 +210,10 @@ export function flattenTree(
       ...changeOf(changes, collection.id),
     });
     if (expanded[collection.id]) {
-      pushChildren(collection.children, `collections/${collection.fileKey}`, 1, collection.id);
+      pushChildren(collection.children, collectionPath(collection.fileKey), 1, collection.id);
     }
   }
-  rows.push(...deletedRows(null, 0, 'collections'));
+  rows.push(...deletedRows(null, 0, ''));
   return rows;
 }
 
@@ -223,7 +222,7 @@ function collectionRow(
   expanded: Readonly<Record<string, true>>,
   messages: Map<string, string>,
 ): TreeRow {
-  const path = `collections/${collection.fileKey}/collection.json`;
+  const path = collectionPath(collection.fileKey);
   return {
     id: collection.id,
     kind: 'collection',

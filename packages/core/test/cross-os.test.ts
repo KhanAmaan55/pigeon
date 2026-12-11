@@ -56,7 +56,12 @@ async function open(fs: ProjectFileSystem = new RecordingFs(dir)) {
   return { fs, appState, session: await ProjectSession.fromFs(fs, { appState }) };
 }
 
-/** A committed project: collection Users (folder Admin with one request) and one request. */
+const USERS = 'users.postman_collection.json';
+
+/**
+ * A committed project: the collection from `initializeProject` (`cross-os…`) and collection
+ * Users (folder Admin with one request, and one request), one file each.
+ */
 async function project(root = dir) {
   const fs = new RecordingFs(root);
   await initializeProject(fs, 'Cross OS');
@@ -92,108 +97,113 @@ describe('cross-OS project files (PIGN-040)', () => {
 
   it('loads CRLF files, leaves unchanged ones alone and writes changed ones as LF', async () => {
     await project();
-    for (const path of [
-      'collections/users/collection.json',
-      'collections/users/list-users.request.json',
-      'collections/users/admin/delete-user.request.json',
-    ]) {
-      const native = join(dir, ...path.split('/'));
+    for (const path of ['cross-os.postman_collection.json', USERS]) {
+      const native = join(dir, path);
       await writeFile(native, (await readFile(native, 'utf8')).replaceAll('\n', '\r\n'));
     }
     const { fs, session } = await open();
     expect(session.findRequest('r')?.name).toBe('List users');
     expect(session.problems).toEqual([]);
+    expect(await session.checkForChanges()).toBe(false);
     await session.saveForCommit();
     expect((fs as RecordingFs).changes).toEqual([]);
 
     session.apply({ type: 'updateRequest', id: 'r', patch: { method: 'POST' } });
     await session.saveForCommit();
-    expect((fs as RecordingFs).changes).toEqual([
-      'write collections/users/list-users.request.json',
-    ]);
-    const written = await readFile(join(dir, 'collections/users/list-users.request.json'), 'utf8');
+    expect((fs as RecordingFs).changes).toEqual([`write ${USERS}`]);
+    const written = await readFile(join(dir, USERS), 'utf8');
     expect(written).not.toContain('\r');
-    const untouched = await readFile(join(dir, 'collections/users/collection.json'), 'utf8');
+    const untouched = await readFile(join(dir, 'cross-os.postman_collection.json'), 'utf8');
     expect(untouched).toContain('\r\n');
   });
 
   it('a rename to the same slug moves nothing', async () => {
     await project();
     const { fs, session } = await open();
-    session.apply({ type: 'renameItem', id: 'f', name: 'ADMIN' });
+    session.apply({ type: 'renameItem', id: 'c', name: 'USERS' });
     await session.saveForCommit();
-    expect((fs as RecordingFs).changes).toEqual(['write collections/users/admin/folder.json']);
+    expect((fs as RecordingFs).changes).toEqual([`write ${USERS}`]);
+    expect(await filesOnDisk()).toEqual(['cross-os.postman_collection.json', USERS]);
   });
 
-  it('renames a folder whose name on disk differs only in case (case-insensitive safe)', async () => {
+  it('renames a collection whose file name differs only in case (case-insensitive safe)', async () => {
     await project();
-    // A folder created by hand (or another tool) with an upper-case directory name.
-    await execRename(join(dir, 'collections/users/admin'), join(dir, 'collections/users/Admin'));
+    // A file created by hand (or another tool) with an upper-case name.
+    await execRename(join(dir, USERS), join(dir, 'Users.postman_collection.json'));
     const { session } = await open();
     expect(session.findRequest('d')?.name).toBe('Delete user');
-    session.apply({ type: 'renameItem', id: 'f', name: 'admin' });
-    await session.saveForCommit();
-    expect(
-      (await filesOnDisk()).filter((p) => p.includes('/admin') || p.includes('/Admin')),
-    ).toEqual([
-      'collections/users/admin/delete-user.request.json',
-      'collections/users/admin/folder.json',
+    expect(session.itemFilePath('c')).toBe('Users.postman_collection.json');
+    session.apply({ type: 'renameItem', id: 'c', name: 'users' });
+    const plan = await session.planCommit();
+    expect(plan.renames).toEqual([]);
+    await session.save();
+    const saved = await session.planCommit();
+    expect(saved.renames).toEqual([
+      { from: 'Users.postman_collection.json', to: USERS, entityId: 'c' },
     ]);
+    await session.commit(saved);
+    expect(await filesOnDisk()).toEqual(['cross-os.postman_collection.json', USERS]);
     const { session: reopened } = await open();
     expect(reopened.findRequest('d')?.name).toBe('Delete user');
-    expect(reopened.itemFilePath('f')).toBe('collections/users/admin/folder.json');
+    expect(reopened.itemFilePath('d')).toBe(USERS);
+    expect(reopened.getBaseModel().collections.find((c) => c.id === 'c')?.name).toBe('users');
   });
 
   it('never produces reserved names or trailing dots and spaces', async () => {
     await project();
     const { session } = await open();
     const names = ['CON', 'aux.', 'Nul ', 'com1', 'LPT9', 'trailing...', ' spaced  '];
-    names.forEach((name, i) =>
-      session.apply({ type: 'createRequest', id: `x${i}`, parentId: 'c', name }),
-    );
+    names.forEach((name, i) => session.apply({ type: 'createCollection', id: `x${i}`, name }));
     await session.saveForCommit();
-    const created = (await readdir(join(dir, 'collections/users'))).filter((n) =>
-      n.endsWith('.request.json'),
-    );
+    const created = (await readdir(dir)).filter((n) => n.endsWith('.postman_collection.json'));
     for (const name of created) {
-      const stem = name.replace(/\.request\.json$/, '');
+      const stem = name.replace(/\.postman_collection\.json$/, '');
       expect(stem).not.toMatch(/^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/i);
       expect(stem).not.toMatch(/[. ]$/);
     }
-    expect(created).toHaveLength(names.length + 1);
+    expect(created).toHaveLength(names.length + 2);
   });
 
   it('warns about paths that are too long for Windows, and still writes them', async () => {
-    const root = join(dir, 'p'.repeat(150));
+    const root = join(dir, 'p'.repeat(200));
     await mkdir(root);
     const fs = new RecordingFs(root);
     await initializeProject(fs, 'Long');
     const { session } = await open(fs);
-    session.apply({ type: 'createCollection', id: 'c', name: 'A collection with a long name' });
     session.apply({
-      type: 'createRequest',
-      id: 'r',
-      parentId: 'c',
-      name: 'A request whose name is long enough to pass the limit',
+      type: 'createCollection',
+      id: 'c',
+      name: 'A collection whose name is long enough to pass the limit',
     });
     await session.save();
     const plan = await session.planCommit();
     const warning = plan.warnings.find((w) => w.includes('Windows'));
-    expect(warning).toContain('a-request-whose-name-is-long-enough-to-pass-the');
+    expect(warning).toContain('a-collection-whose-name-is-long-enough-to-pass');
+    expect(warning).toContain('1 file has');
     expect(warning).toContain(String(LONG_PATH_LIMIT));
     await session.commit(plan);
-    expect(session.findRequest('r')).toBeDefined();
-    expect((await filesOnDisk(root)).some((p) => p.includes('a-request-whose'))).toBe(true);
+    expect(session.getBaseModel().collections.some((c) => c.id === 'c')).toBe(true);
+    expect((await filesOnDisk(root)).some((p) => p.startsWith('a-collection-whose'))).toBe(true);
   });
 
   it('scans folders with NFD (macOS) file names without changes', async () => {
     await project();
-    const nfd = 'Café';
-    await mkdir(join(dir, 'collections/users', nfd));
-    await writeFile(join(dir, 'collections/users', nfd, `${nfd}.txt`), 'notes');
-    await writeFile(join(dir, 'collections/users', `${nfd}.md`), 'notes');
+    const nfd = 'Café';
+    await mkdir(join(dir, nfd));
+    await writeFile(join(dir, nfd, `${nfd}.postman_collection.json`), 'notes');
+    await writeFile(join(dir, `${nfd}.md`), 'notes');
+    await writeFile(
+      join(dir, `${nfd}.postman_collection.json`),
+      '{"info":{"_postman_id":"cafe","name":"Café"},"item":[]}\n',
+    );
     const { fs, session } = await open();
     expect(session.problems).toEqual([]);
+    expect(session.getBaseModel().collections.find((c) => c.id === 'cafe')?.fileKey).toBe(
+      (await readdir(dir))
+        .find((n) => n.normalize('NFC') === 'Café.postman_collection.json')!
+        .replace('.postman_collection.json', ''),
+    );
+    expect(await session.checkForChanges()).toBe(false);
     await session.saveForCommit();
     expect((fs as RecordingFs).changes).toEqual([]);
   });
@@ -207,44 +217,36 @@ describe('cross-OS project files (PIGN-040)', () => {
       expect(session.findRequest('d')?.name).toBe('Delete user');
       session.apply({ type: 'updateRequest', id: 'd', patch: { method: 'DELETE' } });
       await session.saveForCommit();
-      expect(
-        await readFile(join(dir, 'collections/users/admin/delete-user.request.json'), 'utf8'),
-      ).toContain('"DELETE"');
+      expect(await readFile(join(dir, USERS), 'utf8')).toContain('"DELETE"');
     } finally {
       await rm(link, { force: true });
     }
   });
 
   it.skipIf(process.platform === 'win32' || process.getuid?.() === 0)(
-    'a read-only file fails clearly; the other files are written and its draft is kept',
+    'a read-only project folder fails clearly and keeps the drafts',
     async () => {
       await project();
       const { session } = await open();
       session.apply({ type: 'updateRequest', id: 'r', patch: { method: 'POST' } });
       session.apply({ type: 'updateRequest', id: 'd', patch: { method: 'PUT' } });
       // POSIX renames over read-only files; a read-only directory blocks the write.
-      const locked = join(dir, 'collections/users/admin');
-      await chmod(join(locked, 'delete-user.request.json'), 0o444);
-      await chmod(locked, 0o555);
+      await chmod(dir, 0o555);
       try {
         const error = await session.saveForCommit().catch((e: unknown) => e);
         expect(error).toBeInstanceOf(CommitError);
-        expect((error as CommitError).message).toContain(
-          'collections/users/admin/delete-user.request.json',
-        );
-        expect((error as CommitError).written).toEqual([
-          'collections/users/list-users.request.json',
-        ]);
-        expect(
-          await readFile(join(dir, 'collections/users/list-users.request.json'), 'utf8'),
-        ).toContain('"POST"');
-        expect(session.drafts.map((draft) => draft.ref.id)).toEqual(['d']);
+        expect((error as CommitError).message).toContain(USERS);
+        expect((error as CommitError).failed).toEqual([USERS]);
+        expect((error as CommitError).written).toEqual([]);
+        expect(await readFile(join(dir, USERS), 'utf8')).not.toContain('"PUT"');
+        expect(session.drafts.map((draft) => draft.ref.id).sort()).toEqual(['d', 'r']);
         expect(session.findRequest('d')?.method).toBe('PUT');
       } finally {
-        await chmod(locked, 0o755);
+        await chmod(dir, 0o755);
       }
       await session.saveForCommit();
       expect(session.drafts).toEqual([]);
+      expect(await readFile(join(dir, USERS), 'utf8')).toContain('"PUT"');
     },
   );
 });
@@ -257,7 +259,7 @@ describe('Git on every OS (PIGN-040)', () => {
       { cwd, encoding: 'utf8' },
     );
 
-  it('a checkout with core.autocrlf=true has LF files and no phantom changes', async () => {
+  it('a checkout with core.autocrlf=true (CRLF files) has no phantom changes', async () => {
     const origin = join(dir, 'origin');
     await mkdir(origin);
     git(origin, 'init', '-q');
@@ -268,11 +270,8 @@ describe('Git on every OS (PIGN-040)', () => {
     const clone = join(dir, 'clone');
     git(dir, '-c', 'core.autocrlf=true', 'clone', '-q', origin, clone);
     git(clone, 'config', 'core.autocrlf', 'true');
-    const request = await readFile(
-      join(clone, 'collections/users/list-users.request.json'),
-      'utf8',
-    );
-    expect(request).not.toContain('\r');
+    // No .gitattributes in a project: autocrlf checks the files out with CRLF.
+    expect(await readFile(join(clone, USERS), 'utf8')).toContain('\r\n');
 
     const fs = new RecordingFs(clone);
     const { session } = await open(fs);
@@ -280,12 +279,9 @@ describe('Git on every OS (PIGN-040)', () => {
     expect(fs.changes).toEqual([]);
     session.apply({ type: 'updateRequest', id: 'r', patch: { method: 'PATCH' } });
     await session.saveForCommit();
-    expect(git(clone, 'status', '--porcelain').trim()).toBe(
-      'M collections/users/list-users.request.json',
-    );
-    expect(git(clone, 'diff', '--numstat').trim()).toBe(
-      '1\t1\tcollections/users/list-users.request.json',
-    );
+    expect(fs.changes).toEqual([`write ${USERS}`]);
+    expect(git(clone, 'status', '--porcelain').trim()).toBe(`M ${USERS}`);
+    expect(git(clone, 'diff', '--numstat').trim()).toBe(`1\t1\t${USERS}`);
   });
 });
 

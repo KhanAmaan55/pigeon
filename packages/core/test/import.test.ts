@@ -30,7 +30,8 @@ describe('import → Save for Commit → reopen (PIGN-028)', () => {
     session.apply({ type: 'importCollection', collection: preview.plan.collection });
     const { plan, result } = await session.saveForCommit(planEntityIds(preview.plan));
     expect(plan.blocked).toEqual([]);
-    expect(result.written).toContain('pigeon.json');
+    // One file per collection: the import's whole tree, examples included.
+    expect(result.written).toEqual([`${preview.plan.collection.fileKey}.postman_collection.json`]);
     const reopened = await ProjectSession.fromFs(fs, { appState });
     expect(reopened.problems).toEqual([]);
     expect(reopened.getWorkingModel()).toEqual(session.getWorkingModel());
@@ -51,7 +52,9 @@ describe('import → Save for Commit → reopen (PIGN-028)', () => {
     expect((await fs.list('', { recursive: true })).map((e) => e.path).sort()).toEqual(before);
 
     const restarted = await ProjectSession.fromFs(fs, { appState });
-    const collection = restarted.getWorkingModel().collections[0]!;
+    const collection = restarted
+      .getWorkingModel()
+      .collections.find((c) => c.id === plan.collection.id)!;
     expect(collection).toMatchObject({ name: 'Renamed on import', fileKey: 'renamed-on-import' });
     expect(restarted.changeState(collection.id)).toBe('created');
     expect(restarted.findRequest('list-users')?.examples).toHaveLength(5);
@@ -69,6 +72,7 @@ describe('import → Save for Commit → reopen (PIGN-028)', () => {
     expect(session.getWorkingModel().collections.map((c) => c.fileKey)).toEqual([
       'auth-types',
       'auth-types-2',
+      'imports',
     ]);
 
     const v1 = previewImport(session.getWorkingModel(), readFileSync(join(fixtures, 'v1.json')));

@@ -91,7 +91,10 @@ describe('example view (Postman-like layout)', () => {
     await renderExample(originalRequest);
     const view = screen.getByTestId('example-view');
     expect(within(view).getByTestId('example-name').textContent).toBe('Created');
-    expect(within(view).getByTestId('example-file').textContent).toContain('.example.json');
+    // Examples live inline in their request's collection file.
+    expect(within(view).getByTestId('example-file').textContent).toBe(
+      'users.postman_collection.json',
+    );
 
     // Request: the URL bar and the Params / Headers / Body tabs.
     const request = within(view).getByTestId('example-original-request');

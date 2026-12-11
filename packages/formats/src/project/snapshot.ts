@@ -1,6 +1,6 @@
 /**
- * Reading a whole project fast (PIGN-042): one recursive listing per project directory, then
- * the managed files read in parallel. Through browser folder handles each read is a slow async
+ * Reading a whole project fast (PIGN-042): one listing of the project folder, then the managed
+ * files read in parallel. Through browser folder handles each read is a slow async
  * round trip, so 7,000 sequential reads took seconds; the reader works on this snapshot instead.
  */
 
@@ -31,8 +31,6 @@ export async function readFilesConcurrently(
   return out;
 }
 
-const PROJECT_DIRECTORIES = ['collections', 'environments', 'examples'];
-
 /**
  * A read-only view of `fs` as it is now: listings and managed file contents are cached; other
  * reads (and failures) go to `fs` as before.
@@ -43,9 +41,6 @@ export async function snapshotProject(fs: ProjectFileSystem): Promise<ProjectFil
     for (const entry of list) entries.set(entry.path, entry.kind);
   };
   add(await fs.list(''));
-  for (const dir of PROJECT_DIRECTORIES) {
-    if (entries.get(dir) === 'dir') add(await fs.list(dir, { recursive: true }));
-  }
   const managed = [...entries]
     .filter(([path, kind]) => kind === 'file' && isManagedPath(path))
     .map(([path]) => path);
@@ -77,17 +72,9 @@ export async function snapshotProject(fs: ProjectFileSystem): Promise<ProjectFil
       const info = stat(dir);
       if (!info) throw new FsError('not-found', dir);
       if (info.kind !== 'dir') throw new FsError('not-a-directory', dir);
-      const prefix = dir === '' ? '' : `${dir}/`;
-      const top = !PROJECT_DIRECTORIES.some((d) => dir === d || dir.startsWith(`${d}/`));
-      // Only the project directories were listed deeply.
-      if (top && opts.recursive) return fs.list(dir, opts);
+      // Only the top level was listed.
+      if (dir !== '' || opts.recursive) return fs.list(dir, opts);
       return [...entries]
-        .filter(
-          ([path]) =>
-            path.startsWith(prefix) &&
-            path !== dir &&
-            (opts.recursive || !path.slice(prefix.length).includes('/')),
-        )
         .map(([path, kind]) => ({ path, kind }))
         .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
     },

@@ -68,7 +68,7 @@ function compare(session: ProjectSession, actual: ExecutionResult) {
 }
 
 describe('accept new baseline (PIGN-037)', () => {
-  it('accept → pass; the commit changes only the example and its body; discard restores', async () => {
+  it('accept → pass; the commit changes only the example in the collection file; discard restores', async () => {
     const { fs, session } = await open();
     const actual = result(200, [{ id: 1, fullName: 'Ada Lovelace' }]);
     const before = compare(session, actual);
@@ -88,17 +88,22 @@ describe('accept new baseline (PIGN-037)', () => {
     const example = session.findExample(exampleId)!.example;
     expect(example).toMatchObject({ id: 'example-200', name: '200 OK', fileKey: '200-ok' });
 
+    const FILE = 'users-api.postman_collection.json';
+    const listUsers = (file: { item: Array<{ id: string; response?: unknown[] }> }) =>
+      file.item.find((item) => item.id === 'list-users')!;
+    const fileBefore = JSON.parse(await fs.readText(FILE));
     await session.save();
     const { plan } = await session.saveForCommit();
-    // Only this example's files (here its metadata is unchanged: same status and headers).
-    const written = plan.writes.map((w) => w.path);
-    expect(written).toContain('examples/users-api/list-users/200-ok.body.json');
-    expect(
-      written.every((path) =>
-        /^examples\/users-api\/list-users\/200-ok\.(body|example)\.json$/.test(path),
-      ),
-    ).toBe(true);
+    // Only this example changes in its collection file (here its metadata is unchanged too).
+    expect(plan.writes.map((w) => w.path)).toEqual([FILE]);
     expect(plan.deletes).toEqual([]);
+    const fileAfter = JSON.parse(await fs.readText(FILE));
+    const [accepted, ...otherExamples] = listUsers(fileAfter).response!;
+    expect(accepted).toMatchObject({ id: 'example-200', name: '200 OK', code: 200 });
+    expect((accepted as { body: string }).body).toContain('fullName');
+    expect(otherExamples).toEqual(listUsers(fileBefore).response!.slice(1));
+    listUsers(fileAfter).response![0] = listUsers(fileBefore).response![0];
+    expect(fileAfter).toEqual(fileBefore);
 
     // A second accept, discarded: back to the committed baseline and its failing result.
     session.apply({
@@ -114,9 +119,7 @@ describe('accept new baseline (PIGN-037)', () => {
     );
     await session.discard('list-users');
     expect(compare(session, actual)).toMatchObject({ result: { outcome: 'pass' } });
-    expect(await fs.readText('examples/users-api/list-users/200-ok.body.json')).toContain(
-      'fullName',
-    );
+    expect(await fs.readText(FILE)).toContain('fullName');
   });
 
   it('pinning a 404 example fails a 200 on status; auto picks the 200 example', async () => {

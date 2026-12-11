@@ -1,6 +1,6 @@
 # Pigeon
 
-Pigeon is a lightweight, local-first API client — a Postman alternative focused on collections, environments, response examples, and API regression / schema comparison. No sign-in, no cloud: a Pigeon project is a folder of Git-friendly, Postman-compatible files. It runs as a desktop app (macOS, Windows, Linux) and as a static web app.
+Pigeon is a lightweight, local-first API client — a Postman alternative focused on collections, environments, response examples, and API regression / schema comparison. No sign-in, no cloud: a Pigeon project is a folder of plain Postman files — one `*.postman_collection.json` per collection plus environment files — so a folder exported from Postman opens as it is. It runs as a desktop app (macOS, Windows, Linux) and as a static web app.
 
 **Start with [docs/README.md](docs/README.md)** — product, architecture, platforms, and the story-by-story implementation plan.
 

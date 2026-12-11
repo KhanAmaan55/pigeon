@@ -90,6 +90,10 @@ export class FakeDirectory {
   }
 
   /** As a real handle, for code typed against the DOM. */
+  async isSameEntry(other: unknown): Promise<boolean> {
+    return other === this;
+  }
+
   asHandle(): FileSystemDirectoryHandle {
     return this as unknown as FileSystemDirectoryHandle;
   }

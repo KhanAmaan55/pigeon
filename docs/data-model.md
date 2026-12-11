@@ -7,22 +7,22 @@ Every Postman-derived entity has `extra: Record<string, unknown>` holding unknow
 ## 1. Relationships
 
 ```text
-Project (pigeon.json)
- ├── globals: VariableSet                         (environments/globals.postman_globals.json)
- ├── comparisonDefaults: ComparisonDefaults
- ├── Collection[]  (ordered)                      (collections/<c>/collection.json)
+Project (the folder: name = folder name, id from its location)
+ ├── globals: VariableSet                         (<g>.postman_globals.json)
+ ├── comparisonDefaults: ComparisonDefaults       (built-in; no file since PIGN-065)
+ ├── Collection[]  (by file name)                 (<c>.postman_collection.json — one file each)
  │    ├── variables: Variable[]
  │    ├── auth?, events[]
- │    └── children: (Folder | Request)[] ordered
- │         Folder                                 (collections/<c>/<f>/folder.json)
+ │    └── children: (Folder | Request)[] ordered  (item[])
+ │         Folder                                 (an item group in item[])
  │          └── children: (Folder | Request)[]
- │         Request                                (collections/<c>/.../<r>.request.json)
- │          ├── examples: Example[]               (examples/<c>/.../<r>/<e>.example.json + body sidecar)
+ │         Request                                (an item in item[])
+ │          ├── examples: Example[]               (the item's response[])
  │          │    ├── RequestExample  (originalRequest)
  │          │    └── ResponseExample (status, headers, body)
- │          └── comparison: ComparisonConfig?     (examples/<c>/.../<r>/compare.json)
+ │          └── comparison: ComparisonConfig?     (the item's _pigeon.compare)
  │                └── rules: FieldRule[]
- └── Environment[]                                (environments/<env>.postman_environment.json)
+ └── Environment[]                                (<env>.postman_environment.json)
       └── values: Variable[]
 
 Local (never in project files, per project):
@@ -46,11 +46,11 @@ interface ProjectModel {
   id: Id;
   name: string;
   formatVersion: 1;
-  collections: Collection[];          // ordered
+  collections: Collection[];          // by fileKey (file name)
   environments: Environment[];        // ordered by fileKey on load; UI may sort by name
   globals: VariableSet;
   comparisonDefaults: ComparisonDefaults;
-  extra: Record<string, unknown>;     // unknown keys in pigeon.json
+  extra: Record<string, unknown>;     // unused since PIGN-065 (no manifest)
 }
 ```
 
@@ -264,7 +264,7 @@ interface ComparisonConfig {
   rules: FieldRule[];                                // sorted by path on write
 }
 
-interface ComparisonDefaults {                       // pigeon.json "comparison"
+interface ComparisonDefaults {                       // built-in (no project file since PIGN-065)
   status: 'exact' | 'class' | 'ignore';              // default 'exact'
   headers: HeaderComparison;                         // default { compare: ['content-type'], mode: 'media-type' }
   body: BodyComparison;                              // default { mode: 'schema', additionalFields: 'warn', distinguishIntegers: false }

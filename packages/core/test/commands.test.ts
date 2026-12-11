@@ -14,6 +14,7 @@ import {
   ProjectSession,
   touchedIds,
 } from '../src/index';
+import { sortCollections } from '../src/workspace/commands';
 
 const fixtureDirectory = join(import.meta.dirname, '../../fixtures/projects/basic');
 const goldenDirectory = join(import.meta.dirname, '../../fixtures/projects/after-operations');
@@ -64,9 +65,10 @@ describe('create', () => {
         request: { method: 'POST' },
       },
     );
+    // Collections are listed by file key, whatever their creation order.
     expect(model.collections.map((c) => c.fileKey)).toEqual([
-      'users-api',
       'billing',
+      'users-api',
       'users-api-2',
     ]);
     expect(keys(model, 'users-collection')).toEqual([
@@ -102,7 +104,10 @@ describe('create', () => {
     expect(() =>
       apply(model, { type: 'createRequest', id: 'x', parentId: 'list-users', name: 'x' }),
     ).toThrow(/No collection or folder/);
-    const broken = { ...model, collections: [{ ...model.collections[0]!, broken: true as const }] };
+    const broken = {
+      ...model,
+      collections: model.collections.map((c) => ({ ...c, broken: true as const })),
+    };
     expect(() =>
       apply(broken, { type: 'createRequest', id: 'x', parentId: 'users-collection', name: 'x' }),
     ).toThrow(/read-only/);
@@ -121,7 +126,10 @@ describe('rename', () => {
       name: 'Get user by id',
       fileKey: 'get-user-by-id',
     });
-    expect(model.collections[1]).toMatchObject({ name: 'Invoices', fileKey: 'invoices' });
+    expect(model.collections.find((c) => c.id === 'billing-collection')).toMatchObject({
+      name: 'Invoices',
+      fileKey: 'invoices',
+    });
     expect(findItem(model, 'create-user')?.fileKey).toBe('admin-2');
     expect(() => apply(model, { type: 'renameItem', id: 'list-users', name: ' ' })).toThrow(
       /empty/,
@@ -148,12 +156,12 @@ describe('duplicate', () => {
     expect(ids.some((id) => id.includes('delete-user') || id.includes('nested-folder'))).toBe(
       false,
     );
-    expect(model.collections.map((c) => c.name)).toEqual([
-      'Users API',
-      'Billing API',
-      'Billing API copy',
+    expect(model.collections.map((c) => [c.name, c.fileKey])).toEqual([
+      ['Billing API', 'billing'],
+      ['Billing API copy', 'billing-api-copy'],
+      ['Users API', 'users-api'],
     ]);
-    expect(model.collections[2]!.children.map((c) => c.fileKey)).toEqual([
+    expect(model.collections[1]!.children.map((c) => c.fileKey)).toEqual([
       'get-invoices',
       'pay-invoice',
     ]);
@@ -206,7 +214,7 @@ describe('move', () => {
       parentId: 'nested-folder',
       index: 0,
     });
-    expect(keys(model, 'nested-folder')).toEqual(['get-invoices', 'get-audit']);
+    expect(keys(model, 'nested-folder')).toEqual(['get-invoices', 'get-audit-log']);
     expect(findItem(model, 'get-invoices')?.fileKey).toBe('get-invoices');
   });
 
@@ -226,25 +234,31 @@ describe('move', () => {
         parentId: 'admin-folder',
         index: 0,
       }),
-    ).toThrow(/moveCollection/);
+    ).toThrow(/ordered by their file name/);
     expect(() =>
       apply(model, { type: 'moveItem', id: 'list-users', parentId: 'nope', index: 0 }),
     ).toThrow(/No collection or folder/);
   });
 
-  it('reorders collections', async () => {
-    const model = apply(await fixtureModel(), {
-      type: 'moveCollection',
-      id: 'users-collection',
-      index: 2,
-    });
-    expect(model.collections.map((c) => c.fileKey)).toEqual(['billing', 'users-api']);
-    expect(
-      apply(model, { type: 'moveCollection', id: 'users-collection', index: 0 }).collections[0]!.id,
-    ).toBe('users-collection');
-    expect(() => apply(model, { type: 'moveCollection', id: 'x', index: 0 })).toThrow(
-      /No collection/,
+  it('keeps collections sorted by file key after creates and renames', async () => {
+    const fixture = await fixtureModel();
+    expect(sortCollections(fixture)).toBe(fixture);
+    const model = apply(
+      fixture,
+      { type: 'createCollection', id: 'accounts', name: 'Accounts', index: 2 },
+      { type: 'renameItem', id: 'billing-collection', name: 'Zeta billing' },
     );
+    expect(model.collections.map((c) => c.fileKey)).toEqual([
+      'accounts',
+      'users-api',
+      'zeta-billing',
+    ]);
+    const unsorted = { ...model, collections: [...model.collections].reverse() };
+    expect(sortCollections(unsorted).collections.map((c) => c.id)).toEqual([
+      'accounts',
+      'users-collection',
+      'billing-collection',
+    ]);
   });
 });
 
@@ -270,7 +284,8 @@ describe('touched ids and placement', () => {
       'd',
       'nested-folder',
     ]);
-    expect(placementOf(model, 'billing-collection')).toEqual({ parentId: null, index: 1 });
+    expect(placementOf(model, 'billing-collection')).toEqual({ parentId: null, index: 0 });
+    expect(placementOf(model, 'users-collection')).toEqual({ parentId: null, index: 1 });
     expect(placementOf(model, 'get-audit')).toEqual({ parentId: 'nested-folder', index: 0 });
     expect(placementOf(model, 'nope')).toBeUndefined();
   });
@@ -300,7 +315,7 @@ describe('session: structural edits and discard', () => {
     session.discardUnsaved('n');
     expect(findItem(session.getWorkingModel(), 'n')).toBeUndefined();
     session.discardUnsaved('billing-collection');
-    expect(session.getWorkingModel().collections[1]).toMatchObject({
+    expect(session.getWorkingModel().collections[0]).toMatchObject({
       name: 'Billing API',
       fileKey: 'billing',
     });
@@ -308,8 +323,8 @@ describe('session: structural edits and discard', () => {
     session.apply({ type: 'deleteItem', id: 'billing-collection' });
     session.discardUnsaved('billing-collection');
     expect(session.getWorkingModel().collections.map((c) => c.id)).toEqual([
-      'users-collection',
       'billing-collection',
+      'users-collection',
     ]);
     session.apply({ type: 'createCollection', id: 'c-new', name: 'New' });
     session.discardUnsaved('c-new');
@@ -322,7 +337,7 @@ describe('golden: serialize after a sequence of operations', () => {
     counter = 0;
     const model = apply(
       await fixtureModel(),
-      { type: 'createCollection', id: 'orders-collection', name: 'Orders', index: 1 },
+      { type: 'createCollection', id: 'orders-collection', name: 'Orders' },
       { type: 'createFolder', id: 'orders-admin', parentId: 'orders-collection', name: 'Admin' },
       {
         type: 'createRequest',
@@ -339,7 +354,6 @@ describe('golden: serialize after a sequence of operations', () => {
       { type: 'moveItem', id: 'delete-user', parentId: 'orders-admin', index: 0 },
       { type: 'duplicateItem', id: 'pay-invoice', newId: 'pay-invoice-copy' },
       { type: 'deleteItem', id: 'nested-folder' },
-      { type: 'moveCollection', id: 'billing-collection', index: 0 },
     );
     const files = serializeProject(model);
     if (process.env['UPDATE_GOLDEN'] === '1') {

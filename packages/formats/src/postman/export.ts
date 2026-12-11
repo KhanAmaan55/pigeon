@@ -6,6 +6,7 @@
  */
 
 import { decodeBase64 } from '../base64';
+import { comparisonToFile, isEmptyComparison } from '../project/comparison';
 import { COLLECTION_SCHEMA } from '../project/schemas';
 import type {
   Collection,
@@ -26,6 +27,11 @@ export interface ExportOptions {
   includeExamples?: boolean;
   /** Keep `_pigeon` keys (default off; Postman ignores unknown keys). */
   includePigeonMetadata?: boolean;
+  /**
+   * The collection file of a project (file-format.md §2): `_pigeon` kept, a request's comparison
+   * config in `_pigeon.compare`, binary example bodies as `_pigeon.bodyBase64` (lossless).
+   */
+  projectFile?: boolean;
 }
 
 export interface ExportResult {
@@ -51,8 +57,9 @@ export function exportCollection(
   source: Collection | Folder,
   options: ExportOptions = {},
 ): ExportResult {
-  const includeExamples = options.includeExamples ?? true;
-  const metadata = options.includePigeonMetadata ?? false;
+  const projectFile = options.projectFile ?? false;
+  const includeExamples = projectFile || (options.includeExamples ?? true);
+  const metadata = projectFile || (options.includePigeonMetadata ?? false);
   const warnings: string[] = [];
 
   const pigeonOf = (extra: unknown, add: JsonObject = {}): JsonObject => {
@@ -108,6 +115,7 @@ export function exportCollection(
     const { body } = item.response;
     let text: string | undefined;
     if (body.kind === 'text') text = body.text;
+    else if (body.kind === 'binary' && projectFile) pigeon['bodyBase64'] = body.base64;
     else if (body.kind === 'binary') {
       // Postman examples hold text bodies only: keep the bytes as Latin-1 text.
       text = Array.from(decodeBase64(body.base64), (byte) => String.fromCharCode(byte)).join('');
@@ -129,13 +137,22 @@ export function exportCollection(
   const request = (item: ProjectRequest): JsonObject => {
     if (item.broken) warnings.push(`"${item.name}" could not be loaded and is left out.`);
     const { _pigeon: pigeonExtra, request: postmanRequest, ...rest } = requestToPostmanItem(item);
+    let compare: JsonObject = {};
+    if (projectFile && !isEmptyComparison(item.comparison)) {
+      const {
+        pigeonCompare: _format,
+        requestId: _requestId,
+        ...config
+      } = comparisonToFile(item.id, item.comparison!);
+      compare = { compare: config };
+    }
     return {
       ...rest,
       request: withUrl(asObject(postmanRequest)),
       ...(includeExamples && item.examples.length > 0
         ? { response: item.examples.map((e) => example(e, item.name)) }
         : {}),
-      ...pigeonOf(pigeonExtra),
+      ...pigeonOf(pigeonExtra, compare),
     };
   };
 

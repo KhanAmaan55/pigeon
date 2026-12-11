@@ -234,7 +234,6 @@ export {
   GLOBALS_ENTITY_ID,
   isSameOrDescendant,
   placementOf,
-  PROJECT_ENTITY_ID,
   replaceItem,
   touchedIds,
 } from './workspace/commands';
@@ -246,7 +245,7 @@ export type {
   PlannedRename,
   PlannedWrite,
 } from './workspace/commit-planner';
-export { entityFilePath, planCommit } from './workspace/commit-planner';
+export { entityFilePath, entityHash, planCommit } from './workspace/commit-planner';
 export type { AppliedDrafts, Draft, DraftData, DraftEntityKind } from './workspace/drafts';
 export { applyDrafts, createDraft, locateEntity } from './workspace/drafts';
 export type { LoadedLocalState, LocalProjectState, TabState } from './workspace/local-state';
@@ -276,7 +275,6 @@ export {
   isPigeonProject,
   LONG_PATH_LIMIT,
   longPathWarnings,
-  PROJECT_DIRECTORIES,
   ProjectSession,
   SECRET_KEY_SEPARATOR,
   WATCH_DEBOUNCE_MS,

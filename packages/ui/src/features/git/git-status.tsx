@@ -10,9 +10,8 @@
 
 import type { ProjectSession } from '@pigeon/core';
 import type { GitFileState, GitStatus, Platform } from '@pigeon/platform';
-import { exampleDirectory } from '@pigeon/formats';
 import { GitBranch } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { createStore, useStore } from 'zustand';
 import type { StoreApi } from 'zustand';
 
@@ -116,35 +115,17 @@ export function useGitTracking(): void {
   }, [store, session]);
 }
 
-const STATE_RANK: Record<GitFileState, number> = {
-  staged: 1,
-  untracked: 2,
-  modified: 3,
-  conflicted: 4,
-};
-
 /**
- * The Git state of an explorer row: its own file, plus a request's example files. When several
- * files differ, the most pressing state wins (conflicted > modified > untracked > staged).
+ * The Git state of an explorer row. A collection and everything in it share one file, so only
+ * the collection row (and environments, by path) shows it: a dot on every request would say
+ * nothing about which of them changed.
  */
 export function gitStateOfRow(
   row: Pick<TreeRow, 'kind' | 'path'>,
   files: ReadonlyMap<string, GitFileState>,
 ): GitFileState | undefined {
-  if (files.size === 0 || !row.path) return undefined;
-  let found = files.get(row.path);
-  if (row.kind === 'request' && row.path.endsWith('.request.json')) {
-    const slash = row.path.lastIndexOf('/');
-    const directory = row.path.slice(0, slash);
-    const fileKey = row.path.slice(slash + 1, -'.request.json'.length);
-    const prefix = `${exampleDirectory(directory, fileKey)}/`;
-    for (const [path, state] of files) {
-      if (path.startsWith(prefix) && (!found || STATE_RANK[state] > STATE_RANK[found])) {
-        found = state;
-      }
-    }
-  }
-  return found;
+  if (files.size === 0 || !row.path || row.kind !== 'collection') return undefined;
+  return files.get(row.path);
 }
 
 export const GIT_STATE_LABELS: Record<GitFileState, string> = {
@@ -199,20 +180,63 @@ export function GitStatusItem() {
   );
 }
 
+/** `project:<localKey>` app-state key: the ignored path whose warning was dismissed. */
+export const GIT_IGNORED_DISMISSED_KEY = 'gitIgnoredDismissed';
+
 /**
  * The explorer's warning when Git ignores the project folder (PIGN-061). Non-blocking; hidden
  * on web, without `git` and outside a repository. Goes away on the next refresh (window focus)
- * once the folder is no longer ignored.
+ * once the folder is no longer ignored, or for good when dismissed (until the ignored path
+ * changes).
  */
 export function GitIgnoredBanner() {
+  const platform = usePlatform();
+  const localKey = useAppStore((s) => s.project?.session.localKey ?? null);
   const repository = useGitState((s) => (s.status?.available ? s.status.repository : null));
-  if (!repository?.ignored) return null;
+  // The dismissed path as loaded for `forKey`; until it is loaded nothing shows, so a dismissed
+  // warning doesn't flash on open.
+  const [dismissal, setDismissal] = useState<{ forKey: string; path: string | null } | null>(null);
+  useEffect(() => {
+    if (!localKey) return;
+    let cancelled = false;
+    void platform.appState.get<unknown>(`project:${localKey}`, GIT_IGNORED_DISMISSED_KEY).then(
+      (value) =>
+        !cancelled &&
+        setDismissal({ forKey: localKey, path: typeof value === 'string' ? value : null }),
+      () => !cancelled && setDismissal({ forKey: localKey, path: null }),
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [platform, localKey]);
+
+  if (!repository?.ignored || !localKey || dismissal?.forKey !== localKey) return null;
   const folder = repository.path.replace(/\/$/, '') || '.';
+  if (dismissal.path === folder) return null;
+  const dismiss = () => {
+    setDismissal({ forKey: localKey, path: folder });
+    void platform.appState
+      .set(`project:${localKey}`, GIT_IGNORED_DISMISSED_KEY, folder)
+      .catch(() => undefined);
+  };
   return (
-    <Callout role="status" data-testid="git-ignored-banner" tone="warn" className="mx-2 mb-2">
-      <p className="text-xs break-words">
-        This folder is ignored by Git (<code data-testid="git-ignored-path">{folder}</code>):
-        changes here won't be committed. Move the project out of it to share it.
+    <Callout
+      role="status"
+      data-testid="git-ignored-banner"
+      tone="warn"
+      className="mx-2 mb-2"
+      onDismiss={dismiss}
+    >
+      <p className="font-medium">This folder is ignored by Git</p>
+      <p className="mt-1 leading-relaxed break-words text-fg-muted">
+        Changes in{' '}
+        <code
+          data-testid="git-ignored-path"
+          className="rounded bg-sunken px-1 py-0.5 font-mono text-[0.8125rem] text-fg"
+        >
+          {folder}
+        </code>{' '}
+        won't be committed. Move the project out of it to share it with your team.
       </p>
     </Callout>
   );

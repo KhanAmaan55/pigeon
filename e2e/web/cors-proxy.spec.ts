@@ -13,7 +13,7 @@ test('a CORS-less API works through the local proxy', async ({ page }) => {
   await page.getByTestId('new-browser-workspace').click();
   await page.getByTestId('create-project-name').fill('Proxy API');
   await page.getByTestId('create-project-submit').click();
-  await page.getByTestId('explorer-empty-new-collection').click();
+  await page.getByTestId('new-collection').click();
   await page.getByTestId('explorer-rename-input').fill('Legacy');
   await page.getByTestId('explorer-rename-input').press('Enter');
   await page.getByTestId('explorer-item').filter({ hasText: 'Legacy' }).click({ button: 'right' });

@@ -177,9 +177,9 @@ export interface ProjectRequest extends BrokenFlag {
   auth?: ProjectAuth;
   events: ProjectEvent[];
   settings: ProjectRequestSettings;
-  /** Saved responses (`examples/…/<request fileKey>/`, PIGN-027), in file-key order. */
+  /** Saved responses (Postman `response[]`, PIGN-027), in file order. */
   examples: ProjectExample[];
-  /** `examples/…/<request fileKey>/compare.json` (PIGN-035); absent = project defaults only. */
+  /** `_pigeon.compare` of the request item (PIGN-035); absent = project defaults only. */
   comparison?: ProjectComparisonConfig;
   /** Unknown item keys; unknown `request` / `protocolProfileBehavior` / `_pigeon` keys nested under those names. */
   extra: ExtraFields;
@@ -324,9 +324,11 @@ export interface ProjectEnvironment extends BrokenFlag {
   extra: ExtraFields;
 }
 
-/** Project globals (`environments/globals.postman_globals.json`), absent until first used. */
+/** Project globals (`<fileKey>.postman_globals.json`), absent until first used. */
 export interface ProjectGlobals {
   id: string;
+  /** File name stem; `globals` when absent (a file Pigeon creates). */
+  fileKey?: string;
   values: ProjectEnvVariable[];
   extra: ExtraFields;
 }
@@ -336,7 +338,7 @@ export interface ProjectModel {
   name: string;
   formatVersion: number;
   collections: Collection[];
-  /** `environments/*.postman_environment.json`, ordered by file key (PIGN-022). */
+  /** `*.postman_environment.json`, ordered by file key (PIGN-022). */
   environments: ProjectEnvironment[];
   /** `undefined` while the project has no globals file. */
   globals?: ProjectGlobals;

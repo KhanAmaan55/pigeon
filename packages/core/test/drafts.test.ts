@@ -1,7 +1,7 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { readProject } from '@pigeon/formats';
+import { projectIdentity, readProject } from '@pigeon/formats';
 import { MemoryAppState, MemoryFs } from '@pigeon/platform';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -10,6 +10,7 @@ import {
   applyCommand,
   applyDrafts,
   createDraft,
+  entityHash,
   findItem,
   LocalStateStore,
   placementOf,
@@ -31,6 +32,17 @@ async function fixtureFs(): Promise<MemoryFs> {
   const fs = new MemoryFs();
   await copyInto(fs, fixtureDirectory);
   return fs;
+}
+
+/** Rewrites a collection file on disk (as another tool or a teammate would). */
+async function editCollection(
+  fs: MemoryFs,
+  path: string,
+  edit: (json: { item: Array<Record<string, unknown>> }) => void,
+): Promise<void> {
+  const json = JSON.parse(await fs.readText(path)) as { item: Array<Record<string, unknown>> };
+  edit(json);
+  await fs.writeFileAtomic(path, `${JSON.stringify(json, null, '\t')}\n`);
 }
 
 async function snapshot(fs: MemoryFs): Promise<Map<string, string>> {
@@ -161,9 +173,14 @@ describe('ProjectSession save (PIGN-018)', () => {
     await session.save();
     expect(session.changeState('get-invoices')).toBe('updated');
     expect(session.changeState('pay-invoice')).toBe('deleted');
-    expect(session.drafts.find((d) => d.ref.id === 'get-invoices')?.baseHash).toMatch(
-      /^[0-9a-f]{64}$/,
+    // The base hash fingerprints the entity as the files have it, not the whole file.
+    expect(session.drafts.find((d) => d.ref.id === 'get-invoices')?.baseHash).toBe(
+      entityHash(session.getBaseModel(), 'get-invoices'),
     );
+    expect(session.drafts.find((d) => d.ref.id === 'get-invoices')?.baseHash).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
+    expect(session.drafts.find((d) => d.ref.id === 'r')?.baseHash).toBeNull();
     expect(session.deletedEntities()).toEqual([
       {
         id: 'pay-invoice',
@@ -229,14 +246,16 @@ describe('ProjectSession save (PIGN-018)', () => {
     const session = await ProjectSession.fromFs(fs, { appState });
     session.apply({ type: 'updateRequest', id: 'get-audit', patch: { method: 'HEAD' } });
     await session.save();
-    await fs.remove('collections/users-api/admin', { recursive: true });
+    // The Admin folder (with get-audit's parent) is removed from the collection file.
+    await editCollection(fs, 'users-api.postman_collection.json', (json) => {
+      json.item = json.item.filter((item) => item['id'] !== 'admin-folder');
+    });
 
     const restarted = await ProjectSession.fromFs(fs, { appState });
     expect(restarted.staleDrafts.map((d) => d.ref.id)).toEqual(['get-audit']);
-    await fs.writeFileAtomic(
-      'collections/billing/x.request.json',
-      '{"id":"x","name":"X","request":{"method":"GET","url":"/x"}}',
-    );
+    await editCollection(fs, 'billing.postman_collection.json', (json) => {
+      json.item.push({ id: 'x', name: 'X', request: { method: 'GET', url: '/x' } });
+    });
     await restarted.reload();
     expect(restarted.findRequest('x')).toBeDefined();
     expect(restarted.staleDrafts).toHaveLength(1);
@@ -296,7 +315,7 @@ describe('LocalStateStore', () => {
   it('backs up the state of a session whose local state is corrupt and opens clean', async () => {
     const fs = await fixtureFs();
     const appState = new MemoryAppState();
-    await appState.set('project:project-basic', 'state', 'not an object');
+    await appState.set(`project:${(await projectIdentity(fs.root)).id}`, 'state', 'not an object');
     const session = await ProjectSession.fromFs(fs, { appState });
     expect(session.localStateBackup).toMatch(/^state\.bak-/);
     expect(session.drafts).toEqual([]);

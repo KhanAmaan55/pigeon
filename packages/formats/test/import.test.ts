@@ -160,7 +160,7 @@ describe('importPostmanCollection (PIGN-028)', () => {
     expect(strip(collection.auth as never)).toEqual(strip(v21.collection.auth as never));
   });
 
-  it('turns responses into examples with sidecar bodies; all headers are kept', async () => {
+  it('turns responses into examples with inline bodies; all headers are kept', async () => {
     const { collection } = importFixture('examples.v2.1.json');
     const list = request(collection, 'list-users');
     expect(
@@ -184,18 +184,23 @@ describe('importPostmanCollection (PIGN-028)', () => {
     expect(list.examples[0]!.response.responseTimeMs).toBe(42);
     expect(list.examples.every((e) => e.requestId === 'list-users')).toBe(true);
     const { files } = await roundTrip(collection);
-    expect(files.get('examples/examples/list-users/200-ok.body.json')).toBe(
-      '[{"id":1,"name":"Ada Lovelace","big":12345678901234567890}]',
-    );
-    expect(files.get('examples/examples/list-users/404-not-found.body.html')).toBe(
-      '<h1>Not found</h1>',
-    );
-    expect(files.get('examples/examples/list-users/broken-json.body.txt')).toBe('{not json');
-    expect(files.has('examples/examples/list-users/xml.body.xml')).toBe(true);
-    expect(JSON.parse(files.get('examples/examples/list-users/xml.example.json')!)).toMatchObject({
+    // One file per collection; bodies stay inline in each `response[]` entry.
+    expect([...files.keys()]).toEqual(['examples.postman_collection.json']);
+    const written = JSON.parse(files.get('examples.postman_collection.json')!);
+    const responses = written.item[0].response as Array<Record<string, unknown>>;
+    expect(responses.map((r) => [r['name'], r['body']])).toEqual([
+      ['200 OK', '[{"id":1,"name":"Ada Lovelace","big":12345678901234567890}]'],
+      ['204 No Content', undefined],
+      ['404 Not Found', '<h1>Not found</h1>'],
+      ['Broken JSON', '{not json'],
+      ['XML', '<a>1</a>'],
+    ]);
+    expect(responses[4]).toMatchObject({
       'x-response-extra': true,
       cookie: [{ name: 'sid' }],
+      header: [{ key: 'Content-Type', value: 'application/xml' }],
     });
+    expect(responses.some((r) => '_pigeon' in r)).toBe(false);
   });
 
   it('keeps free ids, regenerates taken ones and gives missing ones an id', () => {
@@ -353,6 +358,8 @@ describe('importPostmanCollection (PIGN-028)', () => {
     });
     expect(performance.now() - started).toBeLessThan(5000);
     expect(report.counts).toEqual({ folders: 50, requests: 5000, examples: 5000 });
-    expect(serialized.size).toBeGreaterThan(15_000);
+    // The whole collection is one file.
+    expect([...serialized.keys()]).toEqual(['big.postman_collection.json']);
+    expect(serialized.get('big.postman_collection.json')!.byteLength).toBeGreaterThan(1_000_000);
   });
 });

@@ -72,12 +72,29 @@ export {
   urlToPostman,
 } from './postman/item';
 export { createEmptyProject } from './project/create';
-export { INSTRUCTIONS_FILE, projectInstructions } from './project/instructions';
-export { isManagedPath, isProjectFile } from './project/managed';
-export { CURRENT_FORMAT_VERSION, GLOBALS_PATH, readProject } from './project/reader';
+export {
+  COLLECTION_SUFFIX,
+  DEFAULT_GLOBALS_KEY,
+  ENVIRONMENT_SUFFIX,
+  GLOBALS_SUFFIX,
+  collectionOf,
+  collectionPath,
+  entityFilePath,
+  environmentPath,
+  globalsPath,
+  isFileNameKey,
+} from './project/layout';
+export { hasPostmanSuffix, isManagedPath, isProjectFile } from './project/managed';
+export {
+  CURRENT_FORMAT_VERSION,
+  postmanFileKind,
+  projectIdentity,
+  readProject,
+  stableId,
+} from './project/reader';
 export { READ_CONCURRENCY, readFilesConcurrently, snapshotProject } from './project/snapshot';
 export { COLLECTION_SCHEMA } from './project/schemas';
-export { encodeFile, exampleDirectory, serializeProject } from './project/writer';
+export { encodeCollection, encodeFile, serializeProject } from './project/writer';
 export {
   COMPARE_FILE,
   comparisonFromFile,

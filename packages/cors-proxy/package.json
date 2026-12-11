@@ -1,6 +1,6 @@
 {
   "name": "@pigeon/cors-proxy",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Optional self-hosted CORS proxy for the Pigeon web app (PIGN-052). Never a hosted service.",
   "type": "module",

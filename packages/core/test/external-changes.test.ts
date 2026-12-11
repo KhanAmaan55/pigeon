@@ -11,7 +11,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ProjectSession, WATCH_DEBOUNCE_MS } from '../src/index';
 
 const fixtureDirectory = join(import.meta.dirname, '../../fixtures/projects/basic');
-const PAY = 'collections/billing/pay-invoice.request.json';
+/** The billing collection's file: it holds get-invoices and pay-invoice. */
+const BILLING = 'billing.postman_collection.json';
+const USERS = 'users-api.postman_collection.json';
 
 async function copyInto(fs: ProjectFileSystem, local: string, prefix = ''): Promise<void> {
   for (const entry of await readdir(local, { withFileTypes: true })) {
@@ -27,6 +29,17 @@ async function open(fs: ProjectFileSystem = new MemoryFs()) {
   return { fs, appState, session: await ProjectSession.fromFs(fs, { appState }) };
 }
 
+/** Rewrites a collection file's items on disk (as another tool or a teammate would). */
+async function editItems(
+  fs: ProjectFileSystem,
+  path: string,
+  edit: (items: Array<Record<string, unknown>>) => Array<Record<string, unknown>>,
+): Promise<void> {
+  const json = JSON.parse(await fs.readText(path)) as { item: Array<Record<string, unknown>> };
+  json.item = edit(json.item);
+  await fs.writeFileAtomic(path, `${JSON.stringify(json, null, '\t')}\n`);
+}
+
 async function editOnDisk(fs: ProjectFileSystem, path: string, from: string, to: string) {
   await fs.writeFileAtomic(path, (await fs.readText(path)).replace(from, to));
 }
@@ -36,7 +49,7 @@ describe('external changes (PIGN-020)', () => {
 
   it('updates entities without drafts silently', async () => {
     const { fs, session } = await open();
-    await editOnDisk(fs, PAY, '"Pay invoice"', '"Pay now"');
+    await editOnDisk(fs, BILLING, '"Pay invoice"', '"Pay now"');
     expect(await session.checkForChanges()).toBe(true);
     expect(session.findRequest('pay-invoice')?.name).toBe('Pay now');
     expect(session.conflicts).toEqual([]);
@@ -47,7 +60,7 @@ describe('external changes (PIGN-020)', () => {
     const { fs, session, appState } = await open();
     session.apply({ type: 'updateRequest', id: 'pay-invoice', patch: { method: 'PUT' } });
     await session.save();
-    await editOnDisk(fs, PAY, '"Pay invoice"', '"Pay now"');
+    await editOnDisk(fs, BILLING, '"Pay invoice"', '"Pay now"');
     await session.checkForChanges();
 
     expect(session.conflicts).toEqual([
@@ -56,7 +69,7 @@ describe('external changes (PIGN-020)', () => {
         kind: 'request',
         name: 'Pay now',
         reason: 'changed-on-disk',
-        path: PAY,
+        path: BILLING,
       },
     ]);
     expect(session.changeState('pay-invoice')).toBe('conflict');
@@ -70,20 +83,40 @@ describe('external changes (PIGN-020)', () => {
     expect(session.changeState('pay-invoice')).toBe('updated');
     const plan = await session.planCommit();
     expect(plan.blocked).toEqual([]);
-    expect(plan.writes.map((w) => w.path)).toEqual([PAY]);
+    expect(plan.writes.map((w) => w.path)).toEqual([BILLING]);
 
-    await editOnDisk(fs, PAY, '"Pay now"', '"Pay later"');
+    await editOnDisk(fs, BILLING, '"Pay now"', '"Pay later"');
     await session.checkForChanges();
     await session.resolveConflict('pay-invoice', 'theirs');
     expect(session.drafts).toEqual([]);
     expect(session.findRequest('pay-invoice')).toMatchObject({ name: 'Pay later', method: 'POST' });
   });
 
-  it('reports a draft on a file deleted on disk; Keep mine re-creates it', async () => {
+  it('judges conflicts per entity: a change to another request in the same file is not one', async () => {
+    const { fs, session } = await open();
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { method: 'PUT' } });
+    await session.save();
+    await editOnDisk(fs, BILLING, '"Pay invoice"', '"Pay now"');
+    expect(await session.checkForChanges()).toBe(true);
+    expect(session.conflicts).toEqual([]);
+    expect(session.changeState('get-invoices')).toBe('updated');
+    expect(session.findRequest('pay-invoice')?.name).toBe('Pay now');
+
+    // Committing rewrites the file with their change and my draft.
+    const { plan } = await session.saveForCommit();
+    expect(plan.blocked).toEqual([]);
+    expect(plan.writes.map((w) => w.path)).toEqual([BILLING]);
+    const text = await fs.readText(BILLING);
+    expect(text).toContain('"Pay now"');
+    expect(text).toContain('"PUT"');
+    expect(session.drafts).toEqual([]);
+  });
+
+  it('reports a draft on a request deleted on disk; Keep mine re-creates it', async () => {
     const { fs, session } = await open();
     session.apply({ type: 'updateRequest', id: 'pay-invoice', patch: { method: 'PUT' } });
     await session.save();
-    await fs.remove(PAY);
+    await editItems(fs, BILLING, (items) => items.filter((item) => item['id'] !== 'pay-invoice'));
     await session.checkForChanges();
     expect(session.conflicts).toMatchObject([
       { entityId: 'pay-invoice', reason: 'deleted-on-disk' },
@@ -93,20 +126,36 @@ describe('external changes (PIGN-020)', () => {
     expect(session.changeState('pay-invoice')).toBe('created');
     expect(session.findRequest('pay-invoice')?.method).toBe('PUT');
     await session.saveForCommit();
-    expect(await fs.exists(PAY)).toBe(true);
+    expect(await fs.readText(BILLING)).toContain('"pay-invoice"');
+    expect(session.findRequest('pay-invoice')?.method).toBe('PUT');
+    expect(session.drafts).toEqual([]);
+  });
+
+  it('reports a draft on a collection whose file was deleted on disk', async () => {
+    const { fs, session } = await open();
+    session.apply({ type: 'renameItem', id: 'billing-collection', name: 'Billing' });
+    await session.save();
+    await fs.remove(BILLING);
+    await session.checkForChanges();
+    expect(session.conflicts).toMatchObject([
+      { entityId: 'billing-collection', reason: 'deleted-on-disk' },
+    ]);
+    await session.resolveConflict('billing-collection', 'theirs');
+    expect(session.drafts).toEqual([]);
+    expect(session.getWorkingModel().collections.map((c) => c.id)).toEqual(['users-collection']);
   });
 
   it('flags unsaved edits whose file changed: Reload or keep editing', async () => {
     const { fs, session } = await open();
     session.apply({ type: 'updateRequest', id: 'pay-invoice', patch: { method: 'PATCH' } });
-    await editOnDisk(fs, PAY, '"Pay invoice"', '"Pay now"');
+    await editOnDisk(fs, BILLING, '"Pay invoice"', '"Pay now"');
     await session.checkForChanges();
     expect(session.externallyChanged()).toEqual(['pay-invoice']);
     expect(session.findRequest('pay-invoice')?.method).toBe('PATCH');
 
     session.keepEditing('pay-invoice');
     expect(session.externallyChanged()).toEqual([]);
-    await editOnDisk(fs, PAY, '"Pay now"', '"Pay soon"');
+    await editOnDisk(fs, BILLING, '"Pay now"', '"Pay soon"');
     await session.checkForChanges();
     session.reloadEntity('pay-invoice');
     expect(session.findRequest('pay-invoice')).toMatchObject({ name: 'Pay soon', method: 'POST' });
@@ -115,17 +164,22 @@ describe('external changes (PIGN-020)', () => {
 
   it('marks files with merge conflict markers broken and never writes them', async () => {
     const { fs, session } = await open();
-    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { method: 'PUT' } });
+    session.apply({ type: 'updateRequest', id: 'list-users', patch: { method: 'PUT' } });
     await session.save();
     await fs.writeFileAtomic(
-      PAY,
-      '<<<<<<< HEAD\n{"id":"pay-invoice"}\n=======\n{}\n>>>>>>> branch\n',
+      BILLING,
+      '<<<<<<< HEAD\n{"info":{"_postman_id":"billing-collection"}}\n=======\n{}\n>>>>>>> branch\n',
     );
     await session.checkForChanges();
-    expect(session.problemsFor(PAY)[0]?.kind).toBe('parse');
-    expect(session.getWorkingModel().collections[1]!.children.find((c) => c.broken)).toBeDefined();
-    await session.saveForCommit();
-    expect(await fs.readText(PAY)).toContain('<<<<<<< HEAD');
+    expect(session.problemsFor(BILLING)[0]?.kind).toBe('parse');
+    expect(session.getWorkingModel().collections[0]).toMatchObject({
+      fileKey: 'billing',
+      broken: true,
+    });
+    const { plan } = await session.saveForCommit();
+    expect(plan.writes.map((w) => w.path)).toEqual([USERS]);
+    expect(await fs.readText(BILLING)).toContain('<<<<<<< HEAD');
+    expect(await fs.readText(USERS)).toContain('"PUT"');
   });
 
   it('watches the folder, coalesces bursts and ignores its own writes', async () => {
@@ -134,7 +188,7 @@ describe('external changes (PIGN-020)', () => {
     const reload = vi.spyOn(session, 'reload');
     const stop = session.watch()!;
     for (let i = 0; i < 20; i++)
-      await editOnDisk(fs, PAY, i === 0 ? '"Pay invoice"' : `"Pay ${i - 1}"`, `"Pay ${i}"`);
+      await editOnDisk(fs, BILLING, i === 0 ? '"Pay invoice"' : `"Pay ${i - 1}"`, `"Pay ${i}"`);
     await vi.advanceTimersByTimeAsync(WATCH_DEBOUNCE_MS + 10);
     await vi.waitFor(() => expect(session.findRequest('pay-invoice')?.name).toBe('Pay 19'));
     expect(reload).toHaveBeenCalledTimes(1);
@@ -145,6 +199,14 @@ describe('external changes (PIGN-020)', () => {
     await vi.advanceTimersByTimeAsync(WATCH_DEBOUNCE_MS + 10);
     expect(reload).not.toHaveBeenCalled();
     expect(session.conflicts).toEqual([]);
+
+    // Files that aren't the project's (other files, nested folders) don't trigger a check.
+    const check = vi.spyOn(session, 'checkForChanges');
+    await fs.writeFileAtomic('notes.md', 'mine');
+    await fs.writeFileAtomic('exports/old.postman_collection.json', '{}');
+    await vi.advanceTimersByTimeAsync(WATCH_DEBOUNCE_MS + 10);
+    expect(check).not.toHaveBeenCalled();
+    expect(reload).not.toHaveBeenCalled();
     stop();
   });
 
@@ -165,8 +227,12 @@ describe('external changes (PIGN-020)', () => {
       git('add', '-A');
       git('commit', '-q', '-m', 'fixture');
       git('checkout', '-q', '-b', 'feature');
-      await editOnDisk(fs, PAY, '"Pay invoice"', '"Pay on feature"');
-      await fs.remove('collections/users-api/admin', { recursive: true });
+      await editOnDisk(fs, BILLING, '"Pay invoice"', '"Pay on feature"');
+      await fs.remove(USERS);
+      await fs.writeFileAtomic(
+        'orders.postman_collection.json',
+        '{"info":{"_postman_id":"orders","name":"Orders"},"item":[]}',
+      );
       git('add', '-A');
       git('commit', '-q', '-m', 'feature');
       git('checkout', '-q', 'main');
@@ -179,8 +245,18 @@ describe('external changes (PIGN-020)', () => {
       expect(await session.checkForChanges()).toBe(true);
       expect(session.findRequest('pay-invoice')?.name).toBe('Pay on feature');
       expect(session.findRequest('delete-user')).toBeUndefined();
+      expect(session.getWorkingModel().collections.map((c) => c.id)).toEqual([
+        'billing-collection',
+        'orders',
+      ]);
+      // Another request of the draft's file changed: no conflict (per entity).
       expect(session.findRequest('get-invoices')?.method).toBe('PUT');
       expect(session.conflicts).toEqual([]);
+
+      git('checkout', '-q', 'main');
+      expect(await session.checkForChanges()).toBe(true);
+      expect(session.findRequest('delete-user')).toBeDefined();
+      expect(session.findRequest('pay-invoice')?.name).toBe('Pay invoice');
     } finally {
       await rm(dir, { recursive: true, force: true });
     }

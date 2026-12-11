@@ -44,7 +44,7 @@ Pigeon runs as a desktop app (macOS, Windows, Linux) and as a static web app. Bo
 
 ### W1 — Start
 1. Launch Pigeon → Welcome screen: **Create project**, **Open project folder**, **Import Postman collection**, recent projects.
-2. Creating a project creates the folder structure (`pigeon.json`, `collections/`, `environments/`, `examples/`).
+2. Creating a project creates a folder with one Postman collection file (`pigeon.postman_collection.json`); opening a folder of Postman exports (collection and environment files) uses them as they are.
 3. On web without the File System Access API, the project lives in a *browser workspace* (IndexedDB) and can be exported/imported as a `.zip`.
 
 ### W2 — Build and send a request

@@ -26,25 +26,25 @@ describe('environments (PIGN-022)', () => {
       ],
     });
     const { plan } = await session.saveForCommit();
-    expect(plan.writes.map((w) => w.path)).toEqual(['environments/local.postman_environment.json']);
-    expect(await fs.readText('environments/local.postman_environment.json')).toBe(`{
-  "id": "e3b1",
-  "name": "Local",
-  "values": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:3000",
-      "type": "default",
-      "enabled": true
-    },
-    {
-      "key": "token",
-      "value": "",
-      "type": "secret",
-      "enabled": true
-    }
-  ],
-  "_postman_variable_scope": "environment"
+    expect(plan.writes.map((w) => w.path)).toEqual(['local.postman_environment.json']);
+    expect(await fs.readText('local.postman_environment.json')).toBe(`{
+	"id": "e3b1",
+	"name": "Local",
+	"values": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:3000",
+			"type": "default",
+			"enabled": true
+		},
+		{
+			"key": "token",
+			"value": "",
+			"type": "secret",
+			"enabled": true
+		}
+	],
+	"_postman_variable_scope": "environment"
 }
 `);
   });
@@ -52,7 +52,7 @@ describe('environments (PIGN-022)', () => {
   it('reads hand-written Postman environments, drops volatile keys and keeps unknown ones', async () => {
     const { fs, session } = await emptyProject();
     await fs.writeFileAtomic(
-      'environments/staging.postman_environment.json',
+      'staging.postman_environment.json',
       JSON.stringify({
         id: 'stg',
         name: 'Staging',
@@ -66,10 +66,17 @@ describe('environments (PIGN-022)', () => {
         color: 'red',
       }),
     );
-    await fs.writeFileAtomic('environments/globals.postman_globals.json', '{"id":"g","values":[]}');
-    await fs.writeFileAtomic('environments/broken.postman_environment.json', '{"name": 1}');
+    await fs.writeFileAtomic('globals.postman_globals.json', '{"id":"g","values":[]}');
+    await fs.writeFileAtomic('broken.postman_environment.json', '{"name": 1}');
+    // Only top-level files belong to the project.
+    await fs.writeFileAtomic('old/ignored.postman_environment.json', '{"name":"Old","values":[]}');
     await session.checkForChanges();
 
+    expect(session.getWorkingModel().environments.map((e) => e.fileKey)).toEqual([
+      'broken',
+      'staging',
+    ]);
+    expect(session.getWorkingModel().globals?.id).toBe('g');
     const [broken, staging] = session.getWorkingModel().environments;
     expect(broken).toMatchObject({ fileKey: 'broken', broken: true });
     expect(staging).toEqual({
@@ -90,20 +97,16 @@ describe('environments (PIGN-022)', () => {
     });
     const written = JSON.parse(
       decoder.decode(
-        serializeProject(session.getWorkingModel()).get(
-          'environments/staging.postman_environment.json',
-        ),
+        serializeProject(session.getWorkingModel()).get('staging.postman_environment.json'),
       ),
     );
     expect(written._postman_exported_at).toBeUndefined();
     expect(written.color).toBe('red');
-    expect(
-      serializeProject(session.getWorkingModel()).has(
-        'environments/broken.postman_environment.json',
-      ),
-    ).toBe(false);
+    expect(serializeProject(session.getWorkingModel()).has('broken.postman_environment.json')).toBe(
+      false,
+    );
     expect((await readProject(fs)).problems.map((p) => p.path)).toEqual([
-      'environments/broken.postman_environment.json',
+      'broken.postman_environment.json',
     ]);
   });
 
@@ -124,10 +127,10 @@ describe('environments (PIGN-022)', () => {
     session.apply({ type: 'deleteEnvironment', id: 'a' });
     await session.save();
     expect(session.changeState('a')).toBe('deleted');
-    expect(await fs.exists('environments/local.postman_environment.json')).toBe(true);
+    expect(await fs.exists('local.postman_environment.json')).toBe(true);
     const { plan } = await session.saveForCommit();
-    expect(plan.deletes).toEqual(['environments/local.postman_environment.json']);
-    expect(await fs.list('environments')).toEqual([]);
+    expect(plan.deletes).toEqual(['local.postman_environment.json']);
+    expect((await fs.list('')).map((e) => e.path)).toEqual(['env-api.postman_collection.json']);
   });
 
   it('keeps current values and the selection in local state only, per project', async () => {
@@ -139,13 +142,13 @@ describe('environments (PIGN-022)', () => {
       values: [{ key: 'token', value: 'shared', type: 'default', enabled: true }],
     });
     await session.saveForCommit();
-    const filesBefore = await fs.readText('environments/local.postman_environment.json');
+    const filesBefore = await fs.readText('local.postman_environment.json');
 
     session.selectEnvironment('env');
     session.setCurrentValue('env:env', 'token', 'mine');
     expect(session.drafts).toEqual([]);
     expect(session.unsavedIds()).toEqual([]);
-    expect(await fs.readText('environments/local.postman_environment.json')).toBe(filesBefore);
+    expect(await fs.readText('local.postman_environment.json')).toBe(filesBefore);
 
     const restarted = await ProjectSession.fromFs(fs, { appState });
     expect(restarted.selectedEnvironmentId).toBe('env');

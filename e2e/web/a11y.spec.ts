@@ -55,7 +55,7 @@ async function scanMainScreens(page: Page) {
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('A11y API');
     await page.getByTestId('create-project-submit').click();
-    await page.getByTestId('explorer-empty-new-collection').click();
+    await page.getByTestId('new-collection').click();
     await page.getByTestId('explorer-rename-input').fill('Users');
     await page.getByTestId('explorer-rename-input').press('Enter');
     await page.getByTestId('explorer-item').filter({ hasText: 'Users' }).click({ button: 'right' });

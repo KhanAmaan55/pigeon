@@ -1,6 +1,6 @@
 # Pigeon — Response Comparison & Regression Testing
 
-Implementation: `packages/compare` (pure, no I/O). UI: `packages/ui/src/features/compare`. Config storage: `compare.json` (see [file-format.md §2.7](file-format.md#27-comparejson)). Types: [data-model.md §7](data-model.md#7-comparison).
+Implementation: `packages/compare` (pure, no I/O). UI: `packages/ui/src/features/compare`. Config storage: the request item's `_pigeon.compare` in its collection file (see [file-format.md §2.3](file-format.md#23-comparison-config-_pigeoncompare)). Types: [data-model.md §7](data-model.md#7-comparison).
 
 ## 1. Concepts
 
@@ -9,7 +9,7 @@ Implementation: `packages/compare` (pure, no I/O). UI: `packages/ui/src/features
 | **Example** | A saved response (Postman-compatible). Any example can serve as a baseline. |
 | **Baseline** | The example a new response is compared against. Selected per request by `ComparisonConfig.baseline`. |
 | **Schema snapshot** | Structural schema inferred from the baseline body (types, keys, array item shape). Derived; cached locally; never committed. |
-| **Field rule** | Path-scoped rule (`optional`, `nullable`, `ignore`, `dynamic`, `type`) that relaxes comparison. Committed in `compare.json` (request) or `pigeon.json` (project defaults). |
+| **Field rule** | Path-scoped rule (`optional`, `nullable`, `ignore`, `dynamic`, `type`) that relaxes comparison. Committed in the request's `_pigeon.compare` (project-wide defaults are built in since PIGN-065). |
 | **Finding** | One detected difference with a severity: `fail`, `warn`, `info`, `ignored`. |
 | **Outcome** | `fail` if any finding is `fail`; else `warn` if any `warn`; else `pass`. |
 
@@ -89,7 +89,7 @@ Everything in 4.3, plus scalar values must be equal (`body.value.changed` **fail
 Fields with `dynamic: true` skip value comparison but keep type/structure checks.
 
 ### 4.5 Field rules
-Rules come from project defaults (`pigeon.json`) and request config (`compare.json`); request rules are applied after (override) project rules. For each finding, the rule(s) whose `path` matches the finding's concrete path apply:
+Rules come from project defaults (built in) and request config (`_pigeon.compare`); request rules are applied after (override) project rules. For each finding, the rule(s) whose `path` matches the finding's concrete path apply:
 
 | Rule | Effect |
 |---|---|
@@ -140,7 +140,7 @@ To help users, the comparator flags likely-dynamic fields in **values** mode (UU
 
 | Action | Result (as a draft; committed via Save for Commit) |
 |---|---|
-| **Mark optional / Allow null / Ignore / Mark dynamic** (per finding) | adds/updates a `FieldRule` in `compare.json` using `schemaPath`; re-runs comparison immediately |
+| **Mark optional / Allow null / Ignore / Mark dynamic** (per finding) | adds/updates a `FieldRule` in the request's `_pigeon.compare` using `schemaPath`; re-runs comparison immediately |
 | **Accept as new baseline** | replaces the baseline example's response (status, headers minus volatile headers, body) with the actual response; `originalRequest` refreshed from the current request definition |
 | **Save as new example** | adds a new example (e.g. a new status code); becomes baseline if `auto` matches |
 | **Set as baseline** (on an example) | `baseline: { mode: 'example', exampleId }` |

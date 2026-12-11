@@ -26,17 +26,39 @@ async function copyInto(fs: ProjectFileSystem, local: string, prefix = ''): Prom
   }
 }
 
+const FILE = 'users-api.postman_collection.json';
+
+type JsonItem = { id: string; item?: JsonItem[]; response?: Array<Record<string, unknown>> };
+
+/** Item `id` of a parsed collection file. */
+function itemIn(items: readonly JsonItem[], id: string): JsonItem | undefined {
+  for (const item of items) {
+    if (item.id === id) return item;
+    const found = item.item && itemIn(item.item, id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
 /** The examples fixture; `withoutExamples` drops every example (a project before any save). */
 async function open({ withoutExamples = false } = {}) {
   const fs = new MemoryFs();
   await copyInto(fs, fixtureDirectory);
   if (withoutExamples) {
-    for (const entry of await fs.list('examples', { recursive: true })) {
-      if (entry.kind === 'file' && !entry.path.endsWith('.md')) await fs.remove(entry.path);
-    }
+    const strip = (items: JsonItem[]): JsonItem[] =>
+      items.map(({ response: _response, ...item }) =>
+        item.item ? { ...item, item: strip(item.item) } : item,
+      );
+    const file = JSON.parse(await fs.readText(FILE));
+    file.item = strip(file.item);
+    await fs.writeFileAtomic(FILE, `${JSON.stringify(file, null, '\t')}\n`);
   }
   const session = await ProjectSession.fromFs(fs, { appState: new MemoryAppState() });
   return { fs, session };
+}
+
+async function readItem(fs: ProjectFileSystem, id: string): Promise<JsonItem> {
+  return itemIn(JSON.parse(await fs.readText(FILE)).item, id)!;
 }
 
 const fixtureText = (path: string) => readFile(join(fixtureDirectory, path), 'utf8');
@@ -60,7 +82,7 @@ function response(init: {
 }
 
 describe('save as example (PIGN-027)', () => {
-  it('writes …/list-users/200-ok.example.json and 200-ok.body.json as in the golden fixture', async () => {
+  it('writes the example into the request’s response[] as in the golden fixture', async () => {
     const { fs, session } = await open({ withoutExamples: true });
     const request = session.findRequest('list-users')!;
     expect(request.examples).toEqual([]);
@@ -84,19 +106,16 @@ describe('save as example (PIGN-027)', () => {
     expect(session.isUnsaved('list-users')).toBe(true);
 
     const { plan } = await session.saveForCommit();
-    expect(plan.writes.map((w) => w.path).sort()).toEqual([
-      'examples/users-api/list-users/200-ok.body.json',
-      'examples/users-api/list-users/200-ok.example.json',
-    ]);
-    for (const path of [
-      'examples/users-api/list-users/200-ok.example.json',
-      'examples/users-api/list-users/200-ok.body.json',
-    ]) {
-      expect(await fs.readText(path), path).toBe(await fixtureText(path));
-    }
+    expect(plan.writes.map((w) => w.path)).toEqual([FILE]);
+    const golden = itemIn(JSON.parse(await fixtureText(FILE)).item, 'list-users')!;
+    expect((await readItem(fs, 'list-users')).response).toEqual([golden.response![0]]);
+    // The text body is inline, pretty-printed, with its big number intact.
+    expect(await fs.readText(FILE)).toContain(
+      '"body": "[\\n  {\\n    \\"id\\": 1,\\n    \\"name\\": \\"Ada Lovelace\\",\\n    \\"big\\": 12345678901234567890\\n  }\\n]\\n"',
+    );
   });
 
-  it('stores binary bodies byte for byte as .body.bin, and no sidecar without a body', async () => {
+  it('stores binary bodies byte for byte as _pigeon.bodyBase64, and no body without one', async () => {
     const { fs, session } = await open({ withoutExamples: true });
     const bytes = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0, 1, 2, 255, 254, 0x0a);
     const request = session.findRequest('list-users')!;
@@ -118,16 +137,25 @@ describe('save as example (PIGN-027)', () => {
       ),
     });
     await session.saveForCommit();
-    expect(await fs.readFile('examples/users-api/list-users/avatar.body.bin')).toEqual(bytes);
-    expect(
-      await fs.exists('examples/users-api/admin/delete-user/204-no-content.example.json'),
-    ).toBe(true);
-    expect((await fs.list('examples/users-api/admin/delete-user')).map((e) => e.path)).toEqual([
-      'examples/users-api/admin/delete-user/204-no-content.example.json',
-    ]);
+    const [avatar] = (await readItem(fs, 'list-users')).response!;
+    expect(avatar).toMatchObject({
+      name: 'Avatar',
+      _pigeon: { bodyBase64: Buffer.from(bytes).toString('base64') },
+    });
+    expect(avatar).not.toHaveProperty('body');
+    const [noContent] = (await readItem(fs, 'delete-user')).response!;
+    expect(noContent).toMatchObject({ name: '204 No Content', code: 204 });
+    expect(noContent).not.toHaveProperty('body');
+    expect(noContent).not.toHaveProperty('_pigeon');
+
+    const reopened = await ProjectSession.fromFs(fs, { appState: new MemoryAppState() });
+    const body = reopened.findRequest('list-users')!.examples[0]!.response.body;
+    expect(body.kind === 'binary' && Buffer.from(body.base64, 'base64')).toEqual(
+      Buffer.from(bytes),
+    );
   });
 
-  it('keeps invalid JSON as .body.txt', () => {
+  it('keeps invalid JSON as a text body', () => {
     const example = exampleFromResponse(
       {
         method: 'GET',
@@ -199,50 +227,34 @@ describe('save as example (PIGN-027)', () => {
 });
 
 describe('examples follow their request', () => {
-  it('renaming the request moves its example directory (renames in the plan)', async () => {
+  it('renaming the request keeps its examples inline in the collection file', async () => {
     const { fs, session } = await open();
     session.apply({ type: 'renameItem', id: 'list-users', name: 'All users' });
     const { plan } = await session.saveForCommit();
-    expect(plan.renames.map((r) => [r.from, r.to])).toEqual(
-      expect.arrayContaining([
-        [
-          'collections/users-api/list-users.request.json',
-          'collections/users-api/all-users.request.json',
-        ],
-        [
-          'examples/users-api/list-users/200-ok.example.json',
-          'examples/users-api/all-users/200-ok.example.json',
-        ],
-        [
-          'examples/users-api/list-users/200-ok.body.json',
-          'examples/users-api/all-users/200-ok.body.json',
-        ],
-        [
-          'examples/users-api/list-users/avatar.body.bin',
-          'examples/users-api/all-users/avatar.body.bin',
-        ],
-      ]),
-    );
-    expect(await fs.exists('examples/users-api/all-users/avatar.body.bin')).toBe(true);
-    expect(await fs.exists('examples/users-api/list-users/200-ok.example.json')).toBe(false);
-    // The user's own file keeps its directory alive.
-    expect(await fs.exists('examples/users-api/list-users/notes.md')).toBe(true);
-    // Orphans are never touched.
-    expect(await fs.exists('examples/users-api/old-request/200-ok.example.json')).toBe(true);
+    expect(plan.writes.map((w) => w.path)).toEqual([FILE]);
+    expect(plan.renames).toEqual([]);
+    expect(plan.deletes).toEqual([]);
+    const item = await readItem(fs, 'list-users');
+    expect(item).toMatchObject({ name: 'All users' });
+    expect(item.response!.map((r) => r['id'])).toEqual(['example-200', 'example-avatar']);
   });
 
-  it('moving a folder moves the examples of the requests inside it', async () => {
+  it('moving a request out of a folder takes its examples along', async () => {
     const { fs, session } = await open();
-    session.apply({ type: 'renameItem', id: 'admin-folder', name: 'Management' });
+    session.apply({ type: 'moveItem', id: 'delete-user', parentId: 'users-collection', index: 0 });
     await session.saveForCommit();
-    expect(
-      await fs.exists('examples/users-api/management/delete-user/204-no-content.example.json'),
-    ).toBe(true);
-    expect(await fs.exists('examples/users-api/admin')).toBe(false);
+    const file = JSON.parse(await fs.readText(FILE));
+    expect(file.item.map((i: JsonItem) => i.id)).toEqual([
+      'delete-user',
+      'list-users',
+      'admin-folder',
+    ]);
+    expect(file.item[0].response.map((r: { id: string }) => r.id)).toEqual(['example-204']);
+    expect(itemIn(file.item, 'admin-folder')!.item).toEqual([]);
   });
 
-  it('editing an example body changes only its .body.json file', async () => {
-    const { session } = await open();
+  it('editing an example body changes only its body line of the collection file', async () => {
+    const { fs, session } = await open();
     const example = session.findRequest('list-users')!.examples[0]!;
     session.apply({
       type: 'updateExample',
@@ -252,33 +264,35 @@ describe('examples follow their request', () => {
       },
     });
     const { plan } = await session.saveForCommit();
-    expect(plan.writes.map((w) => w.path)).toEqual([
-      'examples/users-api/list-users/200-ok.body.json',
-    ]);
+    expect(plan.writes.map((w) => w.path)).toEqual([FILE]);
     expect(plan.deletes).toEqual([]);
+    const before = (await fixtureText(FILE)).split('\n');
+    const after = (await fs.readText(FILE)).split('\n');
+    expect(after).toHaveLength(before.length);
+    const changed = before.flatMap((line, i) => (line === after[i] ? [] : [after[i]]));
+    expect(changed).toEqual(['\t\t\t\t\t"body": "[]\\n"']);
   });
 
-  it('renaming an example renames both files; deleting the request deletes its examples', async () => {
+  it('renaming an example renames it in place; deleting the request deletes its examples', async () => {
     const { fs, session } = await open();
     const example = session.findRequest('list-users')!.examples[0]!;
     session.apply({ type: 'renameExample', id: example.id, name: 'Success' });
     const renamed = await session.saveForCommit();
-    expect(renamed.plan.renames.map((r) => r.to).sort()).toEqual([
-      'examples/users-api/list-users/success.body.json',
-      'examples/users-api/list-users/success.example.json',
+    expect(renamed.plan.writes.map((w) => w.path)).toEqual([FILE]);
+    expect(renamed.plan.renames).toEqual([]);
+    expect((await readItem(fs, 'list-users')).response!.map((r) => r['name'])).toEqual([
+      'Success',
+      'Avatar',
     ]);
 
     session.apply({ type: 'deleteItem', id: 'list-users' });
     const deleted = await session.saveForCommit();
-    expect(deleted.plan.deletes).toEqual([
-      'collections/users-api/list-users.request.json',
-      'examples/users-api/list-users/avatar.body.bin',
-      'examples/users-api/list-users/avatar.example.json',
-      'examples/users-api/list-users/compare.json',
-      'examples/users-api/list-users/success.body.json',
-      'examples/users-api/list-users/success.example.json',
-    ]);
-    expect(await fs.exists('examples/users-api/list-users/notes.md')).toBe(true);
+    expect(deleted.plan.writes.map((w) => w.path)).toEqual([FILE]);
+    expect(deleted.plan.deletes).toEqual([]);
+    const text = await fs.readText(FILE);
+    expect(text).not.toContain('example-200');
+    expect(text).not.toContain('example-avatar');
+    expect(text).toContain('example-204');
   });
 
   it('duplicating a request gives its examples new ids pointing at the copy', async () => {

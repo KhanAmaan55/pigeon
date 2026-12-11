@@ -7,6 +7,7 @@ import { MEMORY_CAPABILITIES, MemoryAppState, MemoryFs } from '@pigeon/platform'
 import { describe, expect, it } from 'vitest';
 
 import {
+  type ProjectModel,
   createExecutionContext,
   prepareRequest,
   ProjectSession,
@@ -31,10 +32,15 @@ async function open() {
   return { fs, session: await ProjectSession.fromFs(fs, { appState: new MemoryAppState() }) };
 }
 
+/** Collections are sorted by file key: billing comes first. */
+function usersApi(model: ProjectModel) {
+  return model.collections.find((c) => c.id === 'users-collection')!;
+}
+
 describe('scripts (PIGN-031)', () => {
   it('editing one line of a script changes one line of the file', async () => {
     const { fs, session } = await open();
-    const collection = session.getWorkingModel().collections[0]!;
+    const collection = usersApi(session.getWorkingModel());
     const { text } = readScript(collection.events, 'test');
     expect(text).toBe("pm.test('users');");
     session.apply({
@@ -42,7 +48,7 @@ describe('scripts (PIGN-031)', () => {
       id: collection.id,
       events: writeScript(collection.events, 'test', "pm.test('all users');", false),
     });
-    const path = 'collections/users-api/collection.json';
+    const path = 'users-api.postman_collection.json';
     const before = (await fs.readText(path)).split('\n');
     const after = new TextDecoder()
       .decode(serializeProject(session.getWorkingModel()).get(path))
@@ -50,25 +56,23 @@ describe('scripts (PIGN-031)', () => {
     expect(after).toHaveLength(before.length);
     const changed = before.flatMap((line, i) => (line === after[i] ? [] : [[line, after[i]]]));
     expect(changed).toEqual([
-      [`          "pm.test('users');"`, `          "pm.test('all users');"`],
+      [`\t\t\t\t\t"pm.test('users');"`, `\t\t\t\t\t"pm.test('all users');"`],
     ]);
   });
 
   it('toggling disabled persists through save for commit', async () => {
     const { fs, session } = await open();
-    const collection = session.getWorkingModel().collections[0]!;
+    const collection = usersApi(session.getWorkingModel());
     session.apply({
       type: 'setContainerEvents',
       id: collection.id,
       events: writeScript(collection.events, 'test', "pm.test('users');", true),
     });
     await session.saveForCommit();
-    const file = JSON.parse(await fs.readText('collections/users-api/collection.json'));
+    const file = JSON.parse(await fs.readText('users-api.postman_collection.json'));
     expect(file.event[0]).toMatchObject({ listen: 'test', disabled: true });
     const reopened = await ProjectSession.fromFs(fs, { appState: new MemoryAppState() });
-    expect(readScript(reopened.getWorkingModel().collections[0]!.events, 'test').disabled).toBe(
-      true,
-    );
+    expect(readScript(usersApi(reopened.getWorkingModel()).events, 'test').disabled).toBe(true);
   });
 
   it('lists the scripts a send skips and warns about them', async () => {

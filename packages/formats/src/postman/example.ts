@@ -1,6 +1,7 @@
 /**
- * Postman v2.1 `response` (an example) ⇄ `ProjectExample` (data-model.md §6, file-format.md §2.6).
- * In a project the body lives in a sidecar file named after the example (`_pigeon.bodyFile`);
+ * Postman v2.1 `response` (an example) ⇄ `ProjectExample` (data-model.md §6, file-format.md §2.1).
+ * In a project file the body is inline (`body`), or base64 in `_pigeon.bodyBase64` when binary;
+ * the body-file helpers below serve standalone body files (downloads, older tooling).
  * `originalRequest` uses the request mapping of ./item.ts.
  */
 
@@ -42,7 +43,7 @@ export function exampleBodyFileName(example: Pick<ProjectExample, 'fileKey' | 'r
   return `${example.fileKey}.body.${ext}`;
 }
 
-/** The sidecar's bytes. */
+/** A body's bytes, as a standalone body file holds them. */
 export function exampleBodyBytes(body: ExampleBody): Uint8Array {
   if (body.kind === 'none') return new Uint8Array();
   return body.kind === 'binary' ? decodeBase64(body.base64) : new TextEncoder().encode(body.text);
@@ -50,7 +51,7 @@ export function exampleBodyBytes(body: ExampleBody): Uint8Array {
 
 const strictUtf8 = new TextDecoder('utf-8', { fatal: true });
 
-/** A sidecar read back: text for the text extensions (when valid UTF-8), else binary. */
+/** A body file read back: text for the text extensions (when valid UTF-8), else binary. */
 export function exampleBodyFromFile(fileName: string, bytes: Uint8Array): ExampleBody {
   const ext = fileName.slice(fileName.lastIndexOf('.') + 1).toLowerCase();
   const format = FORMATS.get(ext);
@@ -104,8 +105,8 @@ function requestExampleToPostman(example: RequestExample): JsonObject {
 }
 
 /**
- * Maps a Postman response object. `body` is the sidecar's content; a Postman `body` string in
- * the file (hand-written or imported) is used when there is no sidecar.
+ * Maps a Postman response object. `body`, when given, wins; otherwise
+ * `_pigeon.bodyBase64` (binary) or the inline Postman `body` string is used.
  */
 export function exampleFromPostman(
   raw: JsonObject,
@@ -115,6 +116,10 @@ export function exampleFromPostman(
   const rest = { ...raw };
   const pigeon = { ...asObject(take(rest, '_pigeon')) };
   delete pigeon['bodyFile'];
+  // A binary body in a collection file (Postman bodies are text): base64 under `_pigeon`.
+  const base64 = take(pigeon, 'bodyBase64');
+  const binaryBody: ExampleBody | undefined =
+    typeof base64 === 'string' ? { kind: 'binary', base64 } : undefined;
   const requestId = asString(take(pigeon, 'requestId'));
   const original = take(rest, 'originalRequest');
   const inline = take(rest, 'body');
@@ -144,7 +149,7 @@ export function exampleFromPostman(
       status: asString(raw['status']),
       headers: asArray(raw['header']).filter(isObject).map(keyValueFromPostman),
       cookies: asArray(raw['cookie']),
-      body: body ?? inlineBody ?? { kind: 'none' },
+      body: body ?? binaryBody ?? inlineBody ?? { kind: 'none' },
       ...(typeof previewLanguage === 'string' ? { previewLanguage } : {}),
       ...(typeof responseTime === 'number' || responseTime === null
         ? { responseTimeMs: responseTime }
@@ -163,7 +168,7 @@ function formatOfLanguage(language: unknown): ExampleBodyFormat {
     : 'text';
 }
 
-/** The `*.example.json` object (without the body, which goes to its sidecar). */
+/** The Postman response object without its body (the caller adds it inline). */
 export function exampleToPostman(example: ProjectExample): JsonObject {
   const { _pigeon: pigeonExtra, ...extra } = example.extra;
   const bodyFile = exampleBodyFileName(example);

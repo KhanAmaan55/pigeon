@@ -15,7 +15,7 @@ import type {
   ProjectComparisonConfig,
   ProjectExample,
 } from '@pigeon/formats';
-import { allocateSlug, slugify } from '@pigeon/formats';
+import { allocateSlug, isFileNameKey, slugify } from '@pigeon/formats';
 
 import type {
   Collection,
@@ -59,9 +59,6 @@ export type EditCommand =
   | { type: 'duplicateItem'; id: string; newId: string }
   | { type: 'deleteItem'; id: string }
   | { type: 'moveItem'; id: string; parentId: string; index: number }
-  | { type: 'moveCollection'; id: string; index: number }
-  /** `pigeon.json` identity (e.g. "Regenerate project id" for a copied project folder). */
-  | { type: 'setProjectInfo'; id?: string; name?: string }
   // Environments (PIGN-022): one file each, ordered by file key.
   | {
       type: 'createEnvironment';
@@ -84,16 +81,14 @@ export type EditCommand =
   | { type: 'setContainerAuth'; id: string; auth: ProjectAuth | undefined }
   /** Project globals; the first edit creates them (and the globals file on commit). */
   | { type: 'setGlobals'; values: ProjectEnvVariable[] }
-  // Examples (PIGN-027): part of their request; files under examples/…/<request>/.
+  // Examples (PIGN-027): part of their request (its `response[]` in the collection file).
   | { type: 'createExample'; requestId: string; example: NewExample; index?: number }
   | { type: 'updateExample'; id: string; patch: ExamplePatch }
   | { type: 'renameExample'; id: string; name: string }
   | { type: 'duplicateExample'; id: string; newId: string }
   | { type: 'deleteExample'; id: string }
-  /** A request's `compare.json` (PIGN-035); `undefined` removes it. */
+  /** A request's comparison config (`_pigeon.compare`, PIGN-035); `undefined` removes it. */
   | { type: 'setComparisonConfig'; requestId: string; config: ProjectComparisonConfig | undefined }
-  /** `pigeon.json` `comparison`: project comparison defaults (PIGN-035). */
-  | { type: 'setComparisonDefaults'; comparison: Record<string, unknown> | undefined }
   /** A whole collection from an import (PIGN-028); its file key follows its (editable) name. */
   | { type: 'importCollection'; collection: Collection; index?: number };
 
@@ -103,9 +98,6 @@ export type ExamplePatch = Partial<Pick<ProjectExample, 'request' | 'response' |
 
 /** Pseudo entity id of the project globals in drafts and unsaved tracking. */
 export const GLOBALS_ENTITY_ID = '$globals';
-
-/** Pseudo entity id of the project itself (`pigeon.json`) in drafts and unsaved tracking. */
-export const PROJECT_ENTITY_ID = '$project';
 
 /** Context for commands that need fresh ids beyond the ones they carry (duplicates). */
 export interface CommandContext {
@@ -154,10 +146,6 @@ export function touchedIds(model: ProjectModel, command: EditCommand): string[] 
         ...(parent && parent !== command.parentId ? [parent] : []),
       ];
     }
-    case 'moveCollection':
-      return [command.id];
-    case 'setProjectInfo':
-      return [PROJECT_ENTITY_ID];
     case 'createEnvironment':
     case 'renameEnvironment':
     case 'deleteEnvironment':
@@ -174,8 +162,6 @@ export function touchedIds(model: ProjectModel, command: EditCommand): string[] 
     case 'createExample':
     case 'setComparisonConfig':
       return [command.requestId];
-    case 'setComparisonDefaults':
-      return [PROJECT_ENTITY_ID];
     case 'importCollection': {
       const ids = [command.collection.id];
       const walk = (items: readonly ProjectItem[]) => {
@@ -232,10 +218,31 @@ export function entityExists(model: ProjectModel, id: string): boolean {
   );
 }
 
+/**
+ * Collections sorted by file key: each is one `<fileKey>.postman_collection.json` file and the
+ * reader lists them in file-name order (file-format.md §1).
+ */
+export function sortCollections(model: ProjectModel): ProjectModel {
+  const sorted = [...model.collections].sort((a, b) =>
+    a.fileKey < b.fileKey ? -1 : a.fileKey > b.fileKey ? 1 : 0,
+  );
+  return sorted.every((c, i) => c === model.collections[i])
+    ? model
+    : { ...model, collections: sorted };
+}
+
 export function applyCommand(
   model: ProjectModel,
   command: EditCommand,
   context: CommandContext = defaultContext,
+): ProjectModel {
+  return sortCollections(applyUnsorted(model, command, context));
+}
+
+function applyUnsorted(
+  model: ProjectModel,
+  command: EditCommand,
+  context: CommandContext,
 ): ProjectModel {
   switch (command.type) {
     case 'updateRequest':
@@ -313,10 +320,13 @@ export function applyCommand(
         const taken = new Set(
           model.collections.filter((c) => c.id !== command.id).map((c) => c.fileKey),
         );
+        // A Postman file with its own name (`isFileNameKey`) keeps it; others follow the name.
         const renamed = {
           ...collection,
           name,
-          fileKey: allocateSlug(slugify(name, { kind: 'collection', id: collection.id }), taken),
+          fileKey: isFileNameKey(collection.fileKey)
+            ? collection.fileKey
+            : allocateSlug(slugify(name, { kind: 'collection', id: collection.id }), taken),
         };
         return {
           ...model,
@@ -385,7 +395,7 @@ export function applyCommand(
     case 'moveItem': {
       const placement = requirePlacement(model, command.id);
       if (placement.parentId === null)
-        throw new CommandError('Collections are reordered with moveCollection.');
+        throw new CommandError('Collections are ordered by their file name.');
       const item = findItem(model, command.id)!;
       if (isSameOrDescendant(model, command.parentId, command.id)) {
         throw new CommandError('A folder cannot be moved into itself or one of its folders.');
@@ -404,17 +414,6 @@ export function applyCommand(
         const moved = fileKey === item.fileKey ? item : { ...item, fileKey };
         return { ...container, children: insertAt(container.children, moved, index) };
       });
-    }
-
-    case 'setProjectInfo': {
-      if (command.name !== undefined && command.name.trim() === '') {
-        throw new CommandError('A name cannot be empty.');
-      }
-      return {
-        ...model,
-        ...(command.id === undefined ? {} : { id: command.id }),
-        ...(command.name === undefined ? {} : { name: command.name.trim() }),
-      };
     }
 
     case 'createEnvironment': {
@@ -437,7 +436,7 @@ export function applyCommand(
       return updateEnvironment(model, command.id, (e) => ({
         ...e,
         name,
-        fileKey: environmentKey(model, name, e.id),
+        fileKey: isFileNameKey(e.fileKey) ? e.fileKey : environmentKey(model, name, e.id),
       }));
     }
 
@@ -509,9 +508,6 @@ export function applyCommand(
         assertEditable(item);
         return withoutUndefined({ ...item, comparison: command.config });
       });
-
-    case 'setComparisonDefaults':
-      return withoutUndefined({ ...model, comparison: command.comparison });
 
     case 'importCollection': {
       const { collection } = command;
@@ -603,15 +599,6 @@ export function applyCommand(
       return updateRequestExamples(model, request.id, (examples) =>
         examples.filter((e) => e.id !== command.id),
       );
-    }
-
-    case 'moveCollection': {
-      const index = model.collections.findIndex((c) => c.id === command.id);
-      if (index === -1) throw new CommandError(`No collection with id "${command.id}"`);
-      const collection = model.collections[index]!;
-      const rest = model.collections.filter((c) => c.id !== command.id);
-      const target = index < command.index ? command.index - 1 : command.index;
-      return { ...model, collections: insertAt(rest, collection, target) };
     }
   }
 }

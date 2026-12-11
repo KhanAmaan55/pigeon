@@ -14,8 +14,11 @@ import type {
   ProjectReadResult,
 } from '@pigeon/formats';
 import {
+  collectionPath,
   createEmptyProject,
+  hasPostmanSuffix,
   isManagedPath,
+  postmanFileKind,
   readProject,
   serializeProject,
   contentHash,
@@ -34,7 +37,7 @@ import type {
 import { ProjectHistory } from '../history/history';
 import type { EditCommand } from './commands';
 import type { CommitPlan, DiskState } from './commit-planner';
-import { planCommit } from './commit-planner';
+import { entityFilePath, entityHash, planCommit } from './commit-planner';
 import type { Draft } from './drafts';
 import { applyDrafts, createDraft, locateEntity } from './drafts';
 import type { LocalProjectState } from './local-state';
@@ -45,7 +48,6 @@ import {
   findItem,
   placementOf,
   GLOBALS_ENTITY_ID,
-  PROJECT_ENTITY_ID,
   replaceItem,
   touchedIds,
 } from './commands';
@@ -62,16 +64,13 @@ import type { OAuthToken, OAuthTokenStore } from '../execution/auth/oauth2';
 
 export type Unsubscribe = () => void;
 
-/** Directories a new project starts with (file-format.md §1). */
-export const PROJECT_DIRECTORIES = ['collections', 'environments', 'examples'] as const;
-
 export interface ItemLocation {
   item: ProjectItem;
   collection: Collection;
   /** Folders from the collection down to the item's parent. */
   ancestors: Folder[];
-  /** Directory holding the item's file (`collections/<c>/<folders…>`). */
-  directory: ProjectPath;
+  /** The collection's file, which holds the item (`<collection>.postman_collection.json`). */
+  file: ProjectPath;
 }
 
 export interface CommitResult {
@@ -527,19 +526,13 @@ export class ProjectSession {
   deletedEntities(): Array<{
     id: string;
     name: string;
-    kind: Exclude<Draft['ref']['kind'], 'project' | 'environment' | 'globals'>;
+    kind: Exclude<Draft['ref']['kind'], 'environment' | 'globals'>;
     parentId: string | null;
     method?: string;
   }> {
     const deleted = [];
     for (const draft of this.#drafts.values()) {
-      if (
-        draft.op !== 'delete' ||
-        draft.ref.kind === 'project' ||
-        draft.ref.kind === 'environment'
-      ) {
-        continue;
-      }
+      if (draft.op !== 'delete' || draft.ref.kind === 'environment') continue;
       const found = locateEntity(this.#read.model, draft.ref.id);
       if (!found) continue;
       deleted.push({
@@ -643,6 +636,8 @@ export class ProjectSession {
   }
 
   async #plan(drafts: Draft[], ids?: readonly string[]): Promise<CommitPlan> {
+    // Conflicts are judged on the entities as the files have them now.
+    await this.checkForChanges();
     const brokenPaths = new Set(
       this.#read.problems.filter((p) => p.severity === 'error').map((p) => p.path),
     );
@@ -658,21 +653,12 @@ export class ProjectSession {
     return { ...plan, warnings: [...plan.warnings, ...longPathWarnings(this.fs.root, plan)] };
   }
 
-  /** Managed project files on disk (path → sha-256) and other files below `collections/` (`null`). */
+  /** Project files at the top of the folder (path → content hash). */
   async scanDisk(): Promise<DiskState> {
     const disk = new Map<ProjectPath, string | null>();
-    const managed: ProjectPath[] = [];
-    const add = (path: ProjectPath) => {
-      if (isManagedPath(path)) managed.push(path);
-      else disk.set(path, null);
-    };
-    if ((await this.fs.stat('pigeon.json'))?.kind === 'file') add('pigeon.json');
-    for (const dir of ['collections', 'environments', 'examples']) {
-      if ((await this.fs.stat(dir))?.kind !== 'dir') continue;
-      for (const entry of await this.fs.list(dir, { recursive: true })) {
-        if (entry.kind === 'file') add(entry.path);
-      }
-    }
+    const managed = (await this.fs.list(''))
+      .filter((entry) => entry.kind === 'file' && isManagedPath(entry.path))
+      .map((entry) => entry.path);
     // In parallel (PIGN-042): sequential reads are slow through browser folder handles.
     const bytes = await readFilesConcurrently(this.fs, managed);
     for (const [i, path] of managed.entries()) disk.set(path, await contentHash(path, bytes[i]!));
@@ -719,13 +705,15 @@ export class ProjectSession {
         // Not empty after all (a file appeared, or a delete failed) or already gone: keep it.
       }
     }
-    // Drafts of entities with a failed file stay (an unknown owner keeps them all).
-    const owners = new Map<ProjectPath, string | undefined>([
-      ...plan.writes.map((write) => [write.path, write.entityId] as const),
-      ...Object.entries(plan.deleteOwners),
-    ]);
-    const kept = new Set(failures.map((failure) => owners.get(failure.path)));
-    const done = kept.has(undefined) ? [] : plan.entityIds.filter((id) => !kept.has(id));
+    // Drafts of entities whose file failed stay (a collection's file holds all its entities).
+    const failedPaths = new Set(failures.map((failure) => failure.path));
+    const base = this.#read.model;
+    const done = plan.entityIds.filter(
+      (id) =>
+        ![entityFilePath(plan.model, id), entityFilePath(base, id)].some(
+          (path) => path !== undefined && failedPaths.has(path),
+        ),
+    );
     for (const id of done) this.#drafts.delete(id);
     this.#savedCache = null;
     await this.reload();
@@ -809,8 +797,7 @@ export class ProjectSession {
   }
 
   #baseHash(id: string): string | null {
-    const path = filePathIn(this.#read.model, id);
-    return (path && this.#read.files.get(path)?.hash) ?? null;
+    return entityHash(this.#read.model, id);
   }
 
   async #persistDrafts(): Promise<void> {
@@ -842,13 +829,13 @@ export class ProjectSession {
   /** Where an item lives in the working model, or `undefined`. */
   locate(id: string): ItemLocation | undefined {
     for (const collection of this.getWorkingModel().collections) {
-      const found = locateIn(collection.children, id, `collections/${collection.fileKey}`, []);
+      const found = locateIn(collection.children, id, collectionPath(collection.fileKey), []);
       if (found) return { ...found, collection };
     }
     return undefined;
   }
 
-  /** The file path of an item (`folder.json` for folders) in the working model. */
+  /** The file an entity is stored in, in the working model (its collection's, for items). */
   itemFilePath(id: string): ProjectPath | undefined {
     return filePathIn(this.getWorkingModel(), id);
   }
@@ -982,14 +969,7 @@ export class ProjectSession {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let running: Promise<unknown> = Promise.resolve();
     const unsubscribe = this.fs.watch((events) => {
-      if (
-        !events.some(
-          (event) =>
-            event.path === 'pigeon.json' ||
-            /^(collections|environments|examples)(\/|$)/.test(event.path),
-        )
-      )
-        return;
+      if (!events.some((event) => isManagedPath(event.path))) return;
       if (timer !== undefined) clearTimeout(timer);
       timer = setTimeout(() => {
         timer = undefined;
@@ -1028,8 +1008,7 @@ export class ProjectSession {
         continue;
       }
       const path = filePathIn(base, draft.ref.id);
-      const hash = path ? this.#read.files.get(path)?.hash : undefined;
-      if (hash !== draft.baseHash) {
+      if (entityHash(base, draft.ref.id) !== draft.baseHash) {
         this.#conflicts.set(draft.ref.id, {
           entityId: draft.ref.id,
           kind: draft.ref.kind,
@@ -1057,7 +1036,6 @@ export class ProjectSession {
  * place when that container still exists.
  */
 function restoreFromBase(working: ProjectModel, base: ProjectModel, id: string): ProjectModel {
-  if (id === PROJECT_ENTITY_ID) return { ...working, id: base.id, name: base.name };
   if (id === GLOBALS_ENTITY_ID) {
     const { globals: _globals, ...rest } = working;
     return base.globals ? { ...rest, globals: base.globals } : rest;
@@ -1153,24 +1131,9 @@ function variableScopeOf(model: ProjectModel, command: EditCommand): string | un
   }
 }
 
-/** The file of a collection, folder or request in `model`. */
+/** The file of a collection, folder, request, environment or the globals in `model`. */
 function filePathIn(model: ProjectModel, id: string): ProjectPath | undefined {
-  if (id === PROJECT_ENTITY_ID) return 'pigeon.json';
-  if (id === GLOBALS_ENTITY_ID)
-    return model.globals ? 'environments/globals.postman_globals.json' : undefined;
-  const environment = model.environments.find((e) => e.id === id);
-  if (environment) return `environments/${environment.fileKey}.postman_environment.json`;
-  const collection = model.collections.find((c) => c.id === id);
-  if (collection) return `collections/${collection.fileKey}/collection.json`;
-  for (const c of model.collections) {
-    const found = locateIn(c.children, id, `collections/${c.fileKey}`, []);
-    if (found) {
-      return found.item.kind === 'request'
-        ? `${found.directory}/${found.item.fileKey}.request.json`
-        : `${found.directory}/${found.item.fileKey}/folder.json`;
-    }
-  }
-  return undefined;
+  return entityFilePath(model, id);
 }
 
 function descendantIds(model: ProjectModel, id: string): string[] {
@@ -1218,39 +1181,49 @@ function keepChildren(entity: ProjectItem, current: ProjectItem): ProjectItem {
 function locateIn(
   items: readonly ProjectItem[],
   id: string,
-  directory: ProjectPath,
+  file: ProjectPath,
   ancestors: Folder[],
 ): Omit<ItemLocation, 'collection'> | undefined {
   for (const item of items) {
-    if (item.id === id) return { item, ancestors, directory };
+    if (item.id === id) return { item, ancestors, file };
     if (item.kind === 'folder') {
-      const found = locateIn(item.children, id, `${directory}/${item.fileKey}`, [
-        ...ancestors,
-        item,
-      ]);
+      const found = locateIn(item.children, id, file, [...ancestors, item]);
       if (found) return found;
     }
   }
   return undefined;
 }
 
-/** True when the folder already holds a Pigeon project. */
+/**
+ * True when the folder already holds a project: a Postman collection, environment or globals
+ * file at its top level (file-format.md §1).
+ */
 export async function isPigeonProject(fs: ProjectFileSystem): Promise<boolean> {
-  return (await fs.stat('pigeon.json'))?.kind === 'file';
+  const candidates = (await fs.list(''))
+    .filter((entry) => entry.kind === 'file' && isManagedPath(entry.path))
+    .map((entry) => entry.path);
+  if (candidates.some(hasPostmanSuffix)) return true;
+  // Postman files saved under other names (`TravelVIP.postman.json`): look inside.
+  for (const path of candidates) {
+    try {
+      if (postmanFileKind(path, await fs.readFile(path))) return true;
+    } catch {
+      // unreadable: not evidence either way
+    }
+  }
+  return false;
 }
 
 /**
- * Turns a folder into an empty Pigeon project: `pigeon.json`, `.gitattributes` and
- * `INSTRUCTIONS.md` (each only if absent: they are user-owned afterwards) and the `collections/`,
- * `environments/`, `examples/` directories.
+ * Turns a folder into a project: one empty collection named `name`, written as
+ * `<name>.postman_collection.json` (nothing else is created).
  */
 export async function initializeProject(fs: ProjectFileSystem, name: string): Promise<void> {
   const { files } = createEmptyProject(name);
   for (const [path, bytes] of files) {
-    if (!isManagedPath(path) && (await fs.exists(path))) continue;
+    if (await fs.exists(path)) continue;
     await fs.writeFileAtomic(path, bytes);
   }
-  for (const dir of PROJECT_DIRECTORIES) await fs.mkdirp(dir);
 }
 
 /** Windows' MAX_PATH is 260; beyond this many characters Pigeon warns (platform.md §5.3). */

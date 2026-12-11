@@ -13,7 +13,7 @@ import {
 import { useAppStore } from '../../stores/AppStoreProvider';
 import { locationLabel } from '../../stores/locations';
 
-/** "Initialize Pigeon project here?" for a picked folder without `pigeon.json` (PIGN-014). */
+/** "Start a Pigeon project here?" for a picked folder without Postman files (PIGN-014). */
 export function InitProjectDialog() {
   const pending = useAppStore((s) => s.pendingInit);
   const busy = useAppStore((s) => s.busy);
@@ -22,12 +22,11 @@ export function InitProjectDialog() {
   return (
     <Dialog open={pending !== null} onOpenChange={(open) => !open && cancelInit()}>
       <DialogContent width="md" data-testid="init-project-dialog">
-        <DialogTitle>Initialize Pigeon project here?</DialogTitle>
+        <DialogTitle>Start a Pigeon project here?</DialogTitle>
         <DialogDescription>
-          {pending ? locationLabel(pending.location) : ''} has no <code>pigeon.json</code>. Pigeon
-          will add <code>pigeon.json</code>, <code>.gitattributes</code>, an{' '}
-          <code>INSTRUCTIONS.md</code> guide to the file format, and the <code>collections</code>,{' '}
-          <code>environments</code> and <code>examples</code> folders. Other files are left alone.
+          {pending ? locationLabel(pending.location) : ''} has no Postman collection or environment
+          files. Pigeon will add one collection file,{' '}
+          <code>&lt;name&gt;.postman_collection.json</code>. Other files are left alone.
         </DialogDescription>
         {pending && (
           // Keyed by the folder, so the name starts from its suggestion for each new folder.

@@ -11,7 +11,7 @@ import {
   ProjectSession,
   readProjectZip,
 } from '@pigeon/core';
-import { detectFormat, sha256Hex, slugify } from '@pigeon/formats';
+import { detectFormat, slugify } from '@pigeon/formats';
 import type { PickedFile, Platform, ProjectFileSystem, ProjectLocation } from '@pigeon/platform';
 import { createStore } from 'zustand';
 
@@ -23,8 +23,6 @@ export const RECENT_PROJECTS_KEY = 'recentProjects';
 /** `app` keys: open projects (in tab order) and the active one, restored on restart. */
 export const OPEN_PROJECTS_KEY = 'openProjects';
 export const ACTIVE_PROJECT_KEY = 'activeProject';
-/** `app` key: project id → location key of the first folder seen with it (duplicate detection). */
-export const PROJECT_LOCATIONS_KEY = 'projectLocations';
 export const MAX_RECENT_PROJECTS = 10;
 /**
  * Create project makes a folder with this name (or `pigeon-2`, …) where the user chooses, and
@@ -46,8 +44,6 @@ export interface OpenProject {
   /** `locationKey` of the folder: unique among open projects. */
   key: string;
   session: ProjectSession;
-  /** Set for a copy of a project known at another location: that location, for the banner. */
-  duplicateOf?: ProjectLocation;
   store: ProjectStore;
   /** `watching`: native watcher; `focus`: re-check on window focus (web, or a watcher failed). */
   changeDetection: 'watching' | 'focus' | 'watch-failed';
@@ -77,7 +73,7 @@ export interface AppState {
   help: string | null;
   openHelp: (section?: string) => void;
   closeHelp: () => void;
-  /** A picked folder without `pigeon.json`, waiting for "Initialize Pigeon project here?". */
+  /** A picked folder without Postman files, waiting for "Start a Pigeon project here?". */
   pendingInit: PendingInit | null;
   loadRecents: () => Promise<void>;
   openFolder: () => Promise<void>;
@@ -170,7 +166,7 @@ export function createAppStore(platform: AppPlatform) {
     };
 
     /** Adds an opened session as a project tab (or focuses it if that folder is already open). */
-    const show = async (session: ProjectSession, duplicateOf?: ProjectLocation) => {
+    const show = async (session: ProjectSession) => {
       const key = locationKey(session.location);
       const existing = get().projects.find((p) => p.key === key);
       if (existing) {
@@ -198,50 +194,20 @@ export function createAppStore(platform: AppPlatform) {
         store: createProjectStore(session),
         changeDetection: stop ? 'watching' : 'focus',
         stopWatching: stop ?? (() => undefined),
-        ...(duplicateOf ? { duplicateOf } : {}),
       };
       set({ projects: [...get().projects, project] });
       activate(key);
       await remember(session);
     };
 
-    /**
-     * Local-state key of a project at `location` (file-format.md §6): its id, unless another
-     * folder already uses that id — then `<id>@<hash(location)>`, and `duplicateOf` names it.
-     */
-    const resolveLocalKey = async (projectId: string, location: ProjectLocation) => {
-      const key = locationKey(location);
-      const owners =
-        (await platform.appState.get<Record<string, ProjectLocation>>(
-          'app',
-          PROJECT_LOCATIONS_KEY,
-        )) ?? {};
-      const owner = owners[projectId];
-      if (!owner) {
-        await platform.appState.set('app', PROJECT_LOCATIONS_KEY, {
-          ...owners,
-          [projectId]: location,
-        });
-        return { localKey: projectId };
-      }
-      if (locationKey(owner) === key) return { localKey: projectId };
-      const hash = (await sha256Hex(new TextEncoder().encode(key))).slice(0, 8);
-      return { localKey: `${projectId}@${hash}`, duplicateOf: owner };
-    };
-
+    /** The project id comes from the location (`projectIdentity`), so it is its local key too. */
     const openSession = async (fs: ProjectFileSystem) => {
-      let duplicateOf: ProjectLocation | undefined;
       const session = await ProjectSession.fromFs(fs, {
         appState: platform.appState,
         ...(platform.secrets ? { secrets: platform.secrets } : {}),
         ...(platform.history ? { history: platform.history } : {}),
-        localKey: async (projectId) => {
-          const resolved = await resolveLocalKey(projectId, fs.root);
-          duplicateOf = resolved.duplicateOf;
-          return resolved.localKey;
-        },
       });
-      await show(session, duplicateOf);
+      await show(session);
     };
 
     /** Runs `job` with `busy` set; failures become `error`. */
@@ -394,8 +360,8 @@ export function createAppStore(platform: AppPlatform) {
             throw new Error('This browser cannot store projects.');
           }
           if (!location) return;
+          // No starter collection: the import itself becomes the project's only collection.
           const fs = await platform.openProjectFs(location);
-          if (!(await isPigeonProject(fs))) await initializeProject(fs, name);
           await openSession(fs);
           set({ pendingImport: [picked] });
         }),

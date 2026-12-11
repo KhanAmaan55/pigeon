@@ -261,7 +261,7 @@
       }),
     );
     await waitFor('Save for Commit toast', () => (text('toast') ?? '').includes('Wrote'));
-    const path = 'collections/smoke/ping.request.json';
+    const path = 'smoke.postman_collection.json';
     const onDisk = new TextDecoder().decode(
       await invoke('project_fs_read', { root: PROJECT_ROOT, path }),
     );

@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 import type { MemoryPlatform } from '@pigeon/platform';
+import { projectIdentity } from '@pigeon/formats';
 import { createMemoryPlatform, MemoryFs, MockTransport } from '@pigeon/platform';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -46,14 +47,51 @@ async function copyInto(fs: MemoryFs, local: string, prefix = ''): Promise<void>
   }
 }
 
+/** The fixture opens from a memory folder named `basic`: the project's name. */
 async function fixturePlatform(
   transport = new MockTransport(),
 ): Promise<{ platform: MemoryPlatform; fs: MemoryFs }> {
   const platform = createMemoryPlatform({ transport, os: 'macos' });
-  const fs = new MemoryFs();
+  const fs = new MemoryFs({ id: 'basic' });
   await copyInto(fs, fixtureDirectory);
   platform.projects.pickResult = platform.projects.add(fs);
   return { platform, fs };
+}
+
+/** The project id of the fixture: a hash of its location (file-format.md §1). */
+const basicProjectId = async () => (await projectIdentity({ kind: 'memory', id: 'basic' })).id;
+
+/** Memory folders get a random id; Create project names its folder (`pigeon`) like the desktop. */
+function namedFolders(platform: MemoryPlatform): void {
+  platform.projects.createProject = async (name) =>
+    platform.projects.add(new MemoryFs({ id: name }));
+}
+
+interface PostmanItem {
+  id?: string;
+  name: string;
+  item?: PostmanItem[];
+  response?: Array<Record<string, unknown>>;
+  event?: Array<Record<string, unknown>>;
+  _pigeon?: Record<string, unknown>;
+  [key: string]: unknown;
+}
+
+/** Item `id` (folder or request) of a collection file, as written. */
+async function collectionItem(
+  fs: MemoryFs,
+  file: string,
+  id: string,
+): Promise<PostmanItem | undefined> {
+  const find = (items: readonly PostmanItem[]): PostmanItem | undefined => {
+    for (const item of items) {
+      if (item.id === id) return item;
+      const found = find(item.item ?? []);
+      if (found) return found;
+    }
+    return undefined;
+  };
+  return find((JSON.parse(await fs.readText(file)) as { item: PostmanItem[] }).item);
 }
 
 /** Method + name of each explorer row (badges such as JS or example counts left out). */
@@ -75,20 +113,64 @@ describe('opening a project', () => {
     await user.click(screen.getByTestId('open-folder'));
 
     await waitFor(() => expect(screen.getByTestId('explorer')).toBeTruthy());
-    expect(screen.getByTestId('project-tab').textContent).toContain('Basic project');
+    // The project is its folder: named after it, collections listed by file name.
+    expect(screen.getByTestId('project-tab').textContent).toContain('basic');
+    expect(screen.getByTestId('explorer-project-name').textContent).toBe('basic');
     expect(names()).toEqual([
+      'Billing API',
+      'GETGet invoices',
+      'POSTPay invoice',
       'Users API',
       'GETList users',
       'Admin',
       'POSTCreate user',
-      'Billing API',
-      'GETGet invoices',
-      'POSTPay invoice',
     ]);
 
     await user.click(screen.getByText('Admin'));
     await user.click(screen.getByText('Nested'));
-    expect(names().slice(2, 6)).toEqual(['Admin', 'DELDelete user', 'Nested', 'GETGet audit log']);
+    expect(names().slice(5, 9)).toEqual(['Admin', 'DELDelete user', 'Nested', 'GETGet audit log']);
+  });
+
+  it('opens a folder of Postman files directly, with its collection and environment', async () => {
+    const platform = createMemoryPlatform({ os: 'macos' });
+    const fs = new MemoryFs({ id: 'postman-export' });
+    await fs.writeFileAtomic(
+      'Shop.postman_collection.json',
+      JSON.stringify({
+        info: {
+          _postman_id: 'shop',
+          name: 'Shop',
+          schema: 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json',
+        },
+        item: [{ name: 'List orders', request: { method: 'GET', url: '{{host}}/orders' } }],
+      }),
+    );
+    await fs.writeFileAtomic(
+      'Local.postman_environment.json',
+      JSON.stringify({
+        id: 'local',
+        name: 'Local',
+        values: [{ key: 'host', value: 'http://localhost:3000', enabled: true }],
+      }),
+    );
+    platform.projects.pickResult = platform.projects.add(fs);
+    render(<PigeonApp platform={platform} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('open-folder'));
+
+    await waitFor(() => expect(screen.getByTestId('explorer')).toBeTruthy());
+    expect(screen.queryByTestId('init-project-dialog')).toBeNull();
+    expect(screen.getByTestId('explorer-project-name').textContent).toBe('postman-export');
+    expect(names()).toEqual(['Shop', 'GETList orders']);
+    fireEvent.click(screen.getByTestId('activity-environments'));
+    expect(
+      (await screen.findAllByTestId('environment-item')).map((item) => item.textContent),
+    ).toContain('Local');
+    // Nothing is written on open.
+    expect((await fs.list('')).map((entry) => entry.path)).toEqual([
+      'Local.postman_environment.json',
+      'Shop.postman_collection.json',
+    ]);
   });
 
   it('opens a request in a tab and sends it with the project context', async () => {
@@ -114,7 +196,7 @@ describe('opening a project', () => {
     await waitFor(() => expect(transport.requests).toHaveLength(1));
     const sent = transport.requests[0]!;
     expect(sent.url).toBe('https://billing.example.test/invoices/inv_1/pay');
-    expect(sent.meta.projectId).toBe('project-basic');
+    expect(sent.meta.projectId).toBe(await basicProjectId());
     expect(sent.body?.kind).toBe('file');
     expect(platform.pickedFiles.size).toBe(0);
 
@@ -122,64 +204,74 @@ describe('opening a project', () => {
     expect(screen.getByTestId('welcome')).toBeTruthy();
     expect(screen.getByTestId('scratch-tab').textContent).toBe('Scratch request');
   });
-  it('marks broken files and shows their error instead of the editor', async () => {
+  it('marks a broken collection file with its error and keeps the rest usable', async () => {
     const { platform, fs } = await fixturePlatform();
-    await fs.writeFileAtomic('collections/billing/refund.request.json', '<<<<<<< HEAD\n{');
+    await fs.writeFileAtomic('refunds.postman_collection.json', '<<<<<<< HEAD\n{');
     render(<PigeonApp platform={platform} />);
     const user = userEvent.setup();
     await user.click(screen.getByTestId('open-folder'));
 
-    const broken = await screen.findByText('refund');
+    const broken = await screen.findByText('refunds');
     const row = broken.closest('[data-testid="explorer-item"]') as HTMLElement;
-    expect(within(row).getByTestId('explorer-broken')).toBeTruthy();
-    await user.click(broken);
-    expect(screen.getByTestId('broken-file-panel').textContent).toContain(
-      'collections/billing/refund.request.json',
+    expect(row.getAttribute('data-kind')).toBe('collection');
+    expect(within(row).getByTestId('explorer-broken').getAttribute('aria-label')).toMatch(
+      /^Broken file: ./,
     );
     await user.click(screen.getByText('Get invoices'));
-    expect(screen.queryByTestId('broken-file-panel')).toBeNull();
     expect((screen.getByTestId('url-input') as HTMLInputElement).value).toContain(
       'invoices?status=open',
     );
   });
 
-  it('offers to initialize a folder without pigeon.json', async () => {
+  it('offers to start a project in a folder without Postman files', async () => {
     const platform = createMemoryPlatform();
-    const fs = new MemoryFs();
+    const fs = new MemoryFs({ id: 'repo' });
     await fs.writeFileAtomic('README.md', '# repo');
+    // Other JSON files don't make a project.
+    await fs.writeFileAtomic('package.json', '{}');
     platform.projects.pickResult = platform.projects.add(fs);
     render(<PigeonApp platform={platform} />);
     const user = userEvent.setup();
 
     await user.click(screen.getByTestId('open-folder'));
     const dialog = await screen.findByTestId('init-project-dialog');
+    expect(within(dialog).getByText('Start a Pigeon project here?')).toBeTruthy();
     const name = within(dialog).getByTestId('init-project-name');
     await user.clear(name);
     await user.type(name, 'Repo API');
     await user.click(within(dialog).getByTestId('init-project-confirm'));
 
     await waitFor(() => expect(screen.getByTestId('explorer')).toBeTruthy());
+    // One collection file named after the entered name; the project keeps the folder's name.
     expect((await fs.list('')).map((entry) => entry.path)).toEqual([
-      '.gitattributes',
-      'INSTRUCTIONS.md',
       'README.md',
-      'collections',
-      'environments',
-      'examples',
-      'pigeon.json',
+      'package.json',
+      'repo-api.postman_collection.json',
     ]);
-    expect(screen.getByTestId('explorer-project-name').textContent).toBe('Repo API');
+    expect(screen.getByTestId('explorer-project-name').textContent).toBe('repo');
+    expect(names()).toEqual(['Repo API']);
   });
 
   it('creates a project and reopens it from the recent list after a restart', async () => {
     const platform = createMemoryPlatform();
+    namedFolders(platform);
     const first = render(<PigeonApp platform={platform} />);
     const user = userEvent.setup();
-    // No name to type (PIGN-062): straight to the location, a project named "pigeon".
+    // No name to type (PIGN-062): straight to the location, a `pigeon` folder.
     await user.click(screen.getByTestId('create-project'));
     expect(screen.queryByTestId('create-project-name')).toBeNull();
     await waitFor(() => expect(screen.getByTestId('project-tab').textContent).toContain('pigeon'));
     expect(screen.getByTestId('explorer-project-name').textContent).toBe('pigeon');
+    // It holds one empty collection named "pigeon", and nothing else.
+    const fs = (await platform.openProjectFs({ kind: 'memory', id: 'pigeon' })) as MemoryFs;
+    expect((await fs.list('', { recursive: true })).map((entry) => entry.path)).toEqual([
+      'pigeon.postman_collection.json',
+    ]);
+    expect(JSON.parse(await fs.readText('pigeon.postman_collection.json'))).toMatchObject({
+      info: { name: 'pigeon' },
+      item: [],
+    });
+    expect(names()).toEqual(['pigeon']);
     first.unmount();
 
     // A new app over the same local state, as after a restart.
@@ -217,7 +309,8 @@ describe('app store', () => {
   it('keeps at most ten recent projects, most recent first, without duplicates', async () => {
     const platform = createMemoryPlatform();
     const store = createAppStore(platform);
-    const fss = Array.from({ length: 12 }, () => new MemoryFs());
+    // A project is named after its folder.
+    const fss = Array.from({ length: 12 }, (_, index) => new MemoryFs({ id: `P${index}` }));
     for (const [index, fs] of fss.entries()) {
       platform.projects.pickResult = platform.projects.add(fs);
       await store.getState().openFolder();
@@ -244,23 +337,32 @@ describe('app store', () => {
 describe('explorer tree', () => {
   it('flattens expanded containers and attaches file problems', async () => {
     const { fs } = await fixturePlatform();
-    await fs.writeFileAtomic('collections/billing/x.request.json', '{');
+    await fs.writeFileAtomic('x.postman_collection.json', '{');
     const { readProject } = await import('@pigeon/formats');
     const { model, problems } = await readProject(fs);
-    const rows = flattenTree(model, { 'billing-collection': true }, problems);
+    const rows = flattenTree(model, { 'users-collection': true, 'admin-folder': true }, problems);
     expect(rows.map((row) => [row.name, row.depth, row.expanded])).toEqual([
-      ['Users API', 0, false],
-      ['Billing API', 0, true],
-      ['Get invoices', 1, false],
-      ['Pay invoice', 1, false],
-      ['x', 1, false],
+      ['Billing API', 0, false],
+      ['Users API', 0, true],
+      ['List users', 1, false],
+      ['Admin', 1, true],
+      ['Delete user', 2, false],
+      ['Nested', 2, false],
+      ['Create user', 1, false],
+      ['x', 0, false],
     ]);
-    expect(rows[4]).toMatchObject({
+    // Every row of a collection is backed by the collection's file.
+    expect(new Set(rows.slice(1, 7).map((row) => row.path))).toEqual(
+      new Set(['users-api.postman_collection.json']),
+    );
+    expect(rows[0]!.path).toBe('billing.postman_collection.json');
+    expect(rows[7]).toMatchObject({
+      kind: 'collection',
       broken: true,
-      path: 'collections/billing/x.request.json',
-      parentId: 'billing-collection',
+      path: 'x.postman_collection.json',
     });
-    expect(rows[4]!.problem).toBeTruthy();
+    expect(rows[7]!.problem).toBeTruthy();
+    expect(rows[0]!.problem).toBeUndefined();
   });
 
   it('abbreviates long methods', () => {
@@ -288,7 +390,9 @@ describe('browser workspaces and project zips', () => {
     const platform = createMemoryPlatform({
       capabilities: { browserWorkspace: true, projectFolders: 'none' },
     });
-    platform.projects.createBrowserWorkspace = async () => platform.projects.add(new MemoryFs());
+    // A workspace is named like its folder (`browser-workspace` locations carry the name).
+    platform.projects.createBrowserWorkspace = async (name) =>
+      platform.projects.add(new MemoryFs({ id: name }));
     return platform;
   }
 
@@ -312,10 +416,10 @@ describe('browser workspaces and project zips', () => {
     await store.getState().createWorkspace('Shop API');
     const fs = store.getState().project!.session.fs;
     await fs.writeFileAtomic(
-      'collections/shop/collection.json',
-      '{"info":{"_postman_id":"c","name":"Shop"}}\n',
+      'shop.postman_collection.json',
+      '{"info":{"_postman_id":"c","name":"Shop"},"item":[]}\n',
     );
-    await fs.writeFileAtomic('collections/shop/notes.md', 'not exported');
+    await fs.writeFileAtomic('notes.md', 'not exported');
 
     await store.getState().exportProjectZip();
     const [saved] = platform.files.saved;
@@ -326,9 +430,14 @@ describe('browser workspaces and project zips', () => {
     expect(store.getState().error).toBeNull();
     const imported = store.getState().project!.session;
     expect(imported.fs).not.toBe(fs);
-    expect(imported.name).toBe('Shop API');
-    expect(imported.getWorkingModel().collections.map((c) => c.name)).toEqual(['Shop']);
-    expect(await imported.fs.exists('collections/shop/notes.md')).toBe(false);
+    // The new workspace is named after the zip.
+    expect(imported.name).toBe('shop-api');
+    // Collections are listed by file key: `shop` before `shop-api`.
+    expect(imported.getWorkingModel().collections.map((c) => c.name)).toEqual(['Shop', 'Shop API']);
+    expect((await imported.fs.list('')).map((entry) => entry.path)).toEqual([
+      'shop-api.postman_collection.json',
+      'shop.postman_collection.json',
+    ]);
 
     platform.files.queuePick([{ name: 'bad.zip', bytes: new Uint8Array([1, 2]) }]);
     await store.getState().importProjectZip();
@@ -337,10 +446,10 @@ describe('browser workspaces and project zips', () => {
 
   it('reconnects folders that need permission again', async () => {
     const platform = createMemoryPlatform();
-    const fs = new MemoryFs();
+    const fs = new MemoryFs({ id: 'Repo' });
     await fs.writeFileAtomic(
-      'pigeon.json',
-      '{"pigeon":{"formatVersion":1},"id":"p","name":"Repo","collections":[]}',
+      'repo.postman_collection.json',
+      '{"info":{"_postman_id":"r","name":"Repo"},"item":[]}',
     );
     const location = platform.projects.add(fs);
     await platform.appState.set('app', 'recentProjects', [
@@ -461,6 +570,7 @@ describe('request tabs (PIGN-016)', () => {
     const transport = new MockTransport().on({ url: /invoices\/inv_1\/pay/ }, { body: 'ok' });
     const { fs, user } = await openFixture(transport);
     await fs.writeFileAtomic('fixtures/receipt.pdf', new Uint8Array([1, 2, 3]));
+    await fs.writeFileAtomic('README.md', '# notes');
     await user.dblClick(screen.getByText('Pay invoice'));
     // Radix tabs activate on focus (jsdom's 0×0 layout lets the panel library swallow mousedown).
     await act(async () => {
@@ -468,10 +578,8 @@ describe('request tabs (PIGN-016)', () => {
     });
     await user.click(screen.getByTestId('project-file-button'));
     const options = await screen.findAllByTestId('project-file-option');
-    expect(options.map((o) => o.textContent)).toEqual([
-      'collections/users-api/README.md',
-      'fixtures/receipt.pdf',
-    ]);
+    // The project's own Postman files are not offered.
+    expect(options.map((o) => o.textContent)).toEqual(['README.md', 'fixtures/receipt.pdf']);
     await user.click(options[1]!);
     expect(screen.getByTestId('file-chip').getAttribute('title')).toBe(
       'fixtures/receipt.pdf (project file)',
@@ -516,7 +624,8 @@ describe('explorer CRUD (PIGN-017)', () => {
     // The new request opens pinned with the URL focused.
     await waitFor(() => expect(document.activeElement).toBe(screen.getByTestId('url-input')));
     expect(tabNames()).toEqual(['New Request']);
-    expect(names().slice(-3)).toEqual(['Orders', 'Ops', 'GETNew Request']);
+    // Collections are listed by file name: Orders lands between Billing and Users.
+    expect(names().slice(3, 7)).toEqual(['Orders', 'Ops', 'GETNew Request', 'Users API']);
     expect(row('New Request').getAttribute('data-unsaved')).toBe('true');
 
     await act(async () =>
@@ -524,7 +633,7 @@ describe('explorer CRUD (PIGN-017)', () => {
     );
     await menu('New Request', 'menu-rename');
     await renameTo(user, 'Create order');
-    expect(names().slice(-1)).toEqual(['GETCreate order']);
+    expect(names().slice(3, 6)).toEqual(['Orders', 'Ops', 'GETCreate order']);
     expect(tabNames()).toEqual(['Create order']);
   });
 
@@ -534,7 +643,8 @@ describe('explorer CRUD (PIGN-017)', () => {
     await user.click(screen.getByText('Billing API'));
     await user.keyboard('{Meta>}n{/Meta}');
     await waitFor(() => expect(tabNames()).toEqual(['New Request']));
-    expect(names().slice(-1)).toEqual(['GETNew Request']);
+    // The new request is Billing's last item, right before the next collection.
+    expect(names()[names().indexOf('Users API') - 1]).toBe('GETNew Request');
   });
 
   it('duplicates and deletes, closing the tabs of deleted requests', async () => {
@@ -573,17 +683,21 @@ describe('explorer CRUD (PIGN-017)', () => {
     // jsdom rows measure 0×0, so a drop lands in the middle: "inside" a folder, "after" a request.
     drag('Pay invoice', 'Admin');
     expect(names().slice(2, 7)).toEqual([
+      'Users API',
+      'GETList users',
       'Admin',
       'DELDelete user',
       'Nested',
-      'POSTPay invoice',
-      'POSTCreate user',
     ]);
+    expect(names().slice(7, 9)).toEqual(['POSTPay invoice', 'POSTCreate user']);
     drag('Admin', 'Nested');
-    expect(names()[2]).toBe('Admin');
+    expect(names()[4]).toBe('Admin');
     expect(names()).toContain('Nested');
     drag('Create user', 'List users');
-    expect(names().slice(0, 3)).toEqual(['Users API', 'GETList users', 'POSTCreate user']);
+    expect(names().slice(2, 5)).toEqual(['Users API', 'GETList users', 'POSTCreate user']);
+    // Collections keep their place (file name order).
+    drag('Users API', 'Billing API');
+    expect(names()[0]).toBe('Billing API');
   });
 
   it('filters by name and URL', async () => {
@@ -641,17 +755,16 @@ describe('drop rules', () => {
       parentId: 'billing-collection',
       index: 1,
     });
-    expect(
-      resolveDrop(session, 'billing-collection', {
-        kind: 'collection',
-        id: 'users-collection',
-        position: 'before',
-      }),
-    ).toEqual({
-      type: 'moveCollection',
-      id: 'billing-collection',
-      index: 0,
-    });
+    // Collections don't move: each is a file, listed by file name.
+    for (const position of ['before', 'after'] as const) {
+      expect(
+        resolveDrop(session, 'billing-collection', {
+          kind: 'collection',
+          id: 'users-collection',
+          position,
+        }),
+      ).toBeNull();
+    }
     expect(
       resolveDrop(session, 'billing-collection', {
         kind: 'folder',
@@ -677,7 +790,7 @@ describe('Save to local state (PIGN-018)', () => {
 
   it('saves an edit, restores it with its tabs after a restart, and leaves files alone', async () => {
     const { platform, fs } = await fixturePlatform();
-    const before = await fs.readText('collections/billing/get-invoices.request.json');
+    const before = await fs.readText('billing.postman_collection.json');
     const first = await start(platform);
     await first.user.click(screen.getByTestId('open-folder'));
     await first.user.dblClick(await screen.findByText('Get invoices'));
@@ -690,7 +803,7 @@ describe('Save to local state (PIGN-018)', () => {
     await first.user.keyboard('{Meta>}s{/Meta}');
     await waitFor(() => expect(screen.queryByTestId('request-tab-unsaved')).toBeNull());
     expect(badge('Get invoices')).toBe('M');
-    expect(await fs.readText('collections/billing/get-invoices.request.json')).toBe(before);
+    expect(await fs.readText('billing.postman_collection.json')).toBe(before);
     await act(async () => {
       await useAppStoreFlush(platform);
     });
@@ -796,7 +909,7 @@ describe('Save for Commit & Pending Changes (PIGN-019)', () => {
     const item = await screen.findByTestId('pending-changes-item');
     expect(item.textContent).toContain('Get invoices');
     const file = await screen.findByTestId('pending-file');
-    expect(file.textContent).toBe('Mcollections/billing/get-invoices.request.json');
+    expect(file.textContent).toBe('Mbilling.postman_collection.json');
     await user.click(file);
     const diff = await screen.findByTestId('diff-view');
     expect(within(diff).getAllByText(/status=open&archived&page=/).length).toBeGreaterThan(0);
@@ -805,45 +918,24 @@ describe('Save for Commit & Pending Changes (PIGN-019)', () => {
 
     await user.click(screen.getByTestId('commit-selected'));
     await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Wrote 1 file'));
-    expect(await fs.readText('collections/billing/get-invoices.request.json')).toContain(
-      '&commit=1',
-    );
+    const written = await fs.readText('billing.postman_collection.json');
+    expect(written).toContain('&commit=1');
+    // Postman's own layout: tab-indented with a final newline.
+    expect(written).toMatch(/^\{\n\t"info": \{/);
+    expect(written.endsWith('}\n')).toBe(true);
+    expect(await fs.exists('pigeon.json')).toBe(false);
     expect(screen.getByTestId('pending-empty').textContent).toContain(
       'Everything is written to files',
     );
     expect(screen.queryByTestId('pending-count')).toBeNull();
   });
 
-  it('renames the project from the explorer; pigeon.json changes on Save for Commit (PIGN-062)', async () => {
-    const { fs, user } = await openFixture();
-    await user.click(screen.getByTestId('rename-project'));
-    const input = screen.getByTestId('project-rename-input') as HTMLInputElement;
-    expect(input.value).toBe('Basic project');
-    await act(async () => input.focus());
-    await user.keyboard('{Control>}a{/Control}Billing API{Enter}');
-
-    expect(screen.getByTestId('explorer-project-name').textContent).toBe('Billing API');
-    expect(screen.getByTestId('project-tab').textContent).toContain('Billing API');
-    expect(JSON.parse(await fs.readText('pigeon.json')).name).toBe('Basic project');
-
-    await user.click(screen.getByTestId('activity-pending'));
-    expect((await screen.findByTestId('pending-file')).textContent).toBe('Mpigeon.json');
-    await user.click(screen.getByTestId('commit-selected'));
-    await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Wrote 1 file'));
-    expect(JSON.parse(await fs.readText('pigeon.json')).name).toBe('Billing API');
-  });
-
-  it('keeps the project name when the rename is cancelled or empty (PIGN-062)', async () => {
-    const { user } = await openFixture();
-    await user.dblClick(screen.getByTestId('explorer-project-name'));
-    await act(async () => screen.getByTestId('project-rename-input').focus());
-    await user.keyboard('{Control>}a{/Control}Other{Escape}');
-    expect(screen.getByTestId('explorer-project-name').textContent).toBe('Basic project');
-    await user.click(screen.getByTestId('rename-project'));
-    await act(async () => screen.getByTestId('project-rename-input').focus());
-    await user.keyboard('{Control>}a{/Control}{Backspace}{Enter}');
-    expect(screen.getByTestId('explorer-project-name').textContent).toBe('Basic project');
-    expect(screen.queryByTestId('pending-count')).toBeNull();
+  it('has no project rename: the project is its folder', async () => {
+    await openFixture();
+    expect(screen.getByTestId('explorer-project-name').textContent).toBe('basic');
+    expect(screen.queryByTestId('rename-project')).toBeNull();
+    fireEvent.doubleClick(screen.getByTestId('explorer-project-name'));
+    expect(screen.queryByTestId('project-rename-input')).toBeNull();
   });
 
   it('renaming back leaves nothing to save or commit (PIGN-063)', async () => {
@@ -867,21 +959,25 @@ describe('Save for Commit & Pending Changes (PIGN-019)', () => {
     expect(screen.queryByTestId('close-project-dialog')).toBeNull();
   });
 
-  it('shows renames as R and lets changes be discarded', async () => {
+  it('shows a renamed request as a change of its collection file and lets it be discarded', async () => {
     const { fs, user } = await openFixture();
+    const before = await fs.readText('billing.postman_collection.json');
     fireEvent.contextMenu(screen.getByText('Pay invoice'));
     fireEvent.click(await screen.findByTestId('menu-rename'));
     await act(async () => screen.getByTestId('explorer-rename-input').focus());
     await user.keyboard('{Control>}a{/Control}Settle invoice{Enter}');
     await user.click(screen.getByTestId('activity-pending'));
+    // A request has no file of its own: renaming it changes its collection's file, never a path.
     await waitFor(() =>
-      expect(screen.getAllByTestId('pending-file').map((f) => f.textContent)).toContain(
-        'Rcollections/billing/pay-invoice.request.json → collections/billing/settle-invoice.request.json',
-      ),
+      expect(screen.getAllByTestId('pending-file').map((f) => f.textContent)).toEqual([
+        'Mbilling.postman_collection.json',
+      ]),
     );
     await user.click(screen.getByTestId('discard-selected'));
     await screen.findByTestId('pending-empty');
-    expect(await fs.exists('collections/billing/pay-invoice.request.json')).toBe(true);
+    fireEvent.click(screen.getByTestId('activity-collections'));
+    expect(await screen.findByText('Pay invoice')).toBeTruthy();
+    expect(await fs.readText('billing.postman_collection.json')).toBe(before);
   });
 
   it('commits the active request with Cmd/Ctrl+Shift+S', async () => {
@@ -891,9 +987,7 @@ describe('Save for Commit & Pending Changes (PIGN-019)', () => {
     await user.keyboard('&shortcut=1');
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
     await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Wrote 1 file'));
-    expect(await fs.readText('collections/users-api/list-users.request.json')).toContain(
-      'shortcut=1',
-    );
+    expect(await fs.readText('users-api.postman_collection.json')).toContain('shortcut=1');
     expect(screen.queryByTestId('request-tab-unsaved')).toBeNull();
   });
 });
@@ -931,7 +1025,7 @@ describe('external changes & conflicts (PIGN-020)', () => {
     await screen.findByTestId('explorer');
     return { platform, fs, user };
   }
-  const PAY = 'collections/billing/pay-invoice.request.json';
+  const PAY = 'billing.postman_collection.json';
   const urlInput = () => screen.getByTestId('url-input') as HTMLInputElement;
   const editFile = async (fs: MemoryFs, from: string, to: string) =>
     fs.writeFileAtomic(PAY, (await fs.readText(PAY)).replace(from, to));
@@ -1000,20 +1094,21 @@ describe('external changes & conflicts (PIGN-020)', () => {
 describe('multiple projects (PIGN-021)', () => {
   async function twoProjects() {
     const platform = createMemoryPlatform({ os: 'macos' });
-    const basic = new MemoryFs();
+    const basic = new MemoryFs({ id: 'basic' });
     await copyInto(basic, fixtureDirectory);
-    const other = new MemoryFs();
+    const other = new MemoryFs({ id: 'other-api' });
     await other.writeFileAtomic(
-      'pigeon.json',
-      '{"pigeon":{"formatVersion":1},"id":"other","name":"Other API","collections":["shop"]}',
-    );
-    await other.writeFileAtomic(
-      'collections/shop/collection.json',
-      '{"info":{"_postman_id":"shop","name":"Shop"}}',
-    );
-    await other.writeFileAtomic(
-      'collections/shop/get-invoices.request.json',
-      '{"id":"get-invoices","name":"Get invoices","request":{"method":"GET","url":"/other"}}',
+      'shop.postman_collection.json',
+      JSON.stringify({
+        info: { _postman_id: 'shop', name: 'Shop' },
+        item: [
+          {
+            id: 'get-invoices',
+            name: 'Get invoices',
+            request: { method: 'GET', url: '/other' },
+          },
+        ],
+      }),
     );
     const locations = [platform.projects.add(basic), platform.projects.add(other)];
     return { platform, basic, other, locations };
@@ -1042,8 +1137,8 @@ describe('multiple projects (PIGN-021)', () => {
     await user.dblClick(await screen.findByText('Get invoices'));
     expect(urlInput().value).toBe('/other');
     expect(projectTabs()).toEqual([
-      ['Basic project', 'false'],
-      ['Other API', 'true'],
+      ['basic', 'false'],
+      ['other-api', 'true'],
     ]);
 
     // From the URL field (jsdom may leave focus on a resize handle, which handles arrows itself).
@@ -1061,8 +1156,8 @@ describe('multiple projects (PIGN-021)', () => {
     await user.click(await screen.findByTestId('open-folder'));
     await waitFor(() =>
       expect(projectTabs()).toEqual([
-        ['Basic project', 'true'],
-        ['Other API', 'false'],
+        ['basic', 'true'],
+        ['other-api', 'false'],
       ]),
     );
   });
@@ -1088,45 +1183,44 @@ describe('multiple projects (PIGN-021)', () => {
     render(<PigeonApp platform={platform} />);
     await waitFor(() =>
       expect(projectTabs()).toEqual([
-        ['Basic project', 'true'],
-        ['Other API', 'false'],
+        ['basic', 'true'],
+        ['other-api', 'false'],
       ]),
     );
   });
 
-  it('opens a copied folder with the same id with separate local state and a banner', async () => {
+  it('gives a copied folder its own id and local state, without a banner', async () => {
     const platform = createMemoryPlatform();
-    const original = new MemoryFs();
+    const original = new MemoryFs({ id: 'basic' });
     await copyInto(original, fixtureDirectory);
-    const copy = new MemoryFs();
+    const copy = new MemoryFs({ id: 'basic-copy' });
     await copyInto(copy, fixtureDirectory);
-    render(<PigeonApp platform={platform} />);
+    const appStore = createAppStore(platform);
+    render(<PigeonApp platform={platform} appStore={appStore} />);
     const user = userEvent.setup();
     platform.projects.pickResult = platform.projects.add(original);
     await user.click(screen.getByTestId('open-folder'));
     await screen.findByTestId('explorer');
-    expect(screen.queryByTestId('duplicate-project-banner')).toBeNull();
 
     fireEvent.click(screen.getByTestId('add-project'));
     platform.projects.pickResult = platform.projects.add(copy);
     await user.click(await screen.findByTestId('open-folder'));
-    expect(await screen.findByTestId('duplicate-project-banner')).toBeTruthy();
+    await waitFor(() => expect(appStore.getState().projects).toHaveLength(2));
+    expect(screen.queryByTestId('duplicate-project-banner')).toBeNull();
+    const [first, second] = appStore.getState().projects.map((p) => p.session.id);
+    // The id is a hash of the location, so the same files in two folders are two projects.
+    expect(first).toBe(await basicProjectId());
+    expect(second).toBe((await projectIdentity({ kind: 'memory', id: 'basic-copy' })).id);
+    expect(second).not.toBe(first);
+    expect(first).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+
     await user.dblClick(screen.getByText('Get invoices'));
     await act(async () => urlInput().focus());
     await user.keyboard('&copy{Meta>}s{/Meta}');
-    await waitFor(async () => {
-      const keys = (
-        await Promise.all(
-          ['project-basic', 'project-basic@'].map((k) =>
-            platform.appState.get(`project:${k}`, 'state'),
-          ),
-        )
-      ).map(Boolean);
-      expect(keys[0]).toBe(false);
-    });
-
-    await user.click(screen.getByTestId('regenerate-project-id'));
-    expect(screen.getByTestId('pending-count').textContent).toBe('2');
+    await waitFor(async () =>
+      expect(await platform.appState.get(`project:${second}`, 'state')).toBeTruthy(),
+    );
+    expect(await platform.appState.get(`project:${first}`, 'state')).toBeFalsy();
   });
 
   it('asks before closing a project with unsaved changes', async () => {
@@ -1187,7 +1281,7 @@ describe('environments (PIGN-022)', () => {
 
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
     await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Wrote 1 file'));
-    const file = await fs.readText('environments/local.postman_environment.json');
+    const file = await fs.readText('local.postman_environment.json');
     expect(file).toContain('"value": "http://localhost:3000"');
     expect(file).not.toContain('4010');
   });
@@ -1195,7 +1289,7 @@ describe('environments (PIGN-022)', () => {
   it('selects an environment from the top bar, remembered per project', async () => {
     const { platform, fs, user } = await openFixture();
     await fs.writeFileAtomic(
-      'environments/staging.postman_environment.json',
+      'staging.postman_environment.json',
       '{"id":"stg","name":"Staging","values":[]}',
     );
     await act(async () => window.dispatchEvent(new Event('focus')));
@@ -1219,7 +1313,7 @@ describe('environments (PIGN-022)', () => {
     expect(
       (
         await platform.appState.get<{ selectedEnvironmentId: string }>(
-          'project:project-basic',
+          `project:${await basicProjectId()}`,
           'state',
         )
       )?.selectedEnvironmentId,
@@ -1229,7 +1323,7 @@ describe('environments (PIGN-022)', () => {
   it('shows a deleted environment as D until committed', async () => {
     const { fs, user } = await openFixture();
     await fs.writeFileAtomic(
-      'environments/dev.postman_environment.json',
+      'dev.postman_environment.json',
       '{"id":"dev","name":"Dev","values":[]}',
     );
     await act(async () => window.dispatchEvent(new Event('focus')));
@@ -1240,7 +1334,7 @@ describe('environments (PIGN-022)', () => {
     await user.keyboard('{Enter}');
     await user.click(await screen.findByTestId('save-all'));
     await waitFor(() => expect(screen.getByTestId('environment-badge').textContent).toBe('D'));
-    expect(await fs.exists('environments/dev.postman_environment.json')).toBe(true);
+    expect(await fs.exists('dev.postman_environment.json')).toBe(true);
   });
 });
 
@@ -1248,7 +1342,7 @@ describe('variable resolution & highlighting (PIGN-023)', () => {
   async function openWithEnvironments(transport = new MockTransport()) {
     const { platform, fs } = await fixturePlatform(transport);
     await fs.writeFileAtomic(
-      'environments/local.postman_environment.json',
+      'local.postman_environment.json',
       JSON.stringify({
         id: 'local',
         name: 'Local',
@@ -1259,7 +1353,7 @@ describe('variable resolution & highlighting (PIGN-023)', () => {
       }),
     );
     await fs.writeFileAtomic(
-      'environments/staging.postman_environment.json',
+      'staging.postman_environment.json',
       JSON.stringify({
         id: 'staging',
         name: 'Staging',
@@ -1376,7 +1470,7 @@ describe('collection variables & globals (PIGN-024)', () => {
   };
   const urlInput = () => screen.getByTestId('url-input') as HTMLInputElement;
 
-  it('uses collection variables, shows shadowing, and commits only collection.json', async () => {
+  it('uses collection variables, shows shadowing, and commits only the collection file', async () => {
     const { fs, user, transport } = await openFixture();
     await user.dblClick(screen.getByText('List users'));
     // The fixture's Users API collection defines baseUrl.
@@ -1395,9 +1489,7 @@ describe('collection variables & globals (PIGN-024)', () => {
     await typeInto(user, within(table).getAllByLabelText('Shared value')[1]!, '2');
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
     await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Wrote 1 file'));
-    expect(await fs.readText('collections/users-api/collection.json')).toContain(
-      '"key": "version"',
-    );
+    expect(await fs.readText('users-api.postman_collection.json')).toContain('"key": "version"');
 
     // Globals: lowest precedence; the env-less request still uses the collection value.
     fireEvent.click(screen.getByTestId('activity-environments'));
@@ -1425,9 +1517,7 @@ describe('collection variables & globals (PIGN-024)', () => {
     await typeInto(user, within(table).getAllByLabelText('Key').at(-1)!, 'token');
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
     await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Wrote 1 file'));
-    expect(
-      JSON.parse(await fs.readText('environments/globals.postman_globals.json')),
-    ).toMatchObject({
+    expect(JSON.parse(await fs.readText('globals.postman_globals.json'))).toMatchObject({
       values: [{ key: 'token', value: '', type: 'default', enabled: true }],
       _postman_variable_scope: 'globals',
     });
@@ -1438,7 +1528,7 @@ describe('secret variables (PIGN-025)', () => {
   async function openFixture(transport = new MockTransport().on({ url: /./ }, { body: 'ok' })) {
     const { platform, fs } = await fixturePlatform(transport);
     await fs.writeFileAtomic(
-      'environments/local.postman_environment.json',
+      'local.postman_environment.json',
       JSON.stringify({
         id: 'local',
         name: 'Local',
@@ -1472,7 +1562,7 @@ describe('secret variables (PIGN-025)', () => {
       'Bearer {{token}}',
     );
     expect(screen.queryByTestId('literal-secret-hint')).toBeNull();
-    expect(await platform.secrets.getAll('project-basic')).toEqual({
+    expect(await platform.secrets.getAll(await basicProjectId())).toEqual({
       'env:local\u0000token': 'live-token-123',
     });
 
@@ -1597,9 +1687,9 @@ describe('auth with inheritance (PIGN-026)', () => {
     fireEvent.change(within(section).getByTestId('auth-type'), { target: { value: 'noauth' } });
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
     await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Wrote 1 file'));
-    expect(JSON.parse(await fs.readText('collections/users-api/admin/folder.json'))).toMatchObject({
-      auth: { type: 'noauth' },
-    });
+    expect(
+      await collectionItem(fs, 'users-api.postman_collection.json', 'admin-folder'),
+    ).toMatchObject({ auth: { type: 'noauth' } });
 
     const explorer = screen.getByTestId('explorer');
     await user.click(within(explorer).getByText('Admin'));
@@ -1660,42 +1750,45 @@ describe('response examples (PIGN-027)', () => {
 
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
     await waitFor(() => expect(screen.getByTestId('toast').textContent).toContain('Wrote'));
-    const metadata = JSON.parse(
-      await fs.readText('examples/users-api/list-users/200-ok.example.json'),
-    ) as { header: Array<{ key: string }>; originalRequest: { url: { raw: string } } };
-    expect(metadata.header.map((h) => h.key)).toEqual(['Content-Type']);
-    expect(metadata.originalRequest.url.raw).toBe('{{baseUrl}}/users?limit=20');
-    expect(await fs.readText('examples/users-api/list-users/200-ok.body.json')).toBe(
-      '{\n  "users": [\n    {\n      "id": 1\n    }\n  ]\n}\n',
-    );
+    // Examples are written inline, as the request's Postman `response[]`.
+    const USERS = 'users-api.postman_collection.json';
+    const examples = async () =>
+      ((await collectionItem(fs, USERS, 'list-users'))?.response ?? []) as Array<{
+        name: string;
+        status: string;
+        code: number;
+        header: Array<{ key: string }>;
+        body: string;
+        originalRequest: { url: { raw: string } };
+      }>;
+    const [saved] = await examples();
+    expect(saved).toMatchObject({ name: '200 OK', code: 200, status: 'OK' });
+    expect(saved!.header.map((h) => h.key)).toEqual(['Content-Type']);
+    expect(saved!.originalRequest.url.raw).toBe('{{baseUrl}}/users?limit=20');
+    expect(JSON.parse(saved!.body)).toEqual({ users: [{ id: 1 }] });
+    expect((await fs.list('')).map((entry) => entry.path)).toEqual([
+      'billing.postman_collection.json',
+      USERS,
+    ]);
 
     // Open it: read-only until Edit.
     fireEvent.click(row);
     const view = await screen.findByTestId('example-view');
     expect(within(view).getByTestId('example-status-line').textContent).toBe('200 OK');
-    expect(within(view).getByTestId('example-file').textContent).toContain(
-      'examples/users-api/list-users/200-ok.example.json',
-    );
+    expect(within(view).getByTestId('example-file').textContent).toBe(USERS);
     expect(within(view).queryByTestId('example-status')).toBeNull();
     fireEvent.click(within(view).getByTestId('example-edit-toggle'));
     const status = within(view).getByTestId('example-status');
     await act(async () => status.focus());
     await user.keyboard('{Backspace}{Backspace}Fine');
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
-    await waitFor(async () =>
-      expect(
-        JSON.parse(await fs.readText('examples/users-api/list-users/200-ok.example.json')),
-      ).toMatchObject({ status: 'Fine' }),
-    );
+    await waitFor(async () => expect((await examples())[0]).toMatchObject({ status: 'Fine' }));
 
-    // Delete from the view: the tab closes, the commit removes both files.
+    // Delete from the view: the tab closes, the commit removes it from the collection file.
     fireEvent.click(within(screen.getByTestId('example-view')).getByTestId('example-delete'));
     expect(screen.queryByTestId('example-view')).toBeNull();
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
-    await waitFor(async () =>
-      expect(await fs.exists('examples/users-api/list-users/200-ok.example.json')).toBe(false),
-    );
-    expect(await fs.exists('examples/users-api/list-users/200-ok.body.json')).toBe(false);
+    await waitFor(async () => expect(await examples()).toEqual([]));
   });
 
   it('keeps the volatile header list editable in Settings', async () => {
@@ -1753,17 +1846,22 @@ describe('Postman collection import (PIGN-028)', () => {
     await user.click(within(dialog).getByTestId('import-write'));
 
     await waitFor(() => expect(screen.queryByTestId('import-dialog')).toBeNull());
-    expect(screen.getByTestId('toast').textContent).toMatch(
-      /Imported 1 request; wrote \d+ files\./,
-    );
+    expect(screen.getByTestId('toast').textContent).toMatch(/Imported 1 request; wrote 1 file\./);
     expect(names()).toContain('Imported examples');
-    expect(JSON.parse(await fs.readText('pigeon.json')).collections).toEqual([
-      'users-api',
-      'billing',
-      'imported-examples',
+    // One new collection file, examples inline; collections stay listed by file name.
+    expect((await fs.list('')).map((entry) => entry.path)).toEqual([
+      'billing.postman_collection.json',
+      'imported-examples.postman_collection.json',
+      'users-api.postman_collection.json',
     ]);
-    expect(await fs.exists('collections/imported-examples/list-users.request.json')).toBe(true);
-    expect(await fs.exists('examples/imported-examples/list-users/200-ok.body.json')).toBe(true);
+    const imported = JSON.parse(await fs.readText('imported-examples.postman_collection.json')) as {
+      info: { name: string };
+      item: PostmanItem[];
+    };
+    expect(imported.info.name).toBe('Imported examples');
+    expect(imported.item.map((item) => [item.name, item.response?.length])).toEqual([
+      ['List users', 5],
+    ]);
   });
 
   it('imports as local drafts and rejects v1 files with a clear message', async () => {
@@ -1790,11 +1888,12 @@ describe('Postman collection import (PIGN-028)', () => {
       .getAllByTestId('explorer-item')
       .find((r) => r.textContent?.includes('Auth types'))!;
     expect(row.getAttribute('data-change')).toBe('created');
-    expect(await fs.exists('collections/auth-types/collection.json')).toBe(false);
+    expect(await fs.exists('auth-types.postman_collection.json')).toBe(false);
   });
 
   it('Welcome → Import Postman file creates a project named after the collection', async () => {
     const platform = createMemoryPlatform({ os: 'macos' });
+    namedFolders(platform);
     platform.files.queuePick([
       { name: 'legacy.v2.0.json', bytes: await postman('legacy.v2.0.json') },
     ]);
@@ -1807,7 +1906,13 @@ describe('Postman collection import (PIGN-028)', () => {
       'Detected: Postman Collection v2.0',
     );
     await user.click(within(dialog).getByTestId('import-write'));
-    await waitFor(() => expect(names()).toContain('Legacy v2.0'));
+    await waitFor(() => expect(names()).toContain('GETBearer'));
+    // The project holds the imported collection, once (no empty starter collection beside it).
+    const fs = (await platform.openProjectFs({ kind: 'memory', id: 'Legacy v2.0' })) as MemoryFs;
+    expect((await fs.list('')).map((entry) => entry.path)).toEqual([
+      'legacy-v2-0.postman_collection.json',
+    ]);
+    expect(names().filter((name) => name === 'Legacy v2.0')).toHaveLength(1);
   });
 });
 
@@ -1911,16 +2016,14 @@ describe('Apidog environment import (PIGN-048)', () => {
     expect(screen.getByTestId('toast').textContent).toMatch(
       /^Imported 1 environment; wrote \d+ files?\.$/,
     );
-    const written = JSON.parse(
-      await fs.readText('environments/wallet-local.postman_environment.json'),
-    );
+    const written = JSON.parse(await fs.readText('wallet-local.postman_environment.json'));
     expect(written.values.map((v: { key: string }) => v.key).slice(0, 3)).toEqual([
       'host',
       'host_1523599',
       'apiKey',
     ]);
     expect(JSON.stringify(written)).not.toContain('example-api-key-1111');
-    expect(Object.values(await platform.secrets.getAll('project-basic'))).toContain(
+    expect(Object.values(await platform.secrets.getAll(await basicProjectId()))).toContain(
       'example-api-key-1111',
     );
   });
@@ -1956,9 +2059,9 @@ describe('Apidog environment import (PIGN-048)', () => {
     await user.click(within(dialog).getByTestId('import-write'));
     await waitFor(() => expect(screen.queryByTestId('import-dialog')).toBeNull());
     expect(screen.getByTestId('toast').textContent).toMatch(/^Imported 2 environments; wrote/);
-    expect(
-      await fs.readText('environments/airport-gap-environment.postman_environment.json'),
-    ).toContain('https://airportgap.com/api');
+    expect(await fs.readText('airport-gap-environment.postman_environment.json')).toContain(
+      'https://airportgap.com/api',
+    );
   });
 
   it('shows the fallback message for an Apidog file it cannot read', async () => {
@@ -2026,11 +2129,11 @@ describe('Postman environments import/export (PIGN-030)', () => {
     expect(screen.getByTestId('toast').textContent).toMatch(
       /^Imported 9 requests, 2 environments; wrote \d+ files\.$/,
     );
-    const staging = JSON.parse(await fs.readText('environments/staging.postman_environment.json'));
+    const staging = JSON.parse(await fs.readText('staging.postman_environment.json'));
     expect(staging.values.find((v: { key: string }) => v.key === 'token')).toMatchObject({
       value: '',
     });
-    expect(await platform.secrets.getAll('project-basic')).toMatchObject({
+    expect(await platform.secrets.getAll(await basicProjectId())).toMatchObject({
       'env:5c1a6f3e-staging\u0000token': 'staging-secret-token',
     });
 
@@ -2092,7 +2195,7 @@ describe('scripts tab (PIGN-031)', () => {
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
     await waitFor(async () =>
       expect(
-        JSON.parse(await fs.readText('collections/users-api/list-users.request.json')).event[0],
+        (await collectionItem(fs, 'users-api.postman_collection.json', 'list-users'))?.event?.[0],
       ).toMatchObject({ listen: 'prerequest', disabled: true }),
     );
   });
@@ -2293,7 +2396,7 @@ describe('field rules (PIGN-035)', () => {
     return { fs, user, send };
   }
 
-  it('Mark optional turns a removed field into a warning and is committed to compare.json', async () => {
+  it('Mark optional turns a removed field into a warning and is committed with the request', async () => {
     const { fs, user, send } = await setup();
     await send({ id: 1, name: 'Ada', meta: { at: 1 } }, 'fail');
     fireEvent.click(screen.getByTestId('finding-mark-optional'));
@@ -2303,11 +2406,11 @@ describe('field rules (PIGN-035)', () => {
     expect(screen.getByTestId('compare-finding-message').textContent).toContain('relaxed by rule');
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
     await waitFor(async () =>
-      expect(JSON.parse(await fs.readText('examples/users-api/list-users/compare.json'))).toEqual({
-        pigeonCompare: 1,
-        requestId: 'list-users',
-        rules: [{ path: '$.email', optional: true }],
-      }),
+      expect(
+        (await collectionItem(fs, 'users-api.postman_collection.json', 'list-users'))?._pigeon?.[
+          'compare'
+        ],
+      ).toEqual({ rules: [{ path: '$.email', optional: true }] }),
     );
   });
 
@@ -2325,7 +2428,7 @@ describe('field rules (PIGN-035)', () => {
     expect(screen.getAllByTestId('compare-finding').length).toBeGreaterThan(before);
   });
 
-  it('rejects invalid rule paths inline and applies project rules from Settings', async () => {
+  it('rejects invalid rule paths inline and applies a request rule', async () => {
     const { user, send } = await setup();
     await send({ id: 1, name: 'Ada', meta: { at: 1 } }, 'fail');
     const panel = screen.getByTestId('compare-rules');
@@ -2335,16 +2438,16 @@ describe('field rules (PIGN-035)', () => {
     await user.keyboard('email');
     expect(within(panel).getByTestId('rule-new-path-error').textContent).toMatch(/starts with \$/);
     expect((within(panel).getByTestId('rule-add') as HTMLButtonElement).disabled).toBe(true);
+    // No project-wide rules here: no section, no link to project settings.
+    expect(within(panel).queryByTestId('project-rules')).toBeNull();
+    expect(within(panel).queryByTestId('edit-project-rules')).toBeNull();
 
-    fireEvent.click(within(panel).getByTestId('edit-project-rules'));
-    const settings = await screen.findByTestId('project-comparison-settings');
-    const newPath = within(settings).getByTestId('rule-new-path');
-    await act(async () => newPath.focus());
-    await user.keyboard('$..email');
-    fireEvent.click(within(settings).getByTestId('rule-add'));
-    fireEvent.click(within(settings).getByTestId('rule-optional'));
-    fireEvent.click(within(settings).getByTestId('rule-ignore'));
-    fireEvent.click(screen.getByTestId('activity-collections'));
+    await act(async () => path.focus());
+    await user.keyboard('{Control>}a{/Control}$..email');
+    expect(within(panel).queryByTestId('rule-new-path-error')).toBeNull();
+    fireEvent.click(within(panel).getByTestId('rule-add'));
+    const rules = within(panel).getByTestId('request-rules');
+    fireEvent.click(within(rules).getByTestId('rule-ignore'));
     await send({ id: 1, name: 'Ada', meta: { at: 1 } }, 'pass');
   });
 });
@@ -2396,9 +2499,11 @@ describe('status, headers and values comparison (PIGN-036)', () => {
     await waitFor(() => expect(screen.getAllByTestId('compare-finding')).toHaveLength(1));
     await user.keyboard('{Meta>}{Shift>}s{/Shift}{/Meta}');
     await waitFor(async () =>
-      expect(JSON.parse(await fs.readText('examples/users-api/list-users/compare.json'))).toEqual({
-        pigeonCompare: 1,
-        requestId: 'list-users',
+      expect(
+        (await collectionItem(fs, 'users-api.postman_collection.json', 'list-users'))?._pigeon?.[
+          'compare'
+        ],
+      ).toEqual({
         status: 'class',
         body: { mode: 'values' },
         rules: [{ path: '$.updatedAt', dynamic: true }],
@@ -2450,7 +2555,9 @@ describe('accepting baselines (PIGN-037)', () => {
     fireEvent.click(await screen.findByTestId('menu-discard'));
     await user.click(screen.getByTestId('send-button'));
     await waitFor(() => expect(badge()).toBe('fail'));
-    expect(await fs.readText('examples/users-api/list-users/200-ok.body.json')).toContain('"name"');
+    const [baseline] =
+      (await collectionItem(fs, 'users-api.postman_collection.json', 'list-users'))?.response ?? [];
+    expect(JSON.parse(baseline!['body'] as string)).toEqual({ id: 1, name: 'Ada' });
   });
 
   it('pins, disables and re-enables the baseline; saves a new example with a unique name', async () => {

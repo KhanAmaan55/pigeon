@@ -62,8 +62,8 @@ function compare(session: ProjectSession, requestId: string, body: unknown) {
 }
 
 describe('field rules in comparisons (PIGN-035)', () => {
-  it('Mark optional: a removed field becomes a warning; the rule is committed to compare.json', async () => {
-    const { fs, session } = await open();
+  it('Mark optional: a removed field becomes a warning; the rule is committed to _pigeon.compare', async () => {
+    const { fs, appState, session } = await open();
     // The fixture's delete-user baseline has no body: give it one.
     session.apply({
       type: 'createExample',
@@ -94,17 +94,18 @@ describe('field rules in comparisons (PIGN-035)', () => {
     expect(relaxed.findings[0]).toMatchObject({ severity: 'warn', rule: { path: '$.reason' } });
 
     await session.saveForCommit();
-    expect(await fs.readText('examples/users-api/admin/delete-user/compare.json')).toBe(
-      `${JSON.stringify(
-        {
-          pigeonCompare: 1,
-          requestId: 'delete-user',
-          rules: [{ path: '$.reason', optional: true }],
-        },
-        null,
-        2,
-      )}\n`,
-    );
+    // The request item in the collection file carries the config, without file-only keys.
+    const file = JSON.parse(await fs.readText('users-api.postman_collection.json'));
+    const admin = file.item.find((item: { id: string }) => item.id === 'admin-folder');
+    expect(admin.item[0]).toMatchObject({ id: 'delete-user' });
+    expect(admin.item[0]._pigeon).toEqual({
+      compare: { rules: [{ path: '$.reason', optional: true }] },
+    });
+    const reopened = await ProjectSession.fromFs(fs, { appState });
+    expect(reopened.findRequest('delete-user')!.comparison).toMatchObject({
+      rules: [{ path: '$.reason', optional: true }],
+    });
+    expect(compare(reopened, 'delete-user', { id: 42 }).outcome).toBe('warn');
   });
 
   it('merges flags into an existing rule for the same path', () => {
@@ -116,31 +117,39 @@ describe('field rules in comparisons (PIGN-035)', () => {
   });
 
   it('project rules apply to every request; request body settings override project ones', async () => {
-    const { fs, appState, session } = await open();
-    session.apply({
-      type: 'setComparisonDefaults',
+    const { session } = await open();
+    // Project defaults are no longer read from files; effectiveComparison still merges them.
+    const project = {
       comparison: {
         body: { additionalFields: 'ignore' },
         rules: [{ path: '$..id', ignore: true }],
       },
-    });
+    };
+    const request = session.findRequest('list-users')!;
+    const effective = effectiveComparison(project, request);
+    // list-users' _pigeon.compare sets additionalFields: fail over the project's ignore.
+    expect(effective.body.additionalFields).toBe('fail');
+    expect(effective.rules.map((r) => r.path)).toEqual(['$..id', '$.meta', '$[*].nickname']);
+    const outcome = compareExecution(
+      request,
+      result([{ id: 'x', name: 'Ada Lovelace', big: 1 }]),
+      effective.body,
+      effective,
+    );
+    if (outcome?.kind !== 'compared') throw new Error('not compared');
+    expect(outcome.result.findings.find((f) => f.path === '$[0].id')?.severity).toBe('ignored');
+  });
+
+  it("reads a request's comparison config from _pigeon.compare and keeps unknown keys", async () => {
+    const { session } = await open();
+    expect(session.getWorkingModel().comparison).toBeUndefined();
     const effective = effectiveComparison(
       session.getWorkingModel(),
       session.findRequest('list-users')!,
     );
-    // list-users' compare.json sets additionalFields: fail over the project's ignore.
     expect(effective.body.additionalFields).toBe('fail');
-    expect(effective.rules.map((r) => r.path)).toEqual(['$..id', '$.meta', '$[*].nickname']);
-    const compared = compare(session, 'list-users', [{ id: 'x', name: 'Ada Lovelace', big: 1 }]);
-    expect(compared.findings.find((f) => f.path === '$[0].id')?.severity).toBe('ignored');
-
-    await session.saveForCommit();
-    expect(JSON.parse(await fs.readText('pigeon.json')).comparison).toEqual({
-      body: { additionalFields: 'ignore' },
-      rules: [{ path: '$..id', ignore: true }],
-    });
-    const reopened = await ProjectSession.fromFs(fs, { appState });
-    expect(reopened.getWorkingModel().comparison).toEqual(session.getWorkingModel().comparison);
+    expect(effective.rules.map((r) => r.path)).toEqual(['$.meta', '$[*].nickname']);
+    expect(session.findRequest('list-users')!.comparison?.extra).toEqual({ 'x-compare': 'kept' });
   });
 
   it('baseline modes: none disables, example pins one', async () => {

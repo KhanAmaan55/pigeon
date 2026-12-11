@@ -1,4 +1,4 @@
-import { CircleCheck, CircleX, Info, TriangleAlert } from 'lucide-react';
+import { CircleCheck, CircleX, Info, TriangleAlert, X } from 'lucide-react';
 import type { HTMLAttributes, ReactNode } from 'react';
 
 import type { Tone } from './Badge';
@@ -18,6 +18,7 @@ const tones: Record<CalloutTone, { box: string; icon: string; Icon: typeof Info 
 export function Callout({
   tone = 'neutral',
   icon,
+  onDismiss,
   className,
   children,
   ...props
@@ -25,6 +26,8 @@ export function Callout({
   tone?: CalloutTone;
   /** Replaces the tone's icon; `null` for none. */
   icon?: ReactNode;
+  /** Shows a close button that calls this. */
+  onDismiss?: () => void;
   children: ReactNode;
 }) {
   const { box, icon: iconClass, Icon } = tones[tone];
@@ -39,6 +42,16 @@ export function Callout({
         icon
       )}
       <div className="min-w-0 flex-1">{children}</div>
+      {onDismiss && (
+        <button
+          type="button"
+          aria-label="Dismiss"
+          onClick={onDismiss}
+          className="-mt-0.5 -mr-1.5 flex size-5 shrink-0 items-center justify-center rounded text-fg-muted transition-colors hover:bg-hover hover:text-fg"
+        >
+          <X size={14} aria-hidden />
+        </button>
+      )}
     </div>
   );
 }

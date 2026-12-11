@@ -1,4 +1,5 @@
 import type { ProjectEnvVariable, ProjectSession } from '@pigeon/core';
+import { environmentPath } from '@pigeon/formats';
 import { Copy, Eye, RotateCcw, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -94,7 +95,7 @@ export function EnvironmentEditor({
     <VariablesEditor
       session={session}
       title={environment.name}
-      file={`environments/${environment.fileKey}.postman_environment.json`}
+      file={environmentPath(environment.fileKey)}
       values={environment.values}
       onChange={(values) =>
         session.apply({ type: 'setEnvironmentValues', id: environmentId, values })

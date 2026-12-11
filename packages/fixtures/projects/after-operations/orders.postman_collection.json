@@ -1,0 +1,57 @@
+{
+	"info": {
+		"_postman_id": "orders-collection",
+		"name": "Orders",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"id": "list-orders",
+			"name": "List orders",
+			"request": {
+				"method": "GET",
+				"url": {
+					"raw": "{{baseUrl}}/orders",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"orders"
+					]
+				}
+			}
+		},
+		{
+			"id": "orders-admin",
+			"name": "Admin",
+			"item": [
+				{
+					"id": "delete-user",
+					"name": "Delete user",
+					"request": {
+						"method": "DELETE",
+						"auth": {
+							"type": "noauth"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/users/:id",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								":id"
+							],
+							"variable": [
+								{
+									"key": "id",
+									"value": "42"
+								}
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

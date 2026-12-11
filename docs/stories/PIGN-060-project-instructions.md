@@ -1,5 +1,7 @@
 # PIGN-060 — INSTRUCTIONS.md in new projects
 
+> **Superseded by [PIGN-065](PIGN-065-postman-folder-projects.md):** projects are folders of Postman files and new projects get no `INSTRUCTIONS.md`.
+
 | Story ID | Phase | Tier | Status | Dependencies |
 |---|---|---|---|---|
 | PIGN-060 | 9 — Later | Later | Done | PIGN-014, PIGN-015 |

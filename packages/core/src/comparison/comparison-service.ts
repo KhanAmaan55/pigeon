@@ -90,14 +90,14 @@ export function headerSettings(
   };
 }
 
-/** The project's body defaults (`pigeon.json` `comparison.body`), else the built-in ones. */
+/** The project's body defaults (`ProjectModel.comparison.body`), else the built-in ones. */
 export function projectBodySettings(
   model: Pick<ProjectModel, 'comparison'>,
 ): BodyComparisonSettings {
   return bodySettings((model.comparison as { body?: unknown } | undefined)?.body);
 }
 
-/** `raw` body settings (pigeon.json or compare.json) over `base`; invalid values are ignored. */
+/** `raw` body settings (project defaults or a request's `_pigeon.compare`) over `base`; invalid values are ignored. */
 export function bodySettings(
   raw: unknown,
   base: BodyComparisonSettings = DEFAULT_BODY_COMPARISON,
@@ -122,7 +122,7 @@ export function bodySettings(
   };
 }
 
-/** Rules of `pigeon.json` `comparison.rules` (project-wide). */
+/** Project-wide rules (`ProjectModel.comparison.rules`). */
 export function projectRules(model: Pick<ProjectModel, 'comparison'>): ProjectFieldRule[] {
   const rules = (model.comparison as { rules?: unknown } | undefined)?.rules;
   return Array.isArray(rules)

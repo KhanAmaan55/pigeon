@@ -1,34 +1,33 @@
-import { INSTRUCTIONS_FILE, projectInstructions } from './instructions';
+import { slugify } from '../slug';
 import { serializeProject } from './writer';
 import type { EmptyProject, ProjectModel } from './types';
 
-const encoder = new TextEncoder();
-
-const GIT_ATTRIBUTES = [
-  'pigeon.json text eol=lf',
-  'collections/** text eol=lf',
-  'environments/** text eol=lf',
-  'examples/** text eol=lf',
-  'examples/**/*.body.bin binary',
-  '',
-].join('\n');
-
 /**
- * Creates an unsaved, empty format-v1 project and all files written at creation time, including
- * `.gitattributes` and `INSTRUCTIONS.md` (both the user's afterwards).
+ * A new project: one empty collection named `name`, written as a single
+ * `<name>.postman_collection.json` file (file-format.md §1). `id` is the project's id (derived
+ * from its location by the reader; callers that only need the files can leave it out).
  */
-export function createEmptyProject(name: string): EmptyProject {
+export function createEmptyProject(name: string, id = crypto.randomUUID()): EmptyProject {
+  const collectionId = crypto.randomUUID();
   const model: ProjectModel = {
-    id: crypto.randomUUID(),
+    id,
     name,
     formatVersion: 1,
-    collections: [],
+    collections: [
+      {
+        kind: 'collection',
+        id: collectionId,
+        fileKey: slugify(name, { kind: 'collection', id: collectionId }),
+        name,
+        events: [],
+        variables: [],
+        children: [],
+        extra: {},
+      },
+    ],
     orphanExamples: [],
     environments: [],
     extra: {},
   };
-  const files = serializeProject(model);
-  files.set('.gitattributes', encoder.encode(GIT_ATTRIBUTES));
-  files.set(INSTRUCTIONS_FILE, encoder.encode(projectInstructions(name)));
-  return { model, files };
+  return { model, files: serializeProject(model) };
 }

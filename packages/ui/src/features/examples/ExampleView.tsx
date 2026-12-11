@@ -1,5 +1,5 @@
 import type { ExampleBody, ProjectExample, ProjectSession, ResponseExample } from '@pigeon/core';
-import { decodeBase64, exampleBodyFileName, exampleDirectory } from '@pigeon/formats';
+import { decodeBase64 } from '@pigeon/formats';
 import { Bookmark, Copy, FileJson, Pencil, Trash2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useMemo, useState } from 'react';
@@ -28,16 +28,9 @@ import { HeadersTable } from '../response-viewer/HeadersTable';
 import { chipClass } from '../response-viewer/StatusLine';
 import { ExampleRequestPanel, prettyJson } from './ExampleRequestPanel';
 
-/** Where an example's files live (for display): `examples/…/<request>/<fileKey>.example.json`. */
-export function exampleFilePath(
-  session: ProjectSession,
-  requestId: string,
-  example: Pick<ProjectExample, 'fileKey'>,
-): string {
-  const requestPath = session.itemFilePath(requestId) ?? '';
-  const directory = requestPath.slice(0, requestPath.lastIndexOf('/'));
-  const request = session.findRequest(requestId);
-  return `${exampleDirectory(directory, request?.fileKey ?? '')}/${example.fileKey}.example.json`;
+/** Where an example lives (for display): its request's collection file. */
+export function exampleFilePath(session: ProjectSession, requestId: string): string {
+  return session.itemFilePath(requestId) ?? '';
 }
 
 /**
@@ -63,8 +56,7 @@ export function ExampleView({
   if (!found) return null;
   const { request, example } = found;
   const canEdit = editing && !readOnly;
-  const bodyFile = exampleBodyFileName(example);
-  const filePath = `${exampleFilePath(session, request.id, example)}${bodyFile ? ` · ${bodyFile}` : ' · no body'}`;
+  const filePath = exampleFilePath(session, request.id);
 
   const response = (
     <ExampleResponse

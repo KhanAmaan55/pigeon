@@ -28,6 +28,8 @@ export interface HandleRecord {
 export interface HandleStore {
   get(key: string): Promise<HandleRecord | undefined>;
   put(key: string, record: HandleRecord): Promise<void>;
+  /** Every stored record; lets a re-picked folder keep its key (and so its project id). */
+  entries?(): Promise<Array<[string, HandleRecord]>>;
 }
 
 export interface WebProjectLocatorOptions {
@@ -66,6 +68,15 @@ export class WebProjectLocator implements ProjectLocator {
       put: async (key, record) =>
         transact(await this.#db(), 'handles', 'readwrite', (tx) => {
           tx.objectStore('handles').put(record, key);
+        }),
+      entries: async () =>
+        transact(await this.#db(), 'handles', 'readonly', async (tx) => {
+          const store = tx.objectStore('handles');
+          const [keys, records] = await Promise.all([
+            request(store.getAllKeys()),
+            request(store.getAll() as IDBRequest<HandleRecord[]>),
+          ]);
+          return keys.map((key, i) => [String(key), records[i]!] as [string, HandleRecord]);
         }),
     };
     this.#pickDirectory = opts.pickDirectory;
@@ -189,10 +200,31 @@ export class WebProjectLocator implements ProjectLocator {
     }
   }
 
+  /**
+   * The project id comes from the location (`projectIdentity`), so the same folder picked again
+   * reuses its stored key: its local drafts and history stay attached to it.
+   */
   async #remember(handle: FileSystemDirectoryHandle): Promise<ProjectLocation> {
+    const known = await this.#knownKey(handle);
+    if (known) {
+      await this.#handles.put(known, { handle, name: handle.name });
+      return { kind: 'fs-access', handleKey: known, name: handle.name };
+    }
     const handleKey = crypto.randomUUID();
     await this.#handles.put(handleKey, { handle, name: handle.name });
     return { kind: 'fs-access', handleKey, name: handle.name };
+  }
+
+  async #knownKey(handle: FileSystemDirectoryHandle): Promise<string | null> {
+    const entries = (await this.#handles.entries?.().catch(() => [])) ?? [];
+    for (const [key, record] of entries) {
+      try {
+        if (await record.handle.isSameEntry?.(handle)) return key;
+      } catch {
+        // a stale or foreign handle: not this folder
+      }
+    }
+    return null;
   }
 
   #handleRecord(key: string): Promise<HandleRecord | undefined> {

@@ -1,0 +1,170 @@
+{
+	"info": {
+		"_postman_id": "users-collection",
+		"name": "Users API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"id": "list-users",
+			"name": "List users",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/users?limit=20",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"users"
+					],
+					"query": [
+						{
+							"key": "limit",
+							"value": "20"
+						}
+					]
+				}
+			},
+			"response": [
+				{
+					"id": "example-200",
+					"name": "200 OK",
+					"originalRequest": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/users?limit=20",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users"
+							],
+							"query": [
+								{
+									"key": "limit",
+									"value": "20"
+								}
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						}
+					],
+					"cookie": [],
+					"body": "[\n  {\n    \"id\": 1,\n    \"name\": \"Ada Lovelace\",\n    \"big\": 12345678901234567890\n  }\n]\n"
+				},
+				{
+					"x-example": "kept",
+					"id": "example-avatar",
+					"name": "Avatar",
+					"status": "OK",
+					"code": 200,
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "image/png"
+						}
+					],
+					"cookie": [],
+					"responseTime": 12,
+					"_pigeon": {
+						"x-pigeon": "kept",
+						"bodyBase64": "iVBORwABAv/+Cg=="
+					}
+				}
+			],
+			"_pigeon": {
+				"compare": {
+					"x-compare": "kept",
+					"body": {
+						"additionalFields": "fail"
+					},
+					"rules": [
+						{
+							"path": "$.meta",
+							"ignore": true,
+							"note": "server stamps"
+						},
+						{
+							"path": "$[*].nickname",
+							"optional": true,
+							"nullable": true
+						}
+					]
+				}
+			}
+		},
+		{
+			"id": "admin-folder",
+			"name": "Admin",
+			"item": [
+				{
+					"id": "delete-user",
+					"name": "Delete user",
+					"request": {
+						"method": "DELETE",
+						"url": {
+							"raw": "{{baseUrl}}/users/42",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"users",
+								"42"
+							]
+						}
+					},
+					"response": [
+						{
+							"id": "example-204",
+							"name": "204 No Content",
+							"originalRequest": {
+								"method": "DELETE",
+								"url": {
+									"raw": "{{baseUrl}}/users/42",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"users",
+										"42"
+									]
+								}
+							},
+							"status": "No Content",
+							"code": 204,
+							"header": [],
+							"cookie": []
+						}
+					]
+				}
+			]
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://api.example.test",
+			"type": "string"
+		}
+	]
+}

@@ -1,0 +1,305 @@
+{
+	"info": {
+		"_postman_id": "auth-collection",
+		"name": "Auth API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"id": "inherit",
+			"name": "Inherited bearer",
+			"request": {
+				"method": "GET",
+				"url": {
+					"raw": "{{baseUrl}}/auth/bearer",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"bearer"
+					]
+				}
+			}
+		},
+		{
+			"id": "basic",
+			"name": "Basic",
+			"request": {
+				"method": "GET",
+				"auth": {
+					"type": "basic",
+					"basic": [
+						{
+							"key": "password",
+							"value": "pä ss",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "ünï",
+							"type": "string"
+						},
+						{
+							"key": "showPassword",
+							"value": false,
+							"type": "boolean"
+						}
+					]
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/basic?user=ünï&pass=pä ss",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"basic"
+					]
+				}
+			}
+		},
+		{
+			"id": "apikey-header",
+			"name": "API key in header",
+			"request": {
+				"method": "GET",
+				"auth": {
+					"type": "apikey",
+					"apikey": [
+						{
+							"key": "key",
+							"value": "X-Api-Key",
+							"type": "string"
+						},
+						{
+							"key": "value",
+							"value": "{{apiKey}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": {
+					"raw": "{{baseUrl}}/echo",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"echo"
+					]
+				}
+			}
+		},
+		{
+			"id": "apikey-query",
+			"name": "API key in query",
+			"request": {
+				"method": "GET",
+				"auth": {
+					"type": "apikey",
+					"apikey": [
+						{
+							"key": "in",
+							"value": "query",
+							"type": "string"
+						},
+						{
+							"key": "key",
+							"value": "api_key",
+							"type": "string"
+						},
+						{
+							"key": "value",
+							"value": "{{apiKey}}",
+							"type": "string"
+						}
+					]
+				},
+				"url": {
+					"raw": "{{baseUrl}}/echo",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"echo"
+					]
+				}
+			}
+		},
+		{
+			"id": "oauth2",
+			"name": "OAuth 2.0",
+			"request": {
+				"method": "GET",
+				"auth": {
+					"type": "oauth2",
+					"oauth2": [
+						{
+							"key": "accessTokenUrl",
+							"value": "https://auth.example.test/token",
+							"type": "string"
+						},
+						{
+							"key": "addTokenTo",
+							"value": "header",
+							"type": "string"
+						},
+						{
+							"key": "client_authentication",
+							"value": "header",
+							"type": "string"
+						},
+						{
+							"key": "clientId",
+							"value": "{{clientId}}",
+							"type": "string"
+						},
+						{
+							"key": "grant_type",
+							"value": "client_credentials",
+							"type": "string"
+						},
+						{
+							"key": "scope",
+							"value": "read write",
+							"type": "string"
+						},
+						{
+							"key": "tokenName",
+							"value": "pigeon",
+							"type": "string"
+						},
+						{
+							"key": "useBrowser",
+							"value": false,
+							"type": "boolean"
+						},
+						{
+							"key": "authRequestParams",
+							"value": [
+								{
+									"enabled": true,
+									"key": "audience",
+									"send_as": "request_body",
+									"value": "api"
+								}
+							],
+							"type": "any"
+						}
+					]
+				},
+				"url": {
+					"raw": "{{baseUrl}}/echo",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"echo"
+					]
+				}
+			}
+		},
+		{
+			"id": "digest",
+			"name": "Digest",
+			"request": {
+				"method": "GET",
+				"auth": {
+					"type": "digest",
+					"digest": [
+						{
+							"key": "algorithm",
+							"value": "MD5",
+							"type": "string"
+						},
+						{
+							"key": "password",
+							"value": "{{password}}",
+							"type": "string"
+						},
+						{
+							"key": "username",
+							"value": "ada",
+							"type": "string"
+						}
+					]
+				},
+				"url": {
+					"raw": "{{baseUrl}}/echo",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"echo"
+					]
+				}
+			}
+		},
+		{
+			"id": "legacy-basic",
+			"name": "Legacy (v2.0) basic",
+			"request": {
+				"method": "GET",
+				"auth": {
+					"type": "basic",
+					"basic": {
+						"password": "pass",
+						"username": "user"
+					}
+				},
+				"url": {
+					"raw": "{{baseUrl}}/auth/basic",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"auth",
+						"basic"
+					]
+				}
+			}
+		},
+		{
+			"id": "public-folder",
+			"name": "Public",
+			"item": [
+				{
+					"id": "ping",
+					"name": "Ping",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{baseUrl}}/echo",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"echo"
+							]
+						}
+					}
+				}
+			],
+			"auth": {
+				"type": "noauth"
+			}
+		}
+	],
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:4010",
+			"type": "string"
+		}
+	]
+}

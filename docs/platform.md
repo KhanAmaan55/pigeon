@@ -191,7 +191,7 @@ All three OSes use the same `platform-desktop` package and the same Rust code:
 - Packaging: NSIS `-setup.exe` (per-user install, WebView2 download bootstrapper) and `.msi`. Authenticode signing when the release secrets are set (D-11) avoids SmartScreen warnings.
 - App data: `%APPDATA%\<app-id>\`.
 - Filesystem: paths converted from POSIX to `\` only inside `platform-desktop`; reserved names (`CON`, `NUL`, `COM1`…) and trailing dots/spaces avoided by slug rules; MAX_PATH (260) — warn when project root + longest managed path > 240 chars (the write is still attempted); rename-over-existing is supported by Rust `std::fs::rename` (cargo-tested). Files may be locked by other processes (editors, antivirus) → writes, renames and removes retry up to 3 times with backoff (50/100/150 ms; Rust `with_retry`, NodeFs `withRetry`), then Save for Commit reports the file and goes on with the others.
-- Line endings: Pigeon always writes LF; project `.gitattributes` (`* text=auto eol=lf` for managed paths) prevents `core.autocrlf` churn.
+- Line endings: Pigeon always writes LF and compares files with CR LF → LF (`contentHash`), so a `core.autocrlf` checkout is never rewritten for its line endings alone.
 
 ### 5.4 Linux
 - WebView: WebKitGTK (4.1). Rendering/perf differ from Chromium — keep animations cheap; test in Playwright WebKit and on a real Linux CI runner.

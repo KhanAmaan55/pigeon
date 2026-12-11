@@ -37,8 +37,8 @@ Activity bar (left icons): Collections, Environments, History, Pending Changes, 
 ### 3.1 Welcome / project switching
 - Welcome (no project open): **Create project** (no name to type: the user picks a location and Pigeon creates a `pigeon` folder there, or `pigeon-2`, `pigeon-3`, … when that name is taken by a non-empty folder or a file; the project is named `pigeon`, PIGN-062), **Open folder** (desktop / Chromium), **New browser workspace** (web), **Import Postman file**, **Import project zip** (web), recent projects list with location and last opened; web entries needing permission show **Reconnect**.
 - Project tabs (top): one per open project, labelled `<parent folder> / <project name>` on desktop (e.g. `my-api / pigeon`, since most projects are a `pigeon` folder; web folders don't reveal their parent), unselected tabs filled `sunken`, the open one lavender (PIGN-064); `Cmd/Ctrl+Alt+←/→` to switch; closing a project with unsaved edits prompts. Each tab is a fully isolated project store.
-- Rename project (PIGN-062): double-click the project name in the explorer header, its pencil button, or the command palette's **Rename project**. It changes the name in `pigeon.json` (an unsaved change like any other edit, written on Save for Commit); the folder keeps its name. The project tab shows the new name right away.
-- Project menu (`⋯` on the project tab): Reveal in Finder/Explorer (desktop), Refresh from disk, Export project zip (web workspace), Project settings (name, comparison defaults), Close.
+- The project's name is its folder's name (PIGN-065: there is no `pigeon.json` to hold another one); rename a collection to rename its file.
+- Project menu (`⋯` on the project tab): Reveal in Finder/Explorer (desktop), Refresh from disk, Export project zip (web workspace), Close.
 
 ### 3.2 Collection explorer
 - Virtualized tree: collections → folders → requests; method badge (colour per method), name, state badge (`M`, `A`, `D`, `!` conflict, ⚠ broken file).

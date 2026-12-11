@@ -81,7 +81,6 @@ export function CompareTab({
   onShowInBody,
   onAddRule,
   rules,
-  onEditProjectRules,
   baselineMode,
   onAccept,
   onSaveExample,
@@ -102,7 +101,6 @@ export function CompareTab({
     overrides: ComparisonOverrides;
     onOverrides: (patch: ComparisonOverrides) => void;
   };
-  onEditProjectRules?: () => void;
   /** Baseline selector (PIGN-037): auto, a pinned example, or disabled. */
   baselineMode?: {
     value: BaselineMode;
@@ -406,26 +404,16 @@ export function CompareTab({
           <summary className="cursor-default text-xs font-medium text-fg-muted select-none hover:text-fg">
             Rules ({rules.request.length} request · {rules.project.length} project)
           </summary>
-          <h4 className="pt-3 pb-1.5 text-xs font-medium text-fg-muted">
-            This request (compare.json)
-          </h4>
+          <h4 className="pt-3 pb-1.5 text-xs font-medium text-fg-muted">This request</h4>
           <RequestOverrides overrides={rules.overrides} onChange={rules.onOverrides} />
           <div className="h-2" />
           <RulesTable rules={rules.request} onChange={rules.onChange} testId="request-rules" />
-          <h4 className="flex items-center gap-2 pt-4 pb-1.5 text-xs font-medium text-fg-muted">
-            Project (pigeon.json, read-only here)
-            {onEditProjectRules && (
-              <button
-                type="button"
-                data-testid="edit-project-rules"
-                onClick={onEditProjectRules}
-                className="rounded font-normal text-accent-text underline-offset-2 hover:underline"
-              >
-                Edit in project settings
-              </button>
-            )}
-          </h4>
-          <RulesTable rules={rules.project} testId="project-rules" />
+          {rules.project.length > 0 && (
+            <>
+              <h4 className="pt-4 pb-1.5 text-xs font-medium text-fg-muted">Project (read-only)</h4>
+              <RulesTable rules={rules.project} testId="project-rules" />
+            </>
+          )}
         </details>
       )}
     </div>

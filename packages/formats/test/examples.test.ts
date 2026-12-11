@@ -11,6 +11,7 @@ import {
   encodeBase64,
   exampleBodyFileName,
   exampleBodyFromFile,
+  exportCollection,
   isManagedPath,
   readProject,
   serializeProject,
@@ -63,7 +64,7 @@ function request(model: ProjectModel, id: string): ProjectRequest {
 }
 
 describe('golden fixture: projects/examples (PIGN-027)', () => {
-  it('round-trips examples and their body sidecars byte-for-byte', async () => {
+  it('round-trips inline examples byte-for-byte', async () => {
     const { files, result } = await fixture();
     const serialized = serializeProject(result.model);
     if (process.env['UPDATE_GOLDEN'] === '1') {
@@ -119,28 +120,68 @@ describe('golden fixture: projects/examples (PIGN-027)', () => {
     expect(exampleBodyFileName(deleteUser.examples[0]!)).toBeUndefined();
   });
 
-  it('keeps examples of unknown requests as orphans and reports them', async () => {
+  it('keeps every example inside its request: no orphans, no problems', async () => {
     const { result } = await fixture();
-    expect(result.model.orphanExamples).toMatchObject([
-      { id: 'example-orphan', requestId: 'gone', directory: 'examples/users-api/old-request' },
-    ]);
-    expect(result.problems).toEqual([
-      expect.objectContaining({
-        path: 'examples/users-api/old-request/200-ok.example.json',
-        kind: 'orphan',
-        severity: 'warning',
-      }),
+    expect(result.problems).toEqual([]);
+    expect(result.model.orphanExamples).toEqual([]);
+    expect(result.model.orphanComparisons ?? []).toEqual([]);
+    expect(result.model.collections[0]!.id).toBe('users-collection');
+  });
+
+  it('stores a binary body as _pigeon.bodyBase64 in the project file, text in a plain export', async () => {
+    const { result } = await fixture();
+    const list = request(result.model, 'list-users');
+    const [ok] = list.examples;
+    const projectFile = JSON.parse(
+      decoder.decode(serializeProject(result.model).get('users-api.postman_collection.json')),
+    );
+    const written = projectFile.item[0].response[1];
+    expect(written).toMatchObject({
+      id: 'example-avatar',
+      _pigeon: { 'x-pigeon': 'kept', bodyBase64: 'iVBORwABAv/+Cg==' },
+    });
+    expect(written).not.toHaveProperty('body');
+    // Text bodies are inline, as Postman keeps them.
+    expect(ok!.response.body.kind === 'text' && ok!.response.body.text).toBe(
+      projectFile.item[0].response[0].body,
+    );
+
+    // A plain Postman export has no `_pigeon` and keeps the bytes as Latin-1 text.
+    const plain = exportCollection(result.model.collections[0]!);
+    const exported = (plain.data['item'] as Array<{ response: Record<string, unknown>[] }>)[0]!
+      .response[1]!;
+    expect(exported).not.toHaveProperty('_pigeon');
+    expect(exported['body']).toBe('\x89PNG\x00\x01\x02\xff\xfe\n');
+    expect(plain.warnings).toEqual([
+      'Example "Avatar" of "List users" has a binary body, exported as text.',
     ]);
   });
 
-  it('writes examples under the request’s current directory (rename and move follow)', async () => {
+  it('writes examples inside their request’s item (rename and move follow)', async () => {
     const { result } = await fixture();
+    const collection = result.model.collections[0]!;
     const list = request(result.model, 'list-users');
     list.fileKey = 'all-users';
+    // Move the request into the Admin folder.
+    collection.children = collection.children.filter((child) => child !== list);
+    const admin = collection.children.find((child) => child.id === 'admin-folder')!;
+    if (admin.kind === 'folder') admin.children.push(list);
+
     const files = serializeProject(result.model);
-    expect(files.has('examples/users-api/all-users/200-ok.example.json')).toBe(true);
-    expect(files.has('examples/users-api/all-users/avatar.body.bin')).toBe(true);
-    expect(files.has('examples/users-api/list-users/200-ok.example.json')).toBe(false);
+    expect([...files.keys()]).toEqual(['users-api.postman_collection.json']);
+    const written = JSON.parse(decoder.decode(files.get('users-api.postman_collection.json')));
+    expect(written.item.map((entry: { id: string }) => entry.id)).toEqual(['admin-folder']);
+    const moved = written.item[0].item[1];
+    expect(moved.id).toBe('list-users');
+    expect(moved.response.map((e: { id: string }) => e.id)).toEqual([
+      'example-200',
+      'example-avatar',
+    ]);
+
+    const fs = new MemoryFs();
+    for (const [path, bytes] of files) await fs.writeFileAtomic(path, bytes);
+    const reread = await readProject(fs);
+    expect(request(reread.model, 'list-users').examples).toEqual(list.examples);
   });
 });
 
@@ -182,7 +223,7 @@ describe('example sidecars', () => {
   });
 });
 
-describe('compare.json (PIGN-035)', () => {
+describe('_pigeon.compare (PIGN-035)', () => {
   it('attaches the comparison config to its request and writes only what it sets', async () => {
     const { result } = await fixture();
     const list = request(result.model, 'list-users');
@@ -194,10 +235,12 @@ describe('compare.json (PIGN-035)', () => {
       ],
       extra: { 'x-compare': 'kept' },
     });
+    // The config is moved out of the item's `_pigeon` into `comparison`.
+    expect(list.extra['_pigeon']).toBeUndefined();
     expect(request(result.model, 'delete-user').comparison).toBeUndefined();
   });
 
-  it('sorts rules by path, keeps the file where the request is, drops empty configs', async () => {
+  it('sorts rules by path, keeps the config on the request item, drops empty configs', async () => {
     const { comparisonToFile, isEmptyComparison } = await import('../src/index');
     expect(
       comparisonToFile('r', {
@@ -218,13 +261,38 @@ describe('compare.json (PIGN-035)', () => {
       ],
     });
     expect(isEmptyComparison({ rules: [], extra: {} })).toBe(true);
+
     const { result } = await fixture();
     const list = request(result.model, 'list-users');
-    list.fileKey = 'all-users';
-    let files = serializeProject(result.model);
-    expect(files.has('examples/users-api/all-users/compare.json')).toBe(true);
+    const listItem = () =>
+      JSON.parse(
+        decoder.decode(serializeProject(result.model).get('users-api.postman_collection.json')),
+      ).item[0];
+    list.comparison = {
+      status: 'exact',
+      rules: [
+        { path: '$.z', ignore: true },
+        { path: '$.a', optional: true },
+      ],
+      extra: {},
+    };
+    // No `pigeonCompare` / `requestId` inside a request item.
+    expect(listItem()._pigeon).toEqual({
+      compare: {
+        status: 'exact',
+        rules: [
+          { path: '$.a', optional: true },
+          { path: '$.z', ignore: true },
+        ],
+      },
+    });
     list.comparison = { rules: [], extra: {} };
-    files = serializeProject(result.model);
-    expect(files.has('examples/users-api/all-users/compare.json')).toBe(false);
+    expect(listItem()).not.toHaveProperty('_pigeon');
+    list.extra['_pigeon'] = { 'x-keep': 1 };
+    list.comparison = { rules: [{ path: '$.id', dynamic: true }], extra: {} };
+    expect(listItem()._pigeon).toEqual({
+      'x-keep': 1,
+      compare: { rules: [{ path: '$.id', dynamic: true }] },
+    });
   });
 });

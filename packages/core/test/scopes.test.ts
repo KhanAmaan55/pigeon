@@ -99,29 +99,29 @@ describe('scope precedence (PIGN-024)', () => {
     expect(describeVariable('g', scopesFor(session, 'list-users')).shadowed).toBeUndefined();
   });
 
-  it('commits collection variables to collection.json only, and creates the globals file', async () => {
+  it('commits collection variables to the collection file only, and creates the globals file', async () => {
     const fs = new MemoryFs();
     await copyInto(fs, fixtureDirectory);
     const session = await ProjectSession.fromFs(fs, { appState: new MemoryAppState() });
-    const collection = session.getWorkingModel().collections[0]!;
+    const collection = session
+      .getWorkingModel()
+      .collections.find((c) => c.id === 'users-collection')!;
     session.apply({
       type: 'setContainerVariables',
       id: collection.id,
       values: [...collection.variables, v('version', '2')],
     });
     const first = await session.saveForCommit([collection.id]);
-    expect(first.plan.writes.map((w) => w.path)).toEqual(['collections/users-api/collection.json']);
-    expect(await fs.readText('collections/users-api/collection.json')).toContain(
-      '"key": "version"',
-    );
+    expect(first.plan.writes.map((w) => w.path)).toEqual(['users-api.postman_collection.json']);
+    expect(await fs.readText('users-api.postman_collection.json')).toContain('"key": "version"');
 
     session.apply({ type: 'setGlobals', values: [v('token', '', { type: 'secret' })] });
     expect(session.changeState(GLOBALS_ENTITY_ID)).toBe('unsaved');
     const { plan } = await session.saveForCommit();
     expect(plan.writes.map((w) => [w.path, w.kind])).toEqual([
-      ['environments/globals.postman_globals.json', 'add'],
+      ['globals.postman_globals.json', 'add'],
     ]);
-    const globals = JSON.parse(await fs.readText('environments/globals.postman_globals.json'));
+    const globals = JSON.parse(await fs.readText('globals.postman_globals.json'));
     expect(Object.keys(globals)).toEqual(['id', 'values', '_postman_variable_scope']);
     expect(globals._postman_variable_scope).toBe('globals');
     expect(globals.values).toEqual([{ key: 'token', value: '', type: 'secret', enabled: true }]);

@@ -43,8 +43,9 @@ describe('commit planner performance (pnpm test:perf)', () => {
       patch: { method: 'POST' },
     });
     const draft = createDraft(base, working, 'r42', () => null) as Draft;
-    const disk = new Map<string, string | null>([['pigeon.json', 'x']]);
-    const knownPaths = new Set<string>(['pigeon.json']);
+    // The collection's file as it is on disk: the plan rewrites it.
+    const disk = new Map<string, string | null>([['big.postman_collection.json', 'x']]);
+    const knownPaths = new Set<string>(['big.postman_collection.json']);
 
     const run = () =>
       planCommit({
@@ -64,9 +65,8 @@ describe('commit planner performance (pnpm test:perf)', () => {
       elapsed = Math.min(elapsed, performance.now() - started);
     }
 
-    expect(plan.writes.map((w) => w.path).sort()).toEqual([
-      'collections/big/folder-42/folder.json',
-      'collections/big/folder-42/request-42.request.json',
+    expect(plan.writes.map((w) => [w.path, w.kind])).toEqual([
+      ['big.postman_collection.json', 'modify'],
     ]);
     // Budget: 100 ms (story PIGN-019); shared CI runners get headroom.
     expect(elapsed).toBeLessThan(process.env['CI'] ? 500 : 100);

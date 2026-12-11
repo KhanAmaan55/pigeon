@@ -29,11 +29,11 @@ The official v2.1 JSON Schema is vendored in `packages/fixtures/postman/schema/c
 
 | Postman v2.1 | Pigeon domain | Project file | Support |
 |---|---|---|---|
-| `info._postman_id` | `Collection.id` | `collection.json info._postman_id` | Full |
-| `info.name`, `description`, `version` | `name`, `description`, `version` | `collection.json` | Full |
+| `info._postman_id` | `Collection.id` | `info._postman_id` | Full |
+| `info.name`, `description`, `version` | `name`, `description`, `version` | `info` | Full |
 | `info.schema` | — (fixed) | written as v2.1 URL | Full |
-| `item[]` with `item` (item-group) | `Folder` | `<dir>/folder.json` | Full (any depth) |
-| `item[]` with `request` | `Request` | `*.request.json` | Full |
+| `item[]` with `item` (item-group) | `Folder` | item group in `item[]` | Full (any depth) |
+| `item[]` with `request` | `Request` | item in `item[]` | Full |
 | `item.id` | `id` | `id` | Full (generated when missing) |
 | `request` as string URL | `method: GET`, `url.raw` | normalized to object | Full |
 | `request.method` | `method` | | Full (custom methods allowed) |
@@ -54,7 +54,7 @@ The official v2.1 JSON Schema is vendored in `packages/fixtures/postman/schema/c
 | `event[]` prerequest / test | `ScriptEvent[]` | | Preserved + editable; pre-request and test scripts run (PIGN-043/044, §A.7) |
 | `variable[]` (collection) | `Collection.variables` | | Full |
 | `variable[]` (folder/request level) | preserved | | Preserved; folder vars resolved (see data-model §5) |
-| `response[]` | `Example[]` | `examples/**` + body sidecars | Full |
+| `response[]` | `Example[]` | `response[]` (binary bodies: `_pigeon.bodyBase64`) | Full |
 | `response.originalRequest` | `RequestExample` | | Full |
 | `response.code/status/header/cookie/body/_postman_previewlanguage` | `ResponseExample` | | Full |
 | `response.responseTime` | preserved | | Preserved |

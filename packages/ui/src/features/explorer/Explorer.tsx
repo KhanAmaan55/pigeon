@@ -9,7 +9,6 @@ import {
   FileInput,
   Folder,
   Library,
-  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -34,17 +33,10 @@ import {
   Input,
   menu,
 } from '../../components/ui';
-import {
-  inheritedAuth,
-  PROJECT_ENTITY_ID,
-  snippetRequest,
-  usableAuth,
-  withBaseline,
-} from '@pigeon/core';
+import { inheritedAuth, snippetRequest, usableAuth, withBaseline } from '@pigeon/core';
 
 import type { OpenProject } from '../../stores/app-store';
 import { useAppStore, useProjectState } from '../../stores/AppStoreProvider';
-import { locationLabel } from '../../stores/locations';
 import { methodColorClass } from '../request-editor/methods';
 import { curlSnippet, isEmptyComparison } from '@pigeon/formats';
 import { statusClass } from '../examples/ExamplesTab';
@@ -52,7 +44,6 @@ import { useRunner } from '../runner/Runner';
 import { GitDot, GitIgnoredBanner } from '../git/git-status';
 import { ExportDialog } from '../import-export/ExportDialog';
 import { disposeTabEditor } from '../tabs/editor-registry';
-import { useCommand } from '../command-palette/CommandsProvider';
 import type { DropPosition } from './actions';
 import {
   duplicate,
@@ -124,7 +115,6 @@ function ProjectExplorer({ project }: { project: OpenProject }) {
   const filter = useProjectState((s) => s.filter, '');
   const readOnly = useProjectState((s) => s.readOnly, false);
   const [error, setError] = useState<string | null>(null);
-  const [renamingProject, setRenamingProject] = useState(false);
   const [deleting, setDeleting] = useState<TreeRow | null>(null);
   const [exporting, setExporting] = useState<string | null>(null);
   const runner = useRunner();
@@ -157,9 +147,6 @@ function ProjectExplorer({ project }: { project: OpenProject }) {
     observeElementRect: (instance, callback) =>
       observeElementRect(instance, (rect) => callback(rect.height === 0 ? FALLBACK_RECT : rect)),
   });
-
-  // Command palette → Project: Rename project (PIGN-062).
-  useCommand('project.rename', readOnly ? undefined : () => setRenamingProject(true));
 
   /** Runs an edit; command errors (e.g. a read-only project) show above the tree. */
   const edit = (action: () => void) => {
@@ -314,43 +301,13 @@ function ProjectExplorer({ project }: { project: OpenProject }) {
   return (
     <div data-testid="explorer" className="flex min-h-0 flex-1 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-0.5 pr-1.5 pl-3">
-        {renamingProject ? (
-          <RenameInput
-            name={model?.name ?? ''}
-            label="Project name"
-            testId="project-rename-input"
-            onDone={(next) => {
-              setRenamingProject(false);
-              if (next.trim() !== '' && next.trim() !== model?.name) {
-                edit(() => session.apply({ type: 'setProjectInfo', name: next }));
-              }
-            }}
-            onCancel={() => setRenamingProject(false)}
-          />
-        ) : (
-          <span className="group/name flex min-w-0 flex-1 items-center gap-0.5">
-            <span
-              data-testid="explorer-project-name"
-              title={readOnly ? undefined : 'Double-click to rename the project'}
-              onDoubleClick={() => !readOnly && setRenamingProject(true)}
-              className="min-w-0 truncate text-sm font-semibold text-fg"
-            >
-              {model?.name || 'Untitled project'}
-            </span>
-            {!readOnly && (
-              <button
-                type="button"
-                aria-label="Rename project"
-                title="Rename project (the name in pigeon.json; the folder keeps its name)"
-                data-testid="rename-project"
-                onClick={() => setRenamingProject(true)}
-                className="flex size-6 shrink-0 cursor-default items-center justify-center rounded-full text-fg-muted opacity-0 transition-opacity group-hover/name:opacity-100 hover:bg-hover hover:text-fg focus-visible:opacity-100"
-              >
-                <Pencil size={12} aria-hidden />
-              </button>
-            )}
-          </span>
-        )}
+        <span
+          data-testid="explorer-project-name"
+          title="The project is its folder"
+          className="min-w-0 flex-1 truncate text-sm font-semibold text-fg"
+        >
+          {model?.name || 'Untitled project'}
+        </span>
         {session.location.kind === 'browser-workspace' && (
           <WorkspaceBadge persisted={platform.projects.storagePersisted?.()} />
         )}
@@ -403,34 +360,10 @@ function ProjectExplorer({ project }: { project: OpenProject }) {
       </label>
       {readOnly && (
         <Callout data-testid="read-only-banner" tone="warn" className="mx-2 mb-2">
-          <p className="text-xs">
-            This project was created by a newer Pigeon or its <code>pigeon.json</code> is
-            unreadable. It is read-only.
-          </p>
+          <p className="text-xs">This project is read-only.</p>
         </Callout>
       )}
       <GitIgnoredBanner />
-      {project.duplicateOf && (
-        <Callout data-testid="duplicate-project-banner" tone="warn" className="mx-2 mb-2">
-          <div className="flex flex-col gap-1.5 text-xs">
-            <span>
-              Another folder ({locationLabel(project.duplicateOf)}) has the same project id, so this
-              copy keeps its own local state. Give it a new id to tell them apart in Git too.
-            </span>
-            <Button
-              size="xs"
-              data-testid="regenerate-project-id"
-              disabled={readOnly || session.changeState(PROJECT_ENTITY_ID) !== 'clean'}
-              onClick={() =>
-                edit(() => session.apply({ type: 'setProjectInfo', id: crypto.randomUUID() }))
-              }
-              className="self-start"
-            >
-              Regenerate project id
-            </Button>
-          </div>
-        </Callout>
-      )}
       {error && (
         <Callout role="alert" data-testid="explorer-error" tone="fail" className="mx-2 mb-2">
           <p className="text-xs break-words">{error}</p>

@@ -65,17 +65,9 @@ describe('Git status (PIGN-057)', () => {
       repository: {
         branch: 'feature/login',
         files: [
-          {
-            path: 'collections/users-api/list-users.request.json',
-            state: 'modified',
-            deleted: false,
-          },
-          { path: 'collections/billing/collection.json', state: 'staged', deleted: false },
-          {
-            path: 'examples/users-api/create-user/201.example.json',
-            state: 'untracked',
-            deleted: false,
-          },
+          { path: 'users-api.postman_collection.json', state: 'modified', deleted: false },
+          { path: 'billing.postman_collection.json', state: 'staged', deleted: false },
+          { path: 'notes.md', state: 'untracked', deleted: false },
         ],
         path: '',
         ignored: false,
@@ -86,11 +78,11 @@ describe('Git status (PIGN-057)', () => {
       expect(screen.getByTestId('status-git-branch').textContent).toBe('feature/login'),
     );
     expect(screen.getByTestId('status-git-changes').textContent).toBe('· 3 changed');
-    expect(within(row('List users')).getByTestId('explorer-git').dataset['git']).toBe('modified');
+    // A collection file holds the whole tree, so only collection rows carry the dot.
+    expect(within(row('Users API')).getByTestId('explorer-git').dataset['git']).toBe('modified');
     expect(within(row('Billing API')).getByTestId('explorer-git').dataset['git']).toBe('staged');
-    // A request's example files count for the request.
-    expect(within(row('Create user')).getByTestId('explorer-git').dataset['git']).toBe('untracked');
-    expect(within(row('Users API')).queryByTestId('explorer-git')).toBeNull();
+    expect(within(row('List users')).queryByTestId('explorer-git')).toBeNull();
+    expect(within(row('Admin')).queryByTestId('explorer-git')).toBeNull();
 
     // Committed outside Pigeon: the next refresh (window focus) clears it.
     git.result = {
@@ -140,7 +132,7 @@ const ignoredIn = (path: string): MemoryGitStatus['result'] => ({
 });
 
 const IGNORED_TEXT =
-  "This folder is ignored by Git (dist/Pigeon): changes here won't be committed. Move the project out of it to share it.";
+  "This folder is ignored by GitChanges in dist/Pigeon won't be committed. Move the project out of it to share it with your team.";
 
 describe('Git-ignored project folder (PIGN-061)', () => {
   it('warns when an opened project is inside an ignored folder, and clears once it is not', async () => {
@@ -163,6 +155,28 @@ describe('Git-ignored project folder (PIGN-061)', () => {
       fireEvent.focus(window);
     });
     await waitFor(() => expect(screen.queryByTestId('git-ignored-banner')).toBeNull());
+  });
+
+  it('can be dismissed, and stays dismissed for that folder', async () => {
+    const git = new MemoryGitStatus();
+    git.result = ignoredIn('dist/Pigeon/');
+    await openWithGit(git);
+    const banner = await screen.findByTestId('git-ignored-banner');
+    const user = userEvent.setup();
+    await user.click(within(banner).getByRole('button', { name: 'Dismiss' }));
+    expect(screen.queryByTestId('git-ignored-banner')).toBeNull();
+
+    // A refresh doesn't bring it back; a different ignored folder does.
+    act(() => {
+      fireEvent.focus(window);
+    });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.queryByTestId('git-ignored-banner')).toBeNull();
+    git.result = ignoredIn('build/');
+    act(() => {
+      fireEvent.focus(window);
+    });
+    expect((await screen.findByTestId('git-ignored-path')).textContent).toBe('build');
   });
 
   it('warns right after creating a project in an ignored folder', async () => {
@@ -225,17 +239,25 @@ describe('Git-ignored project folder (PIGN-061)', () => {
 });
 
 describe('gitStateOfRow', () => {
-  it('uses the most pressing state of a request and its examples', () => {
+  it('shows the state of the collection file on collection rows only', () => {
     const files = new Map([
-      ['collections/a/r.request.json', 'staged' as const],
-      ['examples/a/r/x.example.json', 'conflicted' as const],
-      ['examples/a/rr/y.example.json', 'modified' as const],
+      ['users.postman_collection.json', 'conflicted' as const],
+      ['local.postman_environment.json', 'modified' as const],
     ]);
-    expect(gitStateOfRow({ kind: 'request', path: 'collections/a/r.request.json' }, files)).toBe(
-      'conflicted',
-    );
-    expect(gitStateOfRow({ kind: 'folder', path: 'collections/a/folder.json' }, files)).toBe(
+    expect(
+      gitStateOfRow({ kind: 'collection', path: 'users.postman_collection.json' }, files),
+    ).toBe('conflicted');
+    expect(gitStateOfRow({ kind: 'folder', path: 'users.postman_collection.json' }, files)).toBe(
       undefined,
     );
+    expect(gitStateOfRow({ kind: 'request', path: 'users.postman_collection.json' }, files)).toBe(
+      undefined,
+    );
+    expect(
+      gitStateOfRow({ kind: 'collection', path: 'other.postman_collection.json' }, files),
+    ).toBe(undefined);
+    expect(
+      gitStateOfRow({ kind: 'collection', path: 'users.postman_collection.json' }, new Map()),
+    ).toBe(undefined);
   });
 });

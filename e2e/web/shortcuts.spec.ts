@@ -9,7 +9,7 @@ test('palette, quick open and the browser alternatives for reserved keys', async
   await page.getByTestId('new-browser-workspace').click();
   await page.getByTestId('create-project-name').fill('Keys API');
   await page.getByTestId('create-project-submit').click();
-  await page.getByTestId('explorer-empty-new-collection').click();
+  await page.getByTestId('new-collection').click();
   await page.getByTestId('explorer-rename-input').fill('Users');
   await page.getByTestId('explorer-rename-input').press('Enter');
 

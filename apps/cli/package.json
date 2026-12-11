@@ -1,6 +1,6 @@
 {
   "name": "@pigeon/cli",
-  "version": "0.1.0",
+  "version": "0.9.0",
   "private": true,
   "description": "pigeon run / pigeon validate: regression checks of a Pigeon project in CI (PIGN-054).",
   "type": "module",

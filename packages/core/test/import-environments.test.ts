@@ -49,15 +49,14 @@ describe('importing environments and globals (PIGN-030)', () => {
     ]);
     const ids = applyImport(session, items, { useAsCurrentValues: true });
     const { plan } = await session.saveForCommit(ids);
-    expect(plan.writes.map((w) => w.path)).toEqual(
-      expect.arrayContaining([
-        'environments/staging.postman_environment.json',
-        'environments/local.postman_environment.json',
-        'environments/globals.postman_globals.json',
-        'collections/examples/collection.json',
-      ]),
-    );
-    const staging = JSON.parse(await fs.readText('environments/staging.postman_environment.json'));
+    // Every Postman file at the top level of the project, next to the existing collection.
+    expect(plan.writes.map((w) => w.path).sort()).toEqual([
+      'examples.postman_collection.json',
+      'globals.postman_globals.json',
+      'local.postman_environment.json',
+      'staging.postman_environment.json',
+    ]);
+    const staging = JSON.parse(await fs.readText('staging.postman_environment.json'));
     expect(staging).toEqual({
       id: '5c1a6f3e-staging',
       name: 'Staging',
@@ -160,9 +159,7 @@ describe('importing Apidog environments (PIGN-048)', () => {
     const items = withBaseUrlVariable(previewed, 'host');
     const ids = applyImport(session, items, { useAsCurrentValues: true });
     await session.saveForCommit(ids);
-    const written = JSON.parse(
-      await fs.readText('environments/wallet-local.postman_environment.json'),
-    );
+    const written = JSON.parse(await fs.readText('wallet-local.postman_environment.json'));
     expect(written.name).toBe('Wallet Local');
     expect(written.values.slice(0, 3)).toEqual([
       {
@@ -238,12 +235,10 @@ describe('importing Echo API environments (PIGN-049)', () => {
     const renamed = withBaseUrlVariable(items, 'mock_url');
     const ids = applyImport(session, renamed, { useAsCurrentValues: true });
     await session.saveForCommit(ids);
-    const mock = JSON.parse(
-      await fs.readText('environments/mock-environment.postman_environment.json'),
-    );
+    const mock = JSON.parse(await fs.readText('mock-environment.postman_environment.json'));
     expect(mock.values[0]).toMatchObject({ key: 'mock_url' });
     const airport = JSON.parse(
-      await fs.readText('environments/airport-gap-environment.postman_environment.json'),
+      await fs.readText('airport-gap-environment.postman_environment.json'),
     );
     expect(airport.values.find((v: { key: string }) => v.key === 'api_token')).toMatchObject({
       type: 'secret',

@@ -174,10 +174,12 @@ export function importPostmanCollection(
     const headers =
       typeof raw['header'] === 'string' ? headersFromString(raw['header']) : raw['header'];
     const { body, ...rest }: JsonObject = { ...raw, header: headers };
+    // A binary body Pigeon wrote (`_pigeon.bodyBase64`) is read by `exampleFromPostman`.
+    const binary = typeof asObject(raw['_pigeon'])['bodyBase64'] === 'string';
     const example = exampleFromPostman(
       { ...rest, id, _pigeon: { ...asObject(raw['_pigeon']), requestId } },
       allocateSlug(slugify(name, { kind: 'example', id }), keys),
-      exampleBodyOf(body, raw),
+      binary ? undefined : exampleBodyOf(body, raw),
     );
     return example;
   };

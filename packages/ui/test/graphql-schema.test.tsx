@@ -227,7 +227,7 @@ describe('committed schema file (PIGN-055)', () => {
       });
       await session.saveForCommit();
       await fs.writeFileAtomic('schema.graphql', SDL);
-      expect(await fs.readText('collections/api/users-query.request.json')).toContain(
+      expect(await fs.readText('api.postman_collection.json')).toContain(
         '"schemaFile": "schema.graphql"',
       );
 

@@ -1,5 +1,5 @@
 import type { CommitPlan, ProjectSession } from '@pigeon/core';
-import { GLOBALS_ENTITY_ID, locateEntity, PROJECT_ENTITY_ID } from '@pigeon/core';
+import { GLOBALS_ENTITY_ID, locateEntity } from '@pigeon/core';
 import { AlertTriangle, FileCheck } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
@@ -14,7 +14,7 @@ const decoder = new TextDecoder();
 interface PendingEntity {
   id: string;
   name: string;
-  kind: 'project' | 'collection' | 'folder' | 'request' | 'environment';
+  kind: 'collection' | 'folder' | 'request' | 'environment';
   state: 'unsaved' | 'created' | 'updated' | 'deleted' | 'conflict';
 }
 
@@ -30,15 +30,6 @@ function pendingEntities(
         id,
         name: 'Globals',
         kind: 'environment',
-        state: state as PendingEntity['state'],
-      });
-      continue;
-    }
-    if (id === PROJECT_ENTITY_ID) {
-      entities.push({
-        id,
-        name: 'Project (pigeon.json)',
-        kind: 'project',
         state: state as PendingEntity['state'],
       });
       continue;

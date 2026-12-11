@@ -234,7 +234,7 @@ function ResponseTabs({
   const rulesApi = useScratchRequest((s) => s.rules);
   const baselineApi = useScratchRequest((s) => s.baselineMode);
   const acceptBaseline = useScratchRequest((s) => s.acceptBaseline);
-  // The rules panel follows edits of compare.json / pigeon.json.
+  // The rules panel follows edits of the request's comparison config.
   useProjectState((s) => s.model, null);
   const [reveal, setReveal] = useState<{ line: number; nonce: number } | undefined>(undefined);
   const hasProject = useAppStore((s) => s.project !== null);
@@ -470,9 +470,6 @@ function ResponseTabs({
                   ),
                 }
               : {})}
-            onEditProjectRules={() =>
-              window.dispatchEvent(new CustomEvent('pigeon:open-view', { detail: 'settings' }))
-            }
             onShowInBody={(line) => {
               setReveal({ line, nonce: Date.now() });
               onTab('body');

@@ -1,0 +1,102 @@
+{
+	"info": {
+		"_postman_id": "billing-collection",
+		"name": "Billing API",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"id": "get-invoices",
+			"name": "Get invoices",
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "Accept",
+						"value": "application/json"
+					},
+					{
+						"key": "X-Trace",
+						"value": "1",
+						"disabled": true
+					}
+				],
+				"url": {
+					"raw": "https://billing.example.test/invoices?status=open&archived&page=",
+					"protocol": "https",
+					"host": [
+						"billing",
+						"example",
+						"test"
+					],
+					"path": [
+						"invoices"
+					],
+					"query": [
+						{
+							"key": "status",
+							"value": "open"
+						},
+						{
+							"key": "archived",
+							"value": null
+						},
+						{
+							"key": "page",
+							"value": ""
+						},
+						{
+							"key": "debug",
+							"value": "1",
+							"disabled": true,
+							"description": "Server-side debug flag"
+						}
+					]
+				}
+			},
+			"_pigeon": {
+				"timeoutMs": 5000
+			}
+		},
+		{
+			"id": "pay-invoice",
+			"name": "Pay invoice",
+			"protocolProfileBehavior": {
+				"followRedirects": false,
+				"maxRedirects": 3,
+				"strictSSL": false,
+				"disableBodyPruning": true
+			},
+			"request": {
+				"method": "POST",
+				"body": {
+					"mode": "file",
+					"file": {
+						"src": "receipts/invoice.pdf"
+					}
+				},
+				"url": {
+					"raw": "https://billing.example.test/invoices/:id/pay",
+					"protocol": "https",
+					"host": [
+						"billing",
+						"example",
+						"test"
+					],
+					"path": [
+						"invoices",
+						":id",
+						"pay"
+					],
+					"variable": [
+						{
+							"key": "id",
+							"value": "inv_1",
+							"description": "Invoice id"
+						}
+					]
+				}
+			}
+		}
+	]
+}

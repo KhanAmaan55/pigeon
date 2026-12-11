@@ -1,5 +1,6 @@
 import type { ProjectSession } from '@pigeon/core';
 import { findContainer, GLOBALS_ENTITY_ID, hasScripts, inheritedAuth } from '@pigeon/core';
+import { globalsPath } from '@pigeon/formats';
 
 import { useProjectState } from '../../stores/AppStoreProvider';
 import { AuthEditor } from '../auth/AuthEditor';
@@ -24,7 +25,7 @@ export function GlobalsEditor({ session }: { session: ProjectSession }) {
     <VariablesEditor
       session={session}
       title="Globals"
-      file="environments/globals.postman_globals.json"
+      file={globalsPath(globals?.fileKey)}
       values={globals?.values ?? []}
       onChange={(values) => session.apply({ type: 'setGlobals', values })}
       scope="globals"
@@ -47,9 +48,7 @@ export function ContainerSettings({
   if (!container) return null;
   const kind = container.kind === 'collection' ? 'collection' : 'folder';
   const readOnly = session.readOnly || container.broken === true;
-  const file =
-    session.itemFilePath(containerId) ??
-    (kind === 'collection' ? `collections/${container.fileKey}/collection.json` : '');
+  const file = session.itemFilePath(containerId) ?? '';
   return (
     <div data-testid="container-settings" className="flex h-full min-h-0 flex-col">
       {container.description && (

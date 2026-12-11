@@ -118,29 +118,19 @@ export interface DropTarget {
 }
 
 /**
- * The move a drop stands for, or `null` when it isn't allowed: collections only reorder among
- * collections, items can't go before/after a collection, and nothing moves into itself.
+ * The move a drop stands for, or `null` when it isn't allowed: collections don't move (each is
+ * a file, listed by file name), items can't go before/after a collection, and nothing moves into
+ * itself.
  */
 export function resolveDrop(
   session: ProjectSession,
   draggedId: string,
   target: DropTarget,
-):
-  | { type: 'moveCollection'; id: string; index: number }
-  | { type: 'moveItem'; id: string; parentId: string; index: number }
-  | null {
+): { type: 'moveItem'; id: string; parentId: string; index: number } | null {
   const model = session.getWorkingModel();
   const dragged = placementOf(model, draggedId);
   if (!dragged || draggedId === target.id) return null;
-  if (dragged.parentId === null) {
-    if (target.kind !== 'collection' || target.position === 'inside') return null;
-    const index = model.collections.findIndex((c) => c.id === target.id);
-    return {
-      type: 'moveCollection',
-      id: draggedId,
-      index: target.position === 'before' ? index : index + 1,
-    };
-  }
+  if (dragged.parentId === null) return null;
   if (target.position === 'inside') {
     if (target.kind === 'request') return null;
     if (isSameOrDescendant(model, target.id, draggedId)) return null;

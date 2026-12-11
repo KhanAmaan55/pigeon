@@ -1,0 +1,156 @@
+{
+	"info": {
+		"_postman_id": "users-collection",
+		"name": "Users API",
+		"description": "User operations",
+		"x-info": "preserved",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"x-item": "kept",
+			"id": "list-users",
+			"name": "Get user by id",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"exec": [
+							"pm.variables.set('run', 'yes');"
+						]
+					}
+				}
+			],
+			"protocolProfileBehavior": {
+				"x-profile": "kept",
+				"followRedirects": true
+			},
+			"request": {
+				"x-request": "kept",
+				"method": "GET",
+				"header": [
+					{
+						"x-header": "kept",
+						"key": "Accept",
+						"value": "application/json"
+					}
+				],
+				"description": "List all users",
+				"body": {
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					},
+					"x-body": "kept",
+					"mode": "raw",
+					"raw": "{\"active\":true}"
+				},
+				"url": {
+					"raw": "{{baseUrl}}/users?limit=20",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"users"
+					],
+					"query": [
+						{
+							"key": "limit",
+							"value": "20"
+						}
+					],
+					"x-url": "kept"
+				}
+			}
+		},
+		{
+			"id": "admin-folder",
+			"name": "Admin",
+			"description": "Admin actions",
+			"item": [],
+			"x-folder": "kept",
+			"_pigeon": {
+				"x-pigeon": "kept"
+			}
+		},
+		{
+			"id": "create-user",
+			"name": "Create user",
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Unicode",
+						"value": "ユーザー ✓"
+					}
+				],
+				"body": {
+					"mode": "formdata",
+					"formdata": [
+						{
+							"key": "name",
+							"value": "Ada",
+							"type": "text"
+						},
+						{
+							"key": "avatar",
+							"type": "file",
+							"src": "fixtures/avatar.png",
+							"contentType": "image/png"
+						},
+						{
+							"key": "docs",
+							"type": "file",
+							"src": [
+								"a.txt",
+								"b.txt"
+							]
+						}
+					]
+				},
+				"url": {
+					"raw": "{{baseUrl}}/users",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"users"
+					]
+				}
+			}
+		}
+	],
+	"x-collection": 1,
+	"auth": {
+		"type": "bearer",
+		"bearer": [
+			{
+				"key": "token",
+				"value": "{{token}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"pm.test('users');"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://api.example.test",
+			"type": "string"
+		}
+	],
+	"_pigeon": {
+		"x-pigeon": "kept"
+	}
+}
