@@ -1,0 +1,55 @@
+# Changelog
+
+All notable changes to Pigeon are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.9.0] - 2026-12-11
+
+First public release.
+
+### Projects and files
+
+- A project is a folder of plain Postman files: one `*.postman_collection.json` per collection
+  (folders, requests and saved examples inside it), plus `*.postman_environment.json` and
+  `*.postman_globals.json` files. A folder exported from Postman opens as it is, including
+  exports saved under other names, and edits are saved back into the same files.
+- Two save levels: **Save** keeps edits as local drafts; **Save for Commit** writes the project
+  files for you to review and commit with your own Git tools. Changes made on disk are picked up
+  and conflicts are shown per request.
+- Several projects open at once, each fully isolated. Read-only Git status on desktop, with a
+  warning when the project folder is ignored by Git.
+
+### Requests
+
+- HTTP requests with any method, query and path parameters, headers, and raw, URL-encoded,
+  form-data and binary bodies; timeouts, redirects and cancelling.
+- GraphQL requests with variables, schema introspection, autocomplete and validation.
+- Auth with inheritance: Basic, Bearer, API key, Digest, AWS Signature v4 and OAuth 2.0.
+- Environments, collection variables and globals with `{{variable}}` highlighting; secret
+  values stay out of project files (OS keychain on desktop).
+- Pre-request and test scripts in a sandbox with a subset of Postman's `pm` API.
+- Cookie jar, request history, cURL import and code snippets in 16 languages.
+
+### Regression checks
+
+- Compare responses with saved examples: status, headers, body structure and types, or values.
+- Field rules (optional, ignored, nullable, dynamic), accepting a new baseline, and collection
+  or folder regression runs with a report.
+- The `pigeon` CLI runs the same checks in CI, with pretty, JSON and JUnit reports.
+
+### Import and export
+
+- Postman Collection v2.1 and v2.0, Postman environments and globals.
+- Apidog and Echo API environment imports.
+- JSON Schema export of baseline snapshots.
+
+### Platforms
+
+- Desktop app for macOS, Windows and Linux (Tauri 2), and a static web app with an optional
+  self-hosted CORS proxy.
+
+[Unreleased]: https://github.com/KhanAmaan55/pigeon/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/KhanAmaan55/pigeon/releases/tag/v0.9.0
