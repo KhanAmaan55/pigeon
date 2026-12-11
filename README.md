@@ -1,31 +1,102 @@
+<div align="center">
+
+<img src="apps/web/public/icon-512.png" alt="Pigeon logo" width="96" height="96">
+
 # Pigeon
 
-Pigeon is a lightweight, local-first API client — a Postman alternative focused on collections, environments, response examples, and API regression / schema comparison. No sign-in, no cloud: a Pigeon project is a folder of plain Postman files — one `*.postman_collection.json` per collection plus environment files — so a folder exported from Postman opens as it is. It runs as a desktop app (macOS, Windows, Linux) and as a static web app.
+**A lightweight, local-first API client that keeps your collections as plain Postman files in
+your Git repository, and catches API regressions by comparing responses with saved examples.**
 
-**Start with [docs/README.md](docs/README.md)** — product, architecture, platforms, and the story-by-story implementation plan.
+[![CI](https://github.com/KhanAmaan55/pigeon/actions/workflows/ci.yml/badge.svg)](https://github.com/KhanAmaan55/pigeon/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+</div>
+
+No sign-in, no cloud, no telemetry. A Pigeon project is just a folder of Postman files, so a
+folder you export from Postman opens as it is, and your team reviews API changes in pull
+requests like any other code.
+
+## Features
+
+- **Postman files as your project.** One `*.postman_collection.json` per collection, plus
+  environment and globals files. Pigeon reads and writes them in place, with stable formatting
+  and small diffs.
+- **Save for Commit.** Edits stay as local drafts until you choose which ones to write to disk;
+  you review the diff and commit with your own Git tools.
+- **Regression checks.** Save responses as examples, then compare new responses against them:
+  status, headers, body structure and types, or exact values. Field rules mark fields as
+  optional, ignored, nullable or dynamic.
+- **Everything you need to send requests.** HTTP and GraphQL (with schema introspection and
+  autocomplete); Basic, Bearer, API key, Digest, AWS SigV4 and OAuth 2.0 auth with inheritance;
+  environments and secret variables; pre-request and test scripts with a `pm.*` subset; cookies,
+  history, cURL import and code snippets.
+- **Runs in CI.** The `pigeon` CLI runs a collection's regression checks and writes pretty,
+  JSON or JUnit reports.
+- **Desktop and web.** A native desktop app for macOS, Windows and Linux, and a static web app
+  that needs no server.
+
+## Getting started
+
+Pigeon is built from source for now; prebuilt desktop installers will be published on the
+[Releases](https://github.com/KhanAmaan55/pigeon/releases) page.
+
+```bash
+git clone https://github.com/KhanAmaan55/pigeon.git
+cd pigeon
+corepack enable
+pnpm install
+pnpm --filter @pigeon/web dev        # web app at http://localhost:5173
+pnpm --filter @pigeon/desktop dev    # desktop app (needs Rust and the Tauri prerequisites)
+```
+
+Then **Open folder** on a folder of Postman exports, or **Create project** to start a new one.
+
+### Run regression checks in CI
+
+```bash
+pnpm --filter @pigeon/cli build
+node apps/cli/dist/cli.js run path/to/project --env Staging --reporter junit --out report.xml
+```
+
+See [docs/cli.md](docs/cli.md) for every option.
+
+## Desktop and web
+
+|                     | Desktop                         | Web                                                                                     |
+| ------------------- | ------------------------------- | --------------------------------------------------------------------------------------- |
+| Project folders     | Any folder, watched for changes | Chromium: a real folder; other browsers: a browser workspace with zip import and export |
+| CORS                | Not applicable                  | Enforced by the browser; optional self-hosted proxy                                     |
+| Headers and cookies | All                             | What the browser allows                                                                 |
+| Secrets             | OS keychain                     | IndexedDB (not encrypted)                                                               |
+
+The full comparison is in [docs/platform.md](docs/platform.md#4-capability-matrix).
+
+## Documentation
+
+The [documentation](docs/README.md) covers the product, the architecture, the
+[project file format](docs/file-format.md), [Postman compatibility](docs/compatibility.md) and
+[response comparison](docs/response-comparison.md).
 
 ## Development
 
-Requirements: Node.js ≥ 22.12 (see `.nvmrc`) and pnpm (version pinned in `package.json`; `corepack enable` picks it up).
+Requirements: Node.js 22.12 or later (see `.nvmrc`) and pnpm (pinned in `package.json`;
+`corepack enable` picks it up). The desktop app also needs the Rust stable toolchain and the
+[Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
-```bash
-pnpm install
-pnpm verify      # lint + typecheck + test + build — must pass after every change
-pnpm --filter @pigeon/web dev    # web app at http://localhost:5173
-pnpm --filter @pigeon/desktop dev    # desktop app (needs Rust + Tauri OS deps)
-```
+| Script                                | What it does                                                                         |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| `pnpm verify`                         | Lint, typecheck, unit tests and build: run it before every pull request              |
+| `pnpm test`                           | Vitest across all packages                                                           |
+| `pnpm test:e2e`                       | Builds the web app and runs Playwright in Chromium, Firefox and WebKit               |
+| `pnpm format`                         | Formats the code with Prettier                                                       |
+| `pnpm --filter @pigeon/desktop build` | Builds unsigned desktop bundles into `apps/desktop/src-tauri/target/release/bundle/` |
 
-E2E tests need Playwright's browsers once: `pnpm exec playwright install chromium firefox webkit`.
+## Contributing
 
-The desktop app (`apps/desktop`, Tauri 2) also needs the Rust stable toolchain and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) (on Linux: `libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf`). `pnpm --filter @pigeon/desktop build` writes unsigned bundles to `apps/desktop/src-tauri/target/release/bundle/`; the built binary accepts `--smoke` (render the UI, print `smoke-ok`, exit 0). `pnpm verify` does not build the desktop app; CI's `desktop-build` job does.
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). To report a security issue, see
+[SECURITY.md](SECURITY.md).
 
-| Script           | What it does                                           |
-| ---------------- | ------------------------------------------------------ |
-| `pnpm lint`      | ESLint (incl. package boundary rules) + Prettier check |
-| `pnpm format`    | Prettier write                                         |
-| `pnpm typecheck` | `tsc -b` over all packages and their tests             |
-| `pnpm test`      | Vitest across all packages                             |
-| `pnpm build`     | Build every package / app                              |
-| `pnpm test:e2e`  | Build the web app and run Playwright in 3 browsers     |
+## License
 
-Packages live in `packages/*` (`@pigeon/core`, `formats`, `compare`, `platform`, `platform-web`, `platform-desktop`, `ui`, `fixtures`, `test-server`); apps live in `apps/*` (`@pigeon/web`, `@pigeon/desktop`). Dependency rules between them are described in [docs/architecture.md §2](docs/architecture.md#2-repository-layout).
+Pigeon is released under the [MIT License](LICENSE).
