@@ -28,17 +28,17 @@ export interface Platform {
   readonly pickedFiles: PickedFileStore;
   readonly appState: AppStateStore;
   readonly secrets: SecretStore;
-  /** Local request history (PIGN-051); outside project folders. */
+  /** Local request history; outside project folders. */
   readonly history: HistoryStore;
   readonly dialogs: Dialogs;
   readonly files: FileExchange;
-  /** OAuth 2.0 authorization-code browser step (PIGN-047); absent where it can't run. */
+  /** OAuth 2.0 authorization-code browser step; absent where it can't run. */
   readonly oauth?: OAuthBrowser;
   /**
-   * Web only (PIGN-052): route requests through a self-hosted CORS proxy. While it is on,
+   * Web only: route requests through a self-hosted CORS proxy. While it is on,
    * `transport` sends through it and `capabilities` report proxy mode.
    */
   readonly corsProxy?: CorsProxyControl;
-  /** Desktop only (PIGN-057): read-only Git status of a project folder. */
+  /** Desktop only: read-only Git status of a project folder. */
   readonly git?: GitStatusReader;
 }

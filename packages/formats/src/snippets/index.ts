@@ -1,5 +1,5 @@
 /**
- * Code snippets from a request (PIGN-050). Shells: cURL (bash), HTTPie, wget, PowerShell
+ * Code snippets from a request. Shells: cURL (bash), HTTPie, wget, PowerShell
  * (Invoke-RestMethod). Languages: C# HttpClient, Dart http, Go net/http, Java HttpClient,
  * JavaScript fetch, Kotlin OkHttp, Node.js axios, PHP cURL, Python requests, Ruby Net::HTTP, Rust
  * reqwest and Swift URLSession. Pure text generation from a neutral request shape; `core` builds

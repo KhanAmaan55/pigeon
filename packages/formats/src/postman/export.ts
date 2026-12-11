@@ -1,6 +1,6 @@
 /**
- * Project collection (or folder) → one Postman Collection v2.1 file (compatibility.md §A.4–A.5,
- * PIGN-029). Unknown keys are emitted where they were read; URL derived parts are regenerated
+ * Project collection (or folder) → one Postman Collection v2.1 file (compatibility.md §A.4–A.5).
+ * Unknown keys are emitted where they were read; URL derived parts are regenerated
  * from `raw`; `_pigeon` keys are dropped unless asked for; examples become `response[]` with
  * their bodies inlined.
  */

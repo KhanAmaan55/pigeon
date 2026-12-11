@@ -61,7 +61,7 @@ function compare(session: ProjectSession, requestId: string, body: unknown) {
   return outcome.result;
 }
 
-describe('field rules in comparisons (PIGN-035)', () => {
+describe('field rules in comparisons', () => {
   it('Mark optional: a removed field becomes a warning; the rule is committed to _pigeon.compare', async () => {
     const { fs, appState, session } = await open();
     // The fixture's delete-user baseline has no body: give it one.

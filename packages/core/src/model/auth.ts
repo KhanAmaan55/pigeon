@@ -1,5 +1,5 @@
 /**
- * Auth model (docs/data-model.md §4.1, PIGN-026). The type is `ProjectAuth` from `@pigeon/formats`
+ * Auth model (docs/data-model.md §4.1). The type is `ProjectAuth` from `@pigeon/formats`
  * (which maps it to Postman's auth objects); this schema lets the editor `Request` carry it.
  */
 
@@ -76,7 +76,7 @@ export type Auth = ProjectAuth;
 /**
  * The auth an item really uses as its own: auth Pigeon can't send (kept in the file as
  * `unsupported`, e.g. Hawk) counts as none, so the item inherits from its folder or collection,
- * silently (PIGN-064). The file keeps the original until the user picks another type.
+ * silently. The file keeps the original until the user picks another type.
  */
 export function usableAuth(
   auth: Auth | undefined,

@@ -66,7 +66,7 @@ function result(status: number, body: string, contentType = 'application/json'):
   } as unknown as ExecutionResult;
 }
 
-describe('comparison service (PIGN-034)', () => {
+describe('comparison service', () => {
   it('auto baseline: first example with the same status, else the first', () => {
     const examples = [
       jsonExample('a', 404, {}),

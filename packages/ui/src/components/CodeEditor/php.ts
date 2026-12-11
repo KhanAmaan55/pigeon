@@ -1,5 +1,5 @@
 /**
- * PHP code (no HTML around it) for read-only snippets (PIGN-050), via the C-like mode:
+ * PHP code (no HTML around it) for read-only snippets, via the C-like mode:
  * `@codemirror/legacy-modes` has no PHP mode of its own. Loaded on demand (./languages.ts).
  */
 

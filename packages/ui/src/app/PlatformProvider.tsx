@@ -14,7 +14,7 @@ export function PlatformProvider({
   platform: Platform;
   children: ReactNode;
 }) {
-  // Web proxy mode (PIGN-052) changes the capabilities at runtime; views re-render with them.
+  // Web proxy mode changes the capabilities at runtime; views re-render with them.
   const capabilities = useSyncExternalStore(
     platform.corsProxy ? (listener) => platform.corsProxy!.subscribe(listener) : noSubscription,
     () => platform.capabilities,

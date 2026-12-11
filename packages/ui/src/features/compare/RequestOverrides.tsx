@@ -4,7 +4,7 @@ import type { ComparisonOverrides } from '../request-editor/scratch-store';
 type Section = Record<string, unknown>;
 
 /**
- * A request's own comparison settings (`compare.json`, PIGN-036): status mode, compared
+ * A request's own comparison settings (`compare.json`): status mode, compared
  * headers and their mode, body mode and array matching. "Project default" removes the override.
  */
 export function RequestOverrides({

@@ -1,10 +1,10 @@
 /**
- * Read-only Git status of the open project (PIGN-057, desktop): branch and which project files
+ * Read-only Git status of the open project (desktop): branch and which project files
  * differ from `HEAD`, for the explorer decorations and the status bar. Refreshed when the
  * project opens, when the window gets focus, and shortly after the project changes (Save for
  * Commit, files changed outside Pigeon). Pigeon never runs a Git command that writes.
  *
- * It also warns when Git ignores the project folder (PIGN-061), e.g. a project created under a
+ * It also warns when Git ignores the project folder, e.g. a project created under a
  * gitignored `dist/`: its files would never reach teammates and build steps may delete them.
  */
 
@@ -184,7 +184,7 @@ export function GitStatusItem() {
 export const GIT_IGNORED_DISMISSED_KEY = 'gitIgnoredDismissed';
 
 /**
- * The explorer's warning when Git ignores the project folder (PIGN-061). Non-blocking; hidden
+ * The explorer's warning when Git ignores the project folder. Non-blocking; hidden
  * on web, without `git` and outside a repository. Goes away on the next refresh (window focus)
  * once the folder is no longer ignored, or for good when dismissed (until the ignored path
  * changes).

@@ -1,4 +1,4 @@
-// Copies the root package.json version (the single source, PIGN-041) to every place that
+// Copies the root package.json version (the single source) to every place that
 // repeats it: workspace package.json files, the Rust crate and core's `PIGEON_VERSION`
 // (User-Agent). Tauri reads the root package.json itself (tauri.conf.json `version`).
 //

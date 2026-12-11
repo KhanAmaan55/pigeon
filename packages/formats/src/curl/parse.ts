@@ -1,5 +1,5 @@
 /**
- * cURL commands → a request (PIGN-050). Pure parsing, no shell execution: the text is split into
+ * cURL commands → a request. Pure parsing, no shell execution: the text is split into
  * words with the quoting of bash, Windows `cmd` or PowerShell (what Chromium's "Copy as cURL"
  * writes on each OS), then curl's options are mapped. Options Pigeon doesn't model are reported.
  */

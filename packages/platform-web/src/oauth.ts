@@ -1,5 +1,5 @@
 /**
- * OAuth 2.0 in the browser (PIGN-047): the provider's page opens in a popup and redirects to
+ * OAuth 2.0 in the browser: the provider's page opens in a popup and redirects to
  * `oauth-callback.html` on the Pigeon origin, which posts the redirect's query parameters back
  * and closes. Register that page's URL as the redirect URI with the provider.
  */

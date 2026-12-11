@@ -1,7 +1,7 @@
 /**
  * The `pigeon` IndexedDB database (docs/file-format.md §6): `app` and `projects` (local app
  * state), `handles` (persisted folder handles), `workspaces` and `blobs` (browser workspaces),
- * `history` and `historyIndex` (request history, PIGN-051; added in version 2).
+ * `history` and `historyIndex` (request history; added in version 2).
  */
 
 export const DB_NAME = 'pigeon';

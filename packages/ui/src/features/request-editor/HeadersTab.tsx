@@ -108,7 +108,7 @@ export function HeadersTab() {
   );
 }
 
-/** Headers whose value is a credential when typed literally (PIGN-025). */
+/** Headers whose value is a credential when typed literally. */
 const CREDENTIAL_HEADERS = new Set([
   'authorization',
   'proxy-authorization',

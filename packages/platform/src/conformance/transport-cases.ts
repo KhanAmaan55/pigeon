@@ -20,7 +20,7 @@ export interface TransportConformanceContext {
 }
 
 export interface TransportConformanceCase {
-  /** Stable id, used to mark cases as expected failures until a story lands. */
+  /** Stable id, used to mark cases as expected failures. */
   id: string;
   title: string;
   /** Set when the capabilities make the case meaningless; the reason is shown as the skip. */

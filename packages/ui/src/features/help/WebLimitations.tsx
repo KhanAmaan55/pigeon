@@ -1,5 +1,5 @@
 /**
- * The in-app **Web limitations** help (PIGN-039): what the browser prevents and what to do
+ * The in-app **Web limitations** help: what the browser prevents and what to do
  * instead, mirroring docs/platform.md §6. Every limitation hint links to its section with
  * `HelpLink`; the dialog opens scrolled to it.
  */

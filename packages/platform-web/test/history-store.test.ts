@@ -17,7 +17,7 @@ const record = (id: string) => ({
 });
 
 function conformance(name: string, create: () => HistoryStore) {
-  describe(`${name} (PIGN-051)`, () => {
+  describe(`${name}`, () => {
     it('appends in order, per project; get, remove, clear', async () => {
       const store = create();
       await store.append('p1', [record('a'), record('b')]);

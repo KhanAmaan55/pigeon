@@ -1,6 +1,6 @@
 /**
  * Postman v2.1 `item` (request) JSON ⇄ normalized request model. Shared by the project reader /
- * writer and, later, the Postman importer / exporter (PIGN-028/029).
+ * writer and, later, the Postman importer / exporter.
  *
  * Every key the mapping does not understand is kept in an `extra` record so it is written back
  * unchanged (docs/compatibility.md §A.3). Defaults are omitted on write (docs/file-format.md §3).
@@ -35,10 +35,10 @@ const PROFILE_SETTINGS = {
   maxRedirects: 'number',
   strictSSL: 'boolean',
   disableBodyPruning: 'boolean',
-  /** Postman's "Disable cookie jar" (PIGN-045). */
+  /** Postman's "Disable cookie jar". */
   disableCookies: 'boolean',
 } as const;
-/** A body Pigeon cannot edit yet (e.g. GraphQL before PIGN-032), kept verbatim. */
+/** A body Pigeon cannot edit yet (an unknown body mode), kept verbatim. */
 const UNSUPPORTED_BODY = 'unsupportedBody';
 
 // --- Reading -----------------------------------------------------------------------------------
@@ -78,7 +78,7 @@ export function requestFromPostmanItem(item: JsonObject, fileKey: string): Proje
   if (body.mode === 'graphql' && typeof pigeon['operationName'] === 'string') {
     body = { ...body, operationName: take(pigeon, 'operationName') as string };
   }
-  // GraphQL schema file (PIGN-055): `_pigeon.graphql.schemaFile`; other keys there are kept.
+  // GraphQL schema file: `_pigeon.graphql.schemaFile`; other keys there are kept.
   if (body.mode === 'graphql') {
     const graphql = { ...asObject(pigeon['graphql']) };
     if (typeof graphql['schemaFile'] === 'string') {

@@ -4,7 +4,7 @@ import { Checkbox } from '../../components/ui';
 import { useAppStore, useProjectState } from '../../stores/AppStoreProvider';
 
 /**
- * Settings → Scripts (PIGN-043): whether this project's pre-request scripts run on send (on by
+ * Settings → Scripts: whether this project's pre-request scripts run on send (on by
  * default; kept in the project's local state, so it is a per-machine choice).
  */
 export function ScriptSettings() {

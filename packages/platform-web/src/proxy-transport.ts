@@ -1,5 +1,5 @@
 /**
- * Web requests through a self-hosted CORS proxy (PIGN-052, docs/platform.md §6.2.1): each request
+ * Web requests through a self-hosted CORS proxy (docs/platform.md §6.2.1): each request
  * becomes one `POST <proxy>/v1/forward` carrying the request as JSON (headers verbatim, body as
  * base64), with the proxy's token. The proxy performs it natively, so CORS and forbidden headers
  * no longer apply, and answers with the full response (`Set-Cookie` and every header included).

@@ -1,5 +1,5 @@
 /**
- * The neutral request shape snippets are generated from (PIGN-050), and helpers the generators
+ * The neutral request shape snippets are generated from, and helpers the generators
  * share: string literals per language, header handling and multipart part headers.
  */
 

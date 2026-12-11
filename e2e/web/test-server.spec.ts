@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { TEST_SERVER_URL } from '../test-server';
 
 // The web app calls the test server cross-origin, so these check its CORS behaviour in each
-// real browser engine. Request-sending UI tests build on this from PIGN-006.
+// real browser engine. Request-sending UI tests build on this.
 test.describe('test server from the web app origin', () => {
   test.beforeEach(async ({ page }) => {
     await page.goto('/');

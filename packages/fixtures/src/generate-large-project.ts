@@ -1,5 +1,5 @@
 /**
- * A large generated project for performance tests (PIGN-042, ui-ux.md §7): by default 5,000
+ * A large generated project for performance tests (ui-ux.md §7): by default 5,000
  * requests in 500 folders (one collection file) and 1,000 examples, as project files
  * (path → text). Deterministic, so timings compare run to run.
  */

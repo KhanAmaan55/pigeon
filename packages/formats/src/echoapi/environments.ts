@@ -1,5 +1,5 @@
 /**
- * Echo API environments and globals (PIGN-049, compatibility.md §B.3), mapped from a real Echo
+ * Echo API environments and globals (compatibility.md §B.3), mapped from a real Echo
  * API project export: `{ project_id, name, intro, global: { envs, servers, global_vars,
  * global_param, … }, apis, models, samples, automated_testings }`.
  *

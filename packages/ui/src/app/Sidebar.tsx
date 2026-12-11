@@ -15,7 +15,7 @@ import { useAppStore } from '../stores/AppStoreProvider';
 import type { SidebarView } from './views';
 import { SIDEBAR_VIEW_TITLES } from './views';
 
-/** Sidebar for the active view; most views stay placeholders until their feature story. */
+/** Sidebar for the active view. */
 export function Sidebar({ view }: { view: SidebarView }) {
   const hasProject = useAppStore((s) => s.project !== null);
   return (

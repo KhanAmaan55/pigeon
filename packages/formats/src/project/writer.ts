@@ -1,7 +1,7 @@
 /**
  * Serializes a project model into its files (docs/file-format.md §2–3): one Postman Collection
  * v2.1 file per collection, one Postman environment file per environment, and the globals file.
- * Callers decide how to apply the desired file set (commit planner, PIGN-019).
+ * Callers decide how to apply the desired file set (commit planner).
  *
  * Files are written like Postman's own exports (tab-indented JSON, final newline), so a project
  * folder stays a set of files Postman imports as they are. Broken files are never written.

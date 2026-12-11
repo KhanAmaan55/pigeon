@@ -81,7 +81,7 @@ export function inheritedLabel(inherited: EffectiveAuth): string {
 }
 
 /**
- * The Auth section of requests, folders and collections (PIGN-026): type selector, the fields of
+ * The Auth section of requests, folders and collections: type selector, the fields of
  * the chosen type (with `{{variable}}` highlighting and the literal-credential hint), and where
  * inherited auth comes from. Unsupported types (OAuth 2.0, NTLM, Hawk, …) are shown read-only and
  * kept verbatim until another type is chosen.
@@ -106,7 +106,7 @@ export function AuthEditor({
   // Fields typed for other types, so switching back restores them (like Postman).
   const drafts = useRef(new Map<string, Auth>());
   const selectId = useId();
-  // Auth Pigeon can't send shows as Inherit (PIGN-064): that is what the request uses. The
+  // Auth Pigeon can't send shows as Inherit: that is what the request uses. The
   // file keeps the original until another type is chosen.
   const own = usableAuth(auth);
   const choice: Choice = own ? own.type : canInherit ? 'inherit' : 'noauth';

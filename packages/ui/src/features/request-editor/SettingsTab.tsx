@@ -18,7 +18,7 @@ export const UNSUPPORTED_SETTING_REASONS = {
   bodyWithGet: "Browsers can't send a body with GET or HEAD; the desktop app can.",
 } as const;
 
-/** The Web limitations section explaining each reason (PIGN-039). */
+/** The Web limitations section explaining each reason. */
 const REASON_SECTIONS = new Map<string, HelpSectionId>([
   [UNSUPPORTED_SETTING_REASONS.redirects, 'redirects'],
   [UNSUPPORTED_SETTING_REASONS.tls, 'tls'],

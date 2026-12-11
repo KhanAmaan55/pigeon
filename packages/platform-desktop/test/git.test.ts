@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { DesktopGitStatus } from '../src/git';
 import type { Invoke } from '../src/native-transport';
 
-describe('DesktopGitStatus (PIGN-057)', () => {
+describe('DesktopGitStatus', () => {
   it('asks Rust for the status of a native project root only', async () => {
     const calls: Array<[string, unknown]> = [];
     const invoke: Invoke = async <T>(cmd: string, args?: Record<string, unknown> | Uint8Array) => {

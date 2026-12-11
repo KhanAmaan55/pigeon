@@ -44,7 +44,7 @@ import { createStore } from 'zustand';
 import { workerScriptRunner } from '../scripts/run-script';
 
 /**
- * Ties an editor to a project request (PIGN-016): edits go to `ProjectSession.apply`, and the
+ * Ties an editor to a project request: edits go to `ProjectSession.apply`, and the
  * editor follows the session's working model. Without a binding the editor owns its request
  * (the scratch request).
  */
@@ -58,55 +58,55 @@ export interface RequestBinding {
   projectId: string;
   /** For project-relative file references. */
   projectFs: ProjectFileSystem;
-  /** Variables of the selected environment etc., built at send time (PIGN-023). */
+  /** Variables of the selected environment etc., built at send time. */
   scopes?: () => VariableScopes;
   /**
-   * "Move to a secret variable" (PIGN-025): creates a secret variable holding `value` as its
+   * "Move to a secret variable": creates a secret variable holding `value` as its
    * (local) current value and returns its name, or `null` when the project can't.
    */
   moveToSecret?: (suggestedName: string, value: string) => string | null;
-  /** The auth the request inherits from its folders and collection now (PIGN-026). */
+  /** The auth the request inherits from its folders and collection now. */
   inheritedAuth?: () => EffectiveAuth;
-  /** Adds an example to the request (PIGN-027). */
+  /** Adds an example to the request. */
   createExample?: (example: NewExample) => void;
-  /** The request's scripts (`event[]`) and their editing (PIGN-031). */
+  /** The request's scripts (`event[]`) and their editing. */
   events?: () => unknown[];
   setEvents?: (events: unknown[]) => void;
   /** Where scripts exist that a send skips (the request, its folders, its collection), and why. */
   skippedScripts?: () => string[];
   skippedScriptsReason?: () => SkippedScriptsReason;
   /**
-   * Pre-request scripts to run on send (PIGN-043), `null` when none run; their variable writes
+   * Pre-request scripts to run on send, `null` when none run; their variable writes
    * go to `onScriptWrites` (current values) and console output to `onScriptLogs`.
    */
   preRequest?: () => { scripts: ScriptSource[]; requestName: string } | null;
-  /** The project's OAuth 2.0 token cache (PIGN-047). */
+  /** The project's OAuth 2.0 token cache. */
   oauth2?: () => OAuthTokenStore;
-  /** The project's cookie jar (PIGN-045) and how to save it after a response changed it. */
+  /** The project's cookie jar and how to save it after a response changed it. */
   cookies?: () => { jar: CookieJar; onChange: () => void };
-  /** Where sends are recorded (PIGN-051); `null` when the project keeps no history. */
+  /** Where sends are recorded; `null` when the project keeps no history. */
   history?: () => {
     history: ProjectHistory;
     requestName: string;
     environment?: { id: string; name: string };
   } | null;
-  /** Test scripts to run after the response (PIGN-044), `null` when none run. */
+  /** Test scripts to run after the response, `null` when none run. */
   tests?: () => { scripts: ScriptSource[]; requestName: string } | null;
   onScriptWrites?: (writes: CurrentValueWrite[]) => void;
   onScriptLogs?: (entries: ConsoleEntry[]) => void;
-  /** Compares a result with the request's baseline example (PIGN-034). */
+  /** Compares a result with the request's baseline example. */
   compare?: (result: ExecutionResult) => Promise<ComparisonOutcome | undefined>;
-  /** Adds (or merges) a field rule in the request's `compare.json` (PIGN-035). */
+  /** Adds (or merges) a field rule in the request's `compare.json`. */
   addRule?: (rule: ProjectFieldRule) => void;
   /** The request's rules and the project's (read-only here), and replacing the request's. */
   rules?: () => { request: ProjectFieldRule[]; project: ProjectFieldRule[] };
   setRules?: (rules: ProjectFieldRule[]) => void;
-  /** Replaces an example's response with the actual one ("Accept as new baseline", PIGN-037). */
+  /** Replaces an example's response with the actual one ("Accept as new baseline"). */
   acceptBaseline?: (exampleId: string, patch: Pick<ProjectExample, 'request' | 'response'>) => void;
   /** The request's baseline mode, and setting it (`compare.json` `baseline`). */
   baseline?: () => BaselineMode;
   setBaseline?: (baseline: BaselineMode) => void;
-  /** The request's own status / headers / body comparison settings (PIGN-036). */
+  /** The request's own status / headers / body comparison settings. */
   overrides?: () => ComparisonOverrides;
   setOverrides?: (patch: ComparisonOverrides) => void;
 }
@@ -141,7 +141,7 @@ export interface ScratchRequestState {
   setMethod: (method: string) => void;
   /**
    * Replaces method, URL, headers, body and settings (and auth, when it has `-u`) with a cURL
-   * command's (PIGN-050). Returns the parser's warnings, or `null` when it is not cURL.
+   * command's. Returns the parser's warnings, or `null` when it is not cURL.
    */
   applyCurl: (text: string) => string[] | null;
   /** Typed URL; query and path variable rows follow it. */
@@ -199,7 +199,7 @@ export interface ScratchRequestState {
   cancel: () => void;
   /**
    * Sends the GraphQL introspection query to this request's URL with its headers, auth and
-   * variables (PIGN-055); no scripts, comparison or history. Never rejects.
+   * variables; no scripts, comparison or history. Never rejects.
    */
   introspect: (query: string) => Promise<ExecutionResult>;
 }
@@ -213,9 +213,9 @@ export interface ScratchRequestEnvironment {
   pageOrigin?: () => string | undefined;
   /** Compare with the baseline after every send (default on). */
   autoCompare?: () => boolean;
-  /** Runs pre-request scripts (PIGN-043); the Worker-based runner by default. */
+  /** Runs pre-request scripts; the Worker-based runner by default. */
   scriptRunner?: ScriptRunner;
-  /** Record sends in the project's history (PIGN-051, default on). */
+  /** Record sends in the project's history (default on). */
   recordHistory?: () => boolean;
 }
 
@@ -445,7 +445,7 @@ export function createScratchRequestStore(
         set({ status: 'idle', result, comparison: null });
         const compared = env.autoCompare?.() !== false ? get().compare?.() : undefined;
         void compared?.catch(() => undefined);
-        // History (PIGN-051): recorded after the comparison, off the send path.
+        // History: recorded after the comparison, off the send path.
         const target = env.recordHistory?.() === false ? null : binding?.history?.();
         if (target) {
           void (async () => {

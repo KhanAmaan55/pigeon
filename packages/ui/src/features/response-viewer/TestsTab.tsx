@@ -1,5 +1,5 @@
 /**
- * Test script results (PIGN-044): a badge for the status line ("Tests 4/5") and the Tests tab,
+ * Test script results: a badge for the status line ("Tests 4/5") and the Tests tab,
  * grouped by where the script lives (collection → folders → request).
  */
 

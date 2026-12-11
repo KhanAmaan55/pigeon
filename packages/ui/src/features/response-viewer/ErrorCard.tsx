@@ -7,7 +7,7 @@ import { PROXY_START_COMMAND } from '../settings/CorsProxySettings';
 import type { HelpSectionId } from '../help/WebLimitations';
 import { HelpLink } from '../help/WebLimitations';
 
-/** Web: the Web limitations sections that explain an error kind (PIGN-039). */
+/** Web: the Web limitations sections that explain an error kind. */
 const WEB_ERROR_SECTIONS: Partial<
   Record<ExecutionError['kind'], Array<{ id: HelpSectionId; label: string }>>
 > = {

@@ -1,5 +1,5 @@
 /**
- * Pre-request scripts (api-execution.md §9, PIGN-043): collection → folders (outermost first) →
+ * Pre-request scripts (api-execution.md §9): collection → folders (outermost first) →
  * request, each in the sandbox, sharing one state. Their changes to the request and to variables
  * apply to this send; variable writes are also returned so the caller saves them as **current
  * values** (local, never shared values). The first failing script stops the send.

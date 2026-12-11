@@ -1,7 +1,6 @@
 /**
- * App-wide state (docs/architecture.md §8): the open project and recent projects. Recent
+ * App-wide state (docs/architecture.md §8): the open projects and recent projects. Recent
  * projects persist in `AppStateStore` (`app` / `recentProjects`), so they survive restarts.
- * Multiple open projects arrive with PIGN-021.
  */
 
 import {
@@ -26,7 +25,7 @@ export const ACTIVE_PROJECT_KEY = 'activeProject';
 export const MAX_RECENT_PROJECTS = 10;
 /**
  * Create project makes a folder with this name (or `pigeon-2`, …) where the user chooses, and
- * names the project the same; Rename project changes the name later (PIGN-062).
+ * names the project the same; Rename project changes the name later.
  */
 export const DEFAULT_PROJECT_NAME = 'pigeon';
 
@@ -60,7 +59,7 @@ export interface AppState {
   recentProjects: RecentProject[];
   /** By `locationKey`. */
   recentStatus: Record<string, RecentStatus>;
-  /** Open projects, in tab order (PIGN-021). Each has its own session and store. */
+  /** Open projects, in tab order. Each has its own session and store. */
   projects: OpenProject[];
   /** The active project (one of `projects`), or `null` while the Welcome panel shows. */
   project: OpenProject | null;
@@ -69,7 +68,7 @@ export interface AppState {
   /** A short message for the toast (background results, e.g. "Wrote 3 files"). */
   notice: { id: number; message: string } | null;
   notify: (message: string) => void;
-  /** The Web limitations help (PIGN-039), open at a section (`''`: the top), or `null`. */
+  /** The Web limitations help, open at a section (`''`: the top), or `null`. */
   help: string | null;
   openHelp: (section?: string) => void;
   closeHelp: () => void;
@@ -83,7 +82,7 @@ export interface AppState {
   createWorkspace: (name: string) => Promise<void>;
   /** Web: a new browser workspace from a project zip the user picks. */
   importProjectZip: () => Promise<void>;
-  /** Files waiting in the import dialog of the active project (PIGN-028/030). */
+  /** Files waiting in the import dialog of the active project. */
   pendingImport: PickedFile[] | null;
   setPendingImport: (files: PickedFile[] | null) => void;
   /** Picks a file to import into the active project (the import dialog opens). */
@@ -271,7 +270,7 @@ export function createAppStore(platform: AppPlatform) {
           }),
         );
         set({ recentStatus: Object.fromEntries(statuses) });
-        // Reopen the projects that were open at the last exit (PIGN-021), silently.
+        // Reopen the projects that were open at the last exit, silently.
         if (get().projects.length > 0) return;
         const open =
           (await platform.appState.get<ProjectLocation[]>('app', OPEN_PROJECTS_KEY)) ?? [];

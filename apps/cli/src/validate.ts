@@ -1,5 +1,5 @@
 /**
- * `pigeon validate` (PIGN-054): reads every project file the way the apps do and lists the
+ * `pigeon validate`: reads every project file the way the apps do and lists the
  * problems (unreadable JSON, wrong shapes, missing files, stale order entries, orphan examples).
  * Errors fail (exit 1); warnings are listed but pass.
  */

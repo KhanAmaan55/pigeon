@@ -29,7 +29,7 @@ export const DEFAULT_PREFERENCES: Readonly<ExecutionPreferences> = Object.freeze
 });
 
 /**
- * Everything a request needs from its surroundings. Variable scopes join with PIGN-023;
+ * Everything a request needs from its surroundings. Variable scopes are resolved by the variable resolver;
  * `projectId` is `null` for scratch requests that belong to no project.
  */
 export interface ExecutionContext {
@@ -44,17 +44,17 @@ export interface ExecutionContext {
   pageOrigin?: string;
   /** The open project's files, for project-relative file references in bodies. */
   projectFs?: ProjectFileSystem;
-  /** Variables (PIGN-023); none for the scratch request. */
+  /** Variables; none for the scratch request. */
   scopes?: VariableScopes;
   /** Dynamic variable generators (tests make them deterministic). */
   generators?: DynamicGenerators;
-  /** Auth from the request's ancestors, used when the request has none (PIGN-026). */
+  /** Auth from the request's ancestors, used when the request has none. */
   inheritedAuth?: Auth;
-  /** Where scripts exist that this send does not run (PIGN-031): a warning on the result. */
+  /** Where scripts exist that this send does not run: a warning on the result. */
   skippedScripts?: string[];
   skippedScriptsReason?: SkippedScriptsReason;
   /**
-   * Pre-request scripts to run before the request is prepared (PIGN-043). Their request and
+   * Pre-request scripts to run before the request is prepared. Their request and
    * variable changes apply to this send; `onWrites` saves variable writes as current values.
    */
   preRequest?: {
@@ -65,14 +65,14 @@ export interface ExecutionContext {
     onLogs?: (entries: ConsoleEntry[]) => void;
   };
   /**
-   * The project's cookie jar (PIGN-045): a `Cookie` header is added from it (unless the request
+   * The project's cookie jar: a `Cookie` header is added from it (unless the request
    * sets one or has `disableCookies`) and `Set-Cookie` is stored where the platform can read it
    * (`canReadAllResponseHeaders`). `onChange` runs when the jar changed.
    */
   cookies?: { jar: CookieJar; onChange?: () => void };
-  /** The project's OAuth 2.0 token cache (PIGN-047); without it tokens last one send. */
+  /** The project's OAuth 2.0 token cache; without it tokens last one send. */
   oauth2?: OAuthTokenStore;
-  /** Test scripts to run after a response (PIGN-044); same callbacks as `preRequest`. */
+  /** Test scripts to run after a response; same callbacks as `preRequest`. */
   tests?: {
     runner: ScriptRunner;
     scripts: readonly ScriptSource[];
@@ -129,7 +129,7 @@ export interface NormalizedResponse extends RawResponse {
 
 export interface ExecutionResult {
   id: Id;
-  /** A secret too short to mask was sent: never store this result (PIGN-025). */
+  /** A secret too short to mask was sent: never store this result. */
   containsUnmaskedSecrets?: boolean;
   requestId?: Id;
   environmentId: Id | null;
@@ -148,6 +148,6 @@ export interface ExecutionResult {
   error?: ExecutionError;
   /** Unresolved variables, dropped forbidden headers, … */
   warnings: string[];
-  /** Results of the test scripts (PIGN-044); absent when none ran. Secrets masked. */
+  /** Results of the test scripts; absent when none ran. Secrets masked. */
   tests?: TestRun;
 }

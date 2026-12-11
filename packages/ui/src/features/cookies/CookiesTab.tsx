@@ -1,5 +1,5 @@
 /**
- * The response's Cookies tab (PIGN-045, desktop): the cookies this response set, as the jar
+ * The response's Cookies tab (desktop): the cookies this response set, as the jar
  * understood them (domain, path, expiry, flags), and a way to the cookie manager.
  */
 

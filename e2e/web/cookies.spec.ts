@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { TEST_SERVER_PORT } from '../test-server';
 
 /**
- * Browser cookies (PIGN-045): the web app can't manage cookies, but a request can let the browser
+ * Browser cookies: the web app can't manage cookies, but a request can let the browser
  * send and store its own (`credentials: 'include'`) for a same-site origin.
  */
 const SAME_SITE = `http://localhost:${TEST_SERVER_PORT}`;

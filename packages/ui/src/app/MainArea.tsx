@@ -29,7 +29,7 @@ import { usePlatform } from './PlatformProvider';
 
 /**
  * Request tabs and the request editor / response split (docs/ui-ux.md §2). Without a project
- * there is one "Scratch request" tab; with one, the project's request tabs (PIGN-016). The
+ * there is one "Scratch request" tab; with one, the project's request tabs. The
  * response docks at the bottom or on the right.
  */
 export function MainArea() {

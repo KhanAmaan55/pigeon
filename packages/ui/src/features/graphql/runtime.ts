@@ -1,5 +1,5 @@
 /**
- * Everything that needs the `graphql` package (PIGN-055), in one module that is only ever
+ * Everything that needs the `graphql` package, in one module that is only ever
  * imported dynamically (`loadGraphqlRuntime`), so graphql, graphql-language-service and
  * cm6-graphql stay out of the initial bundle: building schemas (introspection or SDL / JSON
  * schema files), the editor extension (autocomplete, validation diagnostics, hover docs), checking

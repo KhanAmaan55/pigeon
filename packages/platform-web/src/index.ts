@@ -59,7 +59,7 @@ export function detectWebCapabilities(env: object = globalThis): Readonly<Capabi
 }
 
 /**
- * Capabilities while requests go through a self-hosted CORS proxy (PIGN-052): the proxy sends
+ * Capabilities while requests go through a self-hosted CORS proxy: the proxy sends
  * natively, so CORS, forbidden headers, hidden response headers, redirects and TLS settings no
  * longer limit the browser. Timings are the proxy's total only.
  */
@@ -90,13 +90,13 @@ export function detectWebOs(nav: {
 
 /**
  * Real capabilities, transport, project folders / browser workspaces, app state (IndexedDB) and
- * file exchange; secrets and dialogs stay memory-backed until their stories land. Without
+ * file exchange; dialogs are memory-backed. Without
  * IndexedDB (rare: some private modes) everything local stays in memory.
  */
 export function createWebPlatform(): Platform {
   const pickedFiles = new PickedFileStore();
   const memory = createMemoryServices();
-  // Proxy mode (PIGN-052): the transport and capabilities follow the active project's setting.
+  // Proxy mode: the transport and capabilities follow the active project's setting.
   const corsProxy = new WebCorsProxy();
   const fetchTransport = new FetchTransport({ pickedFiles });
   const proxyTransport = new ProxyTransport({ config: () => corsProxy.config, pickedFiles });

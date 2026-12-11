@@ -14,8 +14,8 @@ import { schemaCache, useGraphqlSchema } from '../../graphql/use-graphql-schema'
 import { useScratchRequest } from '../ScratchRequestProvider';
 
 /**
- * GraphQL body (PIGN-032): the query and the variables (JSON) side by side, and the operation
- * name — a picker when the document defines several named operations. With a schema (PIGN-055:
+ * GraphQL body: the query and the variables (JSON) side by side, and the operation
+ * name — a picker when the document defines several named operations. With a schema (
  * "Fetch schema" by introspection, cached per URL in local state, or the request's committed
  * schema file) the query editor completes, validates and explains fields, the variables are
  * checked against the operation, and the docs panel browses the schema.

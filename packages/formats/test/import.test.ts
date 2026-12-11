@@ -86,7 +86,7 @@ describe('detectFormat', () => {
   });
 });
 
-describe('importPostmanCollection (PIGN-028)', () => {
+describe('importPostmanCollection', () => {
   it.each(COLLECTIONS)(
     '%s imports, writes valid project files and reads back identically',
     async (name) => {
@@ -217,7 +217,7 @@ describe('importPostmanCollection (PIGN-028)', () => {
     expect(collection.fileKey).toBe('nested-folders');
     expect(walk(collection.children).some((item) => item.fileKey === 'request-73e1')).toBe(false);
     const basic = importFixture('echo-basic.v2.1.json');
-    // Items without an id get one silently: nothing for the user to do (PIGN-063).
+    // Items without an id get one silently: nothing for the user to do.
     expect(basic.report.warnings.join('\n')).not.toMatch(/without an id/);
   });
 
@@ -226,7 +226,7 @@ describe('importPostmanCollection (PIGN-028)', () => {
       'hawk auth (1×) is not supported yet: kept as is, requests are sent without it.',
       'ntlm auth (1×) is not supported yet: kept as is, requests are sent without it.',
     ]);
-    // Scripts run (PIGN-043/044): only APIs the sandbox lacks are reported.
+    // Scripts run: only APIs the sandbox lacks are reported.
     expect(importFixture('scripts.v2.1.json').report.warnings).toEqual([]);
     const bodies = importFixture('bodies.v2.1.json').report.warnings.join('\n');
     expect(bodies).toContain('Form data: /Users/ada/avatar.png');

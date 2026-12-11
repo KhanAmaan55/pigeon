@@ -297,7 +297,7 @@ describe('timeline', () => {
   });
 });
 
-describe('web limitations help links (PIGN-039)', () => {
+describe('web limitations help links', () => {
   const openSettings = async (user: ReturnType<typeof userEvent.setup>) => {
     await user.click(screen.getByTestId('settings-tab'));
   };

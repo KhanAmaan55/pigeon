@@ -1,5 +1,5 @@
 /**
- * Regression runs in the UI (PIGN-038): one runner per open project. It sends the requests of a
+ * Regression runs in the UI: one runner per open project. It sends the requests of a
  * collection or folder with `runRegression` (core), compares each like the request editor does,
  * keeps the live run's results in memory (to open a row with its result, or accept baselines)
  * and stores each report in the project's local state (last 20, no findings, secrets masked).
@@ -41,7 +41,7 @@ export interface RunSettings {
   environmentId: string | null;
   stopOnFail: boolean;
   onlyWithBaseline: boolean;
-  /** A failed or errored test script fails the request (PIGN-044; default on). */
+  /** A failed or errored test script fails the request (default on). */
   testsAffectOutcome?: boolean;
 }
 
@@ -171,7 +171,7 @@ export function createRunnerStore(
         const secrets = new Map<string, readonly string[]>();
         const pageOrigin =
           platform.capabilities.transport === 'fetch' ? env.pageOrigin?.() : undefined;
-        // Pre-request and test scripts run in runs too (PIGN-043/044), with the same project
+        // Pre-request and test scripts run in runs too, with the same project
         // switch; sending is the same code as the CLI (core `executeProjectRequest`).
         const execute = (target: RunTarget, signal: AbortSignal) =>
           executeProjectRequest(

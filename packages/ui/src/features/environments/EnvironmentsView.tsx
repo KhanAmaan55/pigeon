@@ -51,7 +51,7 @@ function ProjectEnvironments({ project }: { project: OpenProject }) {
       setError(cause instanceof Error ? cause.message : String(cause));
     }
   };
-  /** Postman environment / globals file: shared values only (PIGN-030). */
+  /** Postman environment / globals file: shared values only. */
   const saveExport = (result: { data: unknown; fileName: string }) => {
     void files
       .saveFile(result.fileName, `${JSON.stringify(result.data, null, '\t')}\n`, 'application/json')

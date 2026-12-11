@@ -1,5 +1,5 @@
 /**
- * Reading a whole project fast (PIGN-042): one listing of the project folder, then the managed
+ * Reading a whole project fast: one listing of the project folder, then the managed
  * files read in parallel. Through browser folder handles each read is a slow async
  * round trip, so 7,000 sequential reads took seconds; the reader works on this snapshot instead.
  */

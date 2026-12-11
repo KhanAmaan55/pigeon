@@ -1,5 +1,5 @@
 /**
- * A tiny OAuth 2.0 server (PIGN-047): `/oauth/authorize` approves at once and redirects back with
+ * A tiny OAuth 2.0 server: `/oauth/authorize` approves at once and redirects back with
  * a code, `/oauth/token` issues tokens (client credentials, password, authorization code with
  * PKCE, refresh), `/oauth/protected` accepts only issued, unexpired tokens.
  * `?expires_in=<s>` on the token URL sets the lifetime (default 3600).

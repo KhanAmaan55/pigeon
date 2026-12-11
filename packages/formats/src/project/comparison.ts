@@ -1,5 +1,5 @@
 /**
- * A request's comparison config (`_pigeon.compare` of its item, file-format.md §2.3, PIGN-035)
+ * A request's comparison config (`_pigeon.compare` of its item, file-format.md §2.3)
  * ⇄ `ProjectComparisonConfig`. Only the keys a config sets are written; rules are sorted by path,
  * then by their JSON. `comparisonToFile` adds `pigeonCompare` and `requestId` for a standalone
  * file; the collection writer drops them.

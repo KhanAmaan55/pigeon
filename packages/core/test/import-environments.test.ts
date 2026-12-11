@@ -29,7 +29,7 @@ async function emptySession() {
   return { fs, secrets, session };
 }
 
-describe('importing environments and globals (PIGN-030)', () => {
+describe('importing environments and globals', () => {
   it('previews a collection and two environments together and commits them', async () => {
     const { fs, secrets, session } = await emptySession();
     const items = previewImportFiles(
@@ -138,7 +138,7 @@ describe('importing environments and globals (PIGN-030)', () => {
   });
 });
 
-describe('importing Apidog environments (PIGN-048)', () => {
+describe('importing Apidog environments', () => {
   const apidogFile = (name: string) => ({
     name,
     bytes: new Uint8Array(readFileSync(join(apidog, name))),
@@ -209,7 +209,7 @@ describe('importing Apidog environments (PIGN-048)', () => {
   });
 });
 
-describe('importing Echo API environments (PIGN-049)', () => {
+describe('importing Echo API environments', () => {
   it('previews every environment with content and writes them', async () => {
     const { fs, session } = await emptySession();
     const items = previewImportFiles(

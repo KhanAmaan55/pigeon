@@ -1,5 +1,5 @@
 /**
- * Compares a project request's result with its baseline (PIGN-034–037): the same path for the
+ * Compares a project request's result with its baseline: the same path for the
  * request editor and the runner (core `compareProjectResult`, also used by the CLI), with large
  * bodies compared in a worker. Records the result for the ★ marker and local state.
  */

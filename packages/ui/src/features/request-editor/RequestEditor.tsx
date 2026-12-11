@@ -129,7 +129,7 @@ export function RequestEditor() {
             value={url}
             onChange={(event) => setUrl(event.target.value)}
             onPaste={(event) => {
-              // A pasted cURL command fills the whole request (PIGN-050).
+              // A pasted cURL command fills the whole request.
               const text = event.clipboardData.getData('text/plain');
               if (!isCurlCommand(text)) return;
               event.preventDefault();

@@ -119,7 +119,7 @@ const OPTIONS = {
   transport: 'mock',
 };
 
-describe('regression runner (PIGN-038)', () => {
+describe('regression runner', () => {
   it('runs every request in explorer order and reports a mix of outcomes', async () => {
     const { session, deps } = await project();
     const targets = runTargets(session.getWorkingModel(), 'c');
@@ -244,7 +244,7 @@ describe('regression runner (PIGN-038)', () => {
   });
 });
 
-describe('test results in runs (PIGN-044)', () => {
+describe('test results in runs', () => {
   const target = (id: string): RunTarget => ({
     requestId: id,
     name: id,

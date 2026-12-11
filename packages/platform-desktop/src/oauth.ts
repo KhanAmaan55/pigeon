@@ -1,5 +1,5 @@
 /**
- * OAuth 2.0 on desktop (PIGN-047): the Rust side listens on a loopback redirect URI and opens
+ * OAuth 2.0 on desktop: the Rust side listens on a loopback redirect URI and opens
  * the system browser (src-tauri/src/oauth.rs).
  */
 

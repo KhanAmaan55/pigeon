@@ -1,5 +1,5 @@
 /**
- * Code tab (PIGN-050): the request as a shell command (cURL, HTTPie, wget, PowerShell) or code in
+ * Code tab: the request as a shell command (cURL, HTTPie, wget, PowerShell) or code in
  * one of twelve languages, syntax-highlighted in a read-only editor. Variables stay as `{{name}}`
  * unless "Resolve variables" is on; secret values and auth credentials are masked unless "Show
  * secrets" is on too.

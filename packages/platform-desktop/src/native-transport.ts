@@ -159,7 +159,7 @@ export function encodeRequestFrame(
   return frame;
 }
 
-/** Bytes of a file picked this session; project files arrive with PIGN-014. */
+/** Bytes of a file picked this session. */
 function readFile(
   ref: FileRef,
   name: string | undefined,

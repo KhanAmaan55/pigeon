@@ -1,4 +1,4 @@
-//! Read-only Git status of an open project (PIGN-057, docs/platform.md §5.1). Pigeon never
+//! Read-only Git status of an open project (docs/platform.md §5.1). Pigeon never
 //! commits, pushes, pulls or changes a repository: this module can only run the read-only
 //! invocations in `GitQuery`, through the user's installed `git` (none is bundled).
 //!
@@ -8,7 +8,7 @@
 //!   files under the project folder. `-z` keeps unicode and spaces in paths intact.
 //! - `git check-ignore -q -- .` from the project root: whether the project folder is ignored by
 //!   Git (itself or a parent, e.g. a project created under a gitignored `dist/`), so its files
-//!   would never be committed (PIGN-061). Exit 0: ignored; 1: not ignored.
+//!   would never be committed. Exit 0: ignored; 1: not ignored.
 //!
 //! Every call adds `--no-optional-locks` (status never takes the index lock, so it can't get in
 //! the way of the user's own Git) and `-c core.fsmonitor=false` (a repository's config can't make
@@ -532,7 +532,7 @@ mod tests {
             .files
             .is_empty());
 
-        // A project created under a gitignored folder (PIGN-061): ignored, itself or via a parent.
+        // A project created under a gitignored folder: ignored, itself or via a parent.
         std::fs::write(dir.join(".gitignore"), "/dist\nscratch/\n").unwrap();
         let in_dist = dir.join("dist").join("Pigeon");
         std::fs::create_dir_all(&in_dist).unwrap();

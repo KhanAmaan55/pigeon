@@ -1,5 +1,5 @@
 /**
- * `/auth/digest` and `/auth/awsv4` (PIGN-046): servers that check Digest answers and AWS SigV4
+ * `/auth/digest` and `/auth/awsv4`: servers that check Digest answers and AWS SigV4
  * signatures independently of Pigeon's client code (node:crypto).
  */
 

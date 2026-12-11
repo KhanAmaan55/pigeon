@@ -1,5 +1,5 @@
 /**
- * One history entry, read-only (PIGN-051): the request as sent and the response as received
+ * One history entry, read-only: the request as sent and the response as received
  * (bounded, secrets masked), with "Open as new request" and "Restore into request". Both use the
  * request definition saved with the entry (`{{variables}}` kept) when there is one.
  */

@@ -57,7 +57,7 @@ async function openWithGit(git: MemoryGitStatus | undefined, gitStatus = true) {
 const row = (name: string) =>
   screen.getAllByTestId('explorer-item').find((item) => item.textContent?.includes(name))!;
 
-describe('Git status (PIGN-057)', () => {
+describe('Git status', () => {
   it('shows the branch, the changed count and a dot on changed entities', async () => {
     const git = new MemoryGitStatus();
     git.result = {
@@ -134,7 +134,7 @@ const ignoredIn = (path: string): MemoryGitStatus['result'] => ({
 const IGNORED_TEXT =
   "This folder is ignored by GitChanges in dist/Pigeon won't be committed. Move the project out of it to share it with your team.";
 
-describe('Git-ignored project folder (PIGN-061)', () => {
+describe('Git-ignored project folder', () => {
   it('warns when an opened project is inside an ignored folder, and clears once it is not', async () => {
     const git = new MemoryGitStatus();
     git.result = ignoredIn('dist/Pigeon/');

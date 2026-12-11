@@ -101,7 +101,7 @@ export function CompareTab({
     overrides: ComparisonOverrides;
     onOverrides: (patch: ComparisonOverrides) => void;
   };
-  /** Baseline selector (PIGN-037): auto, a pinned example, or disabled. */
+  /** Baseline selector: auto, a pinned example, or disabled. */
   baselineMode?: {
     value: BaselineMode;
     examples: ReadonlyArray<{ id: string; name: string }>;
@@ -110,7 +110,7 @@ export function CompareTab({
   /** "Accept as new baseline" (after confirmation) and "Save as new example". */
   onAccept?: () => void;
   onSaveExample?: () => void;
-  /** "Copy / Export JSON Schema" of the baseline (PIGN-056). */
+  /** "Copy / Export JSON Schema" of the baseline. */
   schemaActions?: ReactNode;
 }) {
   const [confirming, setConfirming] = useState(false);

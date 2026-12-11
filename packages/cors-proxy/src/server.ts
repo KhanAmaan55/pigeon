@@ -1,5 +1,5 @@
 /**
- * The self-hosted CORS proxy (PIGN-052, docs/platform.md §6.2.1). The Pigeon web app posts each
+ * The self-hosted CORS proxy (docs/platform.md §6.2.1). The Pigeon web app posts each
  * request to `/v1/forward`; the proxy sends it with `NodeTransport` (the same native semantics as
  * the CLI and tests) and answers with the full response in JSON.
  *

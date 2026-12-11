@@ -1,5 +1,5 @@
 /**
- * What environment importers from other tools share (Apidog PIGN-048, Echo API PIGN-049): an
+ * What environment importers from other tools share (Apidog, Echo API): an
  * environment's variables plus the base URLs its services had, turned into Pigeon variables
  * under a variable name the user picks (`baseUrl`, `baseUrl_<service>`), with secrets kept off
  * files and a readable report.

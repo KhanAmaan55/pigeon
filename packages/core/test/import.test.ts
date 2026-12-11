@@ -22,7 +22,7 @@ async function emptySession() {
   return { fs, appState, session: await ProjectSession.fromFs(fs, { appState }) };
 }
 
-describe('import → Save for Commit → reopen (PIGN-028)', () => {
+describe('import → Save for Commit → reopen', () => {
   it.each(COLLECTIONS)('%s gives the identical working model after a reopen', async (name) => {
     const { fs, appState, session } = await emptySession();
     const preview = previewImport(session.getWorkingModel(), readFileSync(join(fixtures, name)));

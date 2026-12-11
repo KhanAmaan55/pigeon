@@ -17,7 +17,7 @@ const events = [
   { listen: 'prerequest', script: { exec: 'single string script' }, disabled: true },
 ];
 
-describe('scripts (PIGN-031)', () => {
+describe('scripts', () => {
   it('reads exec arrays and strings joined with newlines', () => {
     expect(readScript(events, 'test')).toEqual({
       text: 'pm.test("a");\npm.test("b");',

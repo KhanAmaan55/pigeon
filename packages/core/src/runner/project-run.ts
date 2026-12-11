@@ -1,5 +1,5 @@
 /**
- * Sending and comparing one project request the way the apps do (PIGN-038, PIGN-054): variables
+ * Sending and comparing one project request the way the apps do: variables
  * from the selected environment and the request's folders and collection, inherited auth,
  * pre-request and test scripts, the project's cookie jar and OAuth tokens, then the comparison
  * with the request's baseline. The UI runner and the CLI both use these, so a run gives the same

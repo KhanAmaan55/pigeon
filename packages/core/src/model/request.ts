@@ -1,6 +1,6 @@
 /**
  * Request model (docs/data-model.md §4): URL, headers, body (./body.ts), auth (./auth.ts) and
- * settings. Scripts and examples arrive with their stories.
+ * settings. Scripts and examples are kept on the project request (formats).
  */
 
 import type { Body, KeyValue } from './body';
@@ -19,9 +19,9 @@ export type QueryParam = KeyValue;
 export const UrlSchema = z.object({
   /** Source of truth for host and path, e.g. `{{baseUrl}}/users/:id?x=1`. */
   raw: z.string(),
-  /** Kept in sync with `raw` by the editor (PIGN-008). */
+  /** Kept in sync with `raw` by the editor. */
   query: z.array(KeyValueSchema),
-  /** `:id` → `{ key: 'id', value: '42' }` (PIGN-008). */
+  /** `:id` → `{ key: 'id', value: '42' }`. */
   pathVariables: z.array(KeyValueSchema),
   extra: extraSchema,
 });
@@ -33,10 +33,10 @@ export const RequestSettingsSchema = z.object({
   maxRedirects: z.number().int().nonnegative().optional(),
   strictSSL: z.boolean().optional(),
   disableBodyPruning: z.boolean().optional(),
-  /** No cookie jar for this request (PIGN-045). */
+  /** No cookie jar for this request. */
   disableCookies: z.boolean().optional(),
   timeoutMs: z.number().int().nonnegative().optional(),
-  /** Web: send browser cookies (PIGN-045). */
+  /** Web: send browser cookies. */
   includeCredentials: z.boolean().optional(),
 });
 export type RequestSettings = z.infer<typeof RequestSettingsSchema>;
@@ -44,7 +44,7 @@ export type RequestSettings = z.infer<typeof RequestSettingsSchema>;
 export const RequestSchema = z.object({
   kind: z.literal('request'),
   id: z.string().min(1),
-  /** File slug; empty until the request is saved into a project (PIGN-012/013). */
+  /** File slug; empty until the request is saved into a project. */
   fileKey: z.string(),
   name: z.string(),
   description: DescriptionSchema.optional(),
@@ -53,7 +53,7 @@ export const RequestSchema = z.object({
   url: UrlSchema,
   headers: z.array(KeyValueSchema),
   body: BodySchema,
-  /** `undefined` = inherit from the parent (PIGN-026). */
+  /** `undefined` = inherit from the parent. */
   auth: AuthSchema.optional(),
   settings: RequestSettingsSchema,
   extra: extraSchema,

@@ -1,5 +1,5 @@
 /**
- * Checks a built web bundle (PIGN-039, apps/web/README.md): no desktop (Tauri) or Node code
+ * Checks a built web bundle (apps/web/README.md): no desktop (Tauri) or Node code
  * leaked into it, and the JavaScript the first page load needs stays within the budget.
  *
  *   node scripts/check-bundle.ts [dist]
@@ -25,7 +25,7 @@ const LEAKS: ReadonlyArray<{ pattern: RegExp; what: string }> = [
 
 /** Libraries that must only arrive in lazily loaded chunks (never in the initial JavaScript). */
 const LAZY_ONLY: ReadonlyArray<{ pattern: RegExp; what: string }> = [
-  // graphql-js's schema assertion message (PIGN-055: the GraphQL editor loads it on first use).
+  // graphql-js's schema assertion message (the GraphQL editor loads it on first use).
   { pattern: /to be a GraphQL schema/, what: 'the graphql package' },
 ];
 

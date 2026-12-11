@@ -108,7 +108,7 @@ describe('WebProjectLocator', () => {
     expect(location).toMatchObject({ kind: 'fs-access', name: 'pigeon' });
     expect(parent.children.has('pigeon')).toBe(true);
 
-    // Taken (not empty, or a file of that name): the next free pigeon-N (PIGN-062).
+    // Taken (not empty, or a file of that name): the next free pigeon-N.
     await (parent.children.get('pigeon') as FakeDirectory).getFileHandle('x', { create: true });
     await parent.getFileHandle('pigeon-2', { create: true });
     const again = locator({ picked: parent }).web;

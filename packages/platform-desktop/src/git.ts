@@ -1,5 +1,5 @@
 /**
- * Read-only Git status on desktop (PIGN-057): the Rust `git_status` command, which runs only
+ * Read-only Git status on desktop: the Rust `git_status` command, which runs only
  * allow-listed read-only invocations of the installed `git` for a granted project folder.
  */
 

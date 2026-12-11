@@ -1,4 +1,4 @@
-//! Secret values in the OS credential store (PIGN-053, docs/file-format.md §7): macOS Keychain,
+//! Secret values in the OS credential store (docs/file-format.md §7): macOS Keychain,
 //! Windows Credential Manager, Linux Secret Service, through the `keyring` crate.
 //!
 //! - One credential per secret: service `pigeon:<projectKey>`, account `<scope>/<key>`.

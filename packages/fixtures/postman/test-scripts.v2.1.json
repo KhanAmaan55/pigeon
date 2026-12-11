@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "tested-api",
     "name": "Tested API",
-    "description": "Test scripts with known outcomes (PIGN-044): Get user \u2192 5 pass; Missing user \u2192 3 pass, 1 fail, 1 error.",
+    "description": "Test scripts with known outcomes: Get user \u2192 5 pass; Missing user \u2192 3 pass, 1 fail, 1 error.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "event": [

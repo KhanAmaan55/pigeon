@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 
 /**
- * Runner speed for the performance budgets (PIGN-042). The budgets in ui-ux.md §7 are for the
+ * Runner speed for the performance budgets. The budgets in ui-ux.md §7 are for the
  * development MacBook; a slower machine (a shared CI runner) runs a fixed workload first, and the
  * budgets are scaled by how much longer it took. The workload is what opening a project spends
  * its time on, without any Pigeon code: reading many small files through a folder handle

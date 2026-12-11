@@ -10,7 +10,7 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*
- * Design tokens (PIGN-058, ui-ux.md §8): a clean and soft look. Components use the Tailwind names
+ * Design tokens (ui-ux.md §8): a clean and soft look. Components use the Tailwind names
  * mapped in `@theme inline` below (e.g. `bg-surface`, `text-fg-muted`, `border-border`,
  * `text-method-get`), never raw colours. Text colours meet 4.5:1 on every surface in both themes
  * (test/contrast.test.ts).
@@ -151,7 +151,7 @@
 
 @theme {
   /*
-   * Type scale (PIGN-059): dense 13 px body text with clear steps for labels, titles and the
+   * Type scale: dense 13 px body text with clear steps for labels, titles and the
    * wordmark, so hierarchy comes from size and weight, not just colour.
    */
   --text-2xs: 10px;
@@ -177,7 +177,7 @@
   --spacing-statusbar: 28px;
   --spacing-activitybar: 72px;
 
-  /* Round shapes (PIGN-059): fields 10 px, cards 14 px, panels 20 px, dialogs 28 px, buttons
+  /* Round shapes: fields 10 px, cards 14 px, panels 20 px, dialogs 28 px, buttons
      and chips fully round. */
   --radius-sm: 6px;
   --radius: 10px;

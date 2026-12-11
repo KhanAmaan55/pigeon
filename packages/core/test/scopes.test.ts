@@ -67,7 +67,7 @@ const scopesFor = (session: ProjectSession, itemId: string, environmentId: strin
     currentValues: (key) => session.currentValues(key),
   });
 
-describe('scope precedence (PIGN-024)', () => {
+describe('scope precedence', () => {
   it('environment > folders (nearest first) > collection > globals', async () => {
     const { session } = await open();
     expect(resolveString('{{baseUrl}}', scopesFor(session, 'list-users')).value).toBe('http://env');

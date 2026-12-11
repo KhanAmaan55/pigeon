@@ -6,18 +6,18 @@ import { createStore, useStore } from 'zustand';
 
 /**
  * App preferences. Request defaults only for now (docs/api-execution.md §8: default timeout
- * 30 s, `0` = none); persisted by `SettingsPersistence` (PIGN-018).
+ * 30 s, `0` = none); persisted by `SettingsPersistence`.
  */
 export interface PreferencesState {
   execution: ExecutionPreferences;
   setExecution: (patch: Partial<ExecutionPreferences>) => void;
-  /** Response headers "Save as example" leaves out (PIGN-027). */
+  /** Response headers "Save as example" leaves out. */
   volatileHeaders: readonly string[];
   setVolatileHeaders: (headers: readonly string[]) => void;
-  /** Compare every response with its baseline example after a send (PIGN-034). */
+  /** Compare every response with its baseline example after a send. */
   autoCompare: boolean;
   setAutoCompare: (autoCompare: boolean) => void;
-  /** Keep a local history of sends per project (PIGN-051). */
+  /** Keep a local history of sends per project. */
   recordHistory: boolean;
   setRecordHistory: (recordHistory: boolean) => void;
 }

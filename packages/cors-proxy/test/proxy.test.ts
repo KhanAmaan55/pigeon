@@ -69,7 +69,7 @@ async function forward(env: ProxyRequestEnvelope): Promise<ProxyResponseEnvelope
   return JSON.parse(res.text) as ProxyResponseEnvelope;
 }
 
-describe('CORS proxy (PIGN-052)', () => {
+describe('CORS proxy', () => {
   it('binds to 127.0.0.1 with a random token by default', () => {
     expect(DEFAULT_PROXY_HOST).toBe('127.0.0.1');
     expect(proxy.url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);

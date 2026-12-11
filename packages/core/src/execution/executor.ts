@@ -52,7 +52,7 @@ export class RequestExecutor {
       transport: ctx.capabilities.transport,
     };
 
-    // Pre-request scripts (PIGN-043): their changes apply to this send; a failure stops it.
+    // Pre-request scripts: their changes apply to this send; a failure stops it.
     if (ctx.preRequest && ctx.preRequest.scripts.length > 0) {
       const scripted = await runPreRequestScripts(ctx.preRequest.runner, ctx.preRequest.scripts, {
         request,
@@ -99,14 +99,14 @@ export class RequestExecutor {
     }
 
     const req = prepared.value;
-    // The project's cookies (PIGN-045), unless the request sets its own Cookie header.
+    // The project's cookies, unless the request sets its own Cookie header.
     const jar = ctx.cookies && !request.settings.disableCookies ? ctx.cookies.jar : undefined;
     if (jar && ctx.capabilities.canSetAnyHeader) {
       const hasCookie = req.headers.some(([name]) => name.toLowerCase() === 'cookie');
       const header = hasCookie ? undefined : jar.cookieHeader(req.url);
       if (header) req.headers.push(['Cookie', header]);
     }
-    // Digest / AWS SigV4 (PIGN-046) need the final request.
+    // Digest / AWS SigV4 need the final request.
     const deferred = deferredAuthOf(req);
     if (deferred?.type === 'awsv4') {
       const body =
@@ -292,7 +292,7 @@ function requestUri(url: string): string {
   return `${parsed.pathname}${parsed.search}`;
 }
 
-/** Runs the test scripts of `ctx.tests` on a response (PIGN-044); `undefined` when none. */
+/** Runs the test scripts of `ctx.tests` on a response; `undefined` when none. */
 async function runTests(
   request: Request,
   response: NormalizedResponse,

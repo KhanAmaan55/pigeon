@@ -258,7 +258,7 @@ describe('Body tab', () => {
     expect(screen.getByTestId('response-warnings').textContent).toContain(
       'The body was not sent: GET requests are sent without a body',
     );
-    // Warnings can be dismissed for this response (PIGN-064).
+    // Warnings can be dismissed for this response.
     await user.click(screen.getByTestId('response-warnings-dismiss'));
     expect(screen.queryByTestId('response-warnings')).toBeNull();
 

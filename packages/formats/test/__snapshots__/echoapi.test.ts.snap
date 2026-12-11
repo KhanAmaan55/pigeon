@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`importing Echo API environments (PIGN-049) > maps the Airport Gap project export 1`] = `
+exports[`importing Echo API environments > maps the Airport Gap project export 1`] = `
 {
   "environments": [
     {

@@ -1,4 +1,4 @@
-//! Local request history on desktop (PIGN-051, docs/file-format.md §6): under the app-data dir,
+//! Local request history on desktop (docs/file-format.md §6): under the app-data dir,
 //! never in a project folder.
 //!
 //! - `<app-data>/projects/<key>/history/index.jsonl`: one `{"id","summary"}` line per entry,

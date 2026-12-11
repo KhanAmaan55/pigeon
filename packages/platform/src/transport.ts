@@ -82,7 +82,7 @@ export type TransportErrorKind =
   | 'invalid-url'
   | 'invalid-request'
   | 'file-unavailable'
-  /** A pre-request script failed or timed out (PIGN-043); nothing was sent. */
+  /** A pre-request script failed or timed out; nothing was sent. */
   | 'script'
   | 'unknown';
 

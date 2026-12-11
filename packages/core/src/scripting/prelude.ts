@@ -1,5 +1,5 @@
 /**
- * The `pm` subset inside the sandbox (docs/compatibility.md, PIGN-043): plain JavaScript evaluated
+ * The `pm` subset inside the sandbox (docs/compatibility.md): plain JavaScript evaluated
  * before the user's script. It works on `__state` (JSON from the host) and collects `console`
  * output in `__logs`; the host reads both back as JSON. Calls Pigeon doesn't support throw
  * `NotSupportedInPigeon: <name>`.
@@ -145,7 +145,7 @@ var __logs = [];
     response: state.response ? response(state.response) : undefined,
     execution: { skipRequest: notSupported('pm.execution.skipRequest'), setNextRequest: notSupported('pm.execution.setNextRequest') }
   };
-  // --- Tests (PIGN-044): pm.test, a chai-style pm.expect subset, pm.response -----------------
+  // --- Tests: pm.test, a chai-style pm.expect subset, pm.response -----------------
   function AssertionError(message) { this.name = 'AssertionError'; this.message = message; }
   AssertionError.prototype = Object.create(Error.prototype);
   AssertionError.prototype.constructor = AssertionError;

@@ -32,7 +32,7 @@ export function BodyView({
 }: {
   response: NormalizedResponse;
   onSave: () => void;
-  /** "Show in body" (PIGN-034): a line of the Pretty view to scroll to. */
+  /** "Show in body": a line of the Pretty view to scroll to. */
   reveal?: { line: number; nonce: number };
 }) {
   const info = useMemo(() => describeBody(response), [response]);

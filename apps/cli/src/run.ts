@@ -1,5 +1,5 @@
 /**
- * `pigeon run` (PIGN-054, docs/cli.md): sends a project's collections or a folder with one
+ * `pigeon run` (docs/cli.md): sends a project's collections or a folder with one
  * environment and compares every response with its baseline — the same core code as the apps'
  * runner (`runRegression`, `executeProjectRequest`, `compareProjectResult`).
  *

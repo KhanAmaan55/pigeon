@@ -1,5 +1,5 @@
 /**
- * A cookie jar (RFC 6265, PIGN-045): stores `Set-Cookie` from responses and builds the `Cookie`
+ * A cookie jar (RFC 6265): stores `Set-Cookie` from responses and builds the `Cookie`
  * header for requests. Pure (no I/O); one per project, persisted in local state, never in
  * project files. A small implementation instead of `tough-cookie` (no Node built-ins, no
  * dependency). No public-suffix list: a `Domain` attribute without a dot (e.g. `com`) is refused.

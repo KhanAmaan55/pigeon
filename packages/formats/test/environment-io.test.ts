@@ -22,7 +22,7 @@ const load = (name: string) => {
   return detected;
 };
 
-describe('Postman environments and globals (PIGN-030)', () => {
+describe('Postman environments and globals', () => {
   it('detects environments and globals structurally', () => {
     expect(load('staging.postman_environment.json').kind).toBe('postman-environment');
     expect(load('local.postman_environment.json').kind).toBe('postman-environment');

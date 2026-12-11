@@ -3,7 +3,7 @@ import { CircleAlert } from 'lucide-react';
 
 import { chipClass } from './StatusLine';
 
-/** `errors: N` next to the status: GraphQL errors arrive with HTTP 200 too (PIGN-032). */
+/** `errors: N` next to the status: GraphQL errors arrive with HTTP 200 too. */
 export function GraphqlErrorsChip({ view }: { view: GraphqlView }) {
   if (view.errors.length === 0) return null;
   return (

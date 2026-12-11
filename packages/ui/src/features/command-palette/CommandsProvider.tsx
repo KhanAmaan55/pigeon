@@ -1,5 +1,5 @@
 /**
- * Runs registered commands (PIGN-042): components provide handlers with `useCommand`; one
+ * Runs registered commands: components provide handlers with `useCommand`; one
  * `keydown` listener matches the bindings of `COMMANDS` and runs the most recently registered
  * handler. A handler returning `false` didn't handle the key (it is then left to the page).
  */

@@ -8,7 +8,7 @@ import { PIGEON_VERSION } from '../src/index';
 const root = join(import.meta.dirname, '../../..');
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 
-describe('one version everywhere (PIGN-041)', () => {
+describe('one version everywhere', () => {
   const version = (JSON.parse(read('package.json')) as { version: string }).version;
 
   it('the root package.json version reaches core, the crate and the Tauri config', () => {

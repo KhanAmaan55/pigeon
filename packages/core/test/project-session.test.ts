@@ -275,7 +275,7 @@ describe('project file references', () => {
   });
 });
 
-describe('in-memory edits (PIGN-016)', () => {
+describe('in-memory edits', () => {
   it('applies updateRequest with structural sharing and tracks unsaved entities', async () => {
     const session = await fixtureSession();
     const before = session.getWorkingModel();
@@ -307,7 +307,7 @@ describe('in-memory edits (PIGN-016)', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
-  it('is no longer unsaved when an edit brings an entity back to its saved version (PIGN-063)', async () => {
+  it('is no longer unsaved when an edit brings an entity back to its saved version', async () => {
     const session = await fixtureSession();
     const original = session.findRequest('get-invoices')!.name;
     session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { name: 'Renamed' } });

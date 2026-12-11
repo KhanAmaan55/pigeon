@@ -43,7 +43,7 @@ async function openProject(secrets: SecretStore) {
   return { store, session };
 }
 
-describe('Settings → Secrets (PIGN-053)', () => {
+describe('Settings → Secrets', () => {
   it('shows the fallback notice in project settings and Diagnostics', async () => {
     await openProject(new FallbackStore());
     expect(screen.getByTestId('secrets-backend').textContent).toContain(

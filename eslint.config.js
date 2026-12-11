@@ -32,13 +32,13 @@ const workspaces = {
     testPigeon: ['test-server'],
     forbid: ['react', 'tauri'],
   },
-  // Optional self-hosted proxy for the web app (PIGN-052): a Node program.
+  // Optional self-hosted proxy for the web app: a Node program.
   'packages/cors-proxy': {
     pigeon: ['platform', 'platform-node'],
     testPigeon: ['test-server'],
     forbid: ['react', 'tauri'],
   },
-  // `pigeon run` / `pigeon validate` for CI (PIGN-054): a Node program on the shared core.
+  // `pigeon run` / `pigeon validate` for CI: a Node program on the shared core.
   'apps/cli': {
     pigeon: ['core', 'formats', 'platform', 'platform-node'],
     testPigeon: ['test-server'],

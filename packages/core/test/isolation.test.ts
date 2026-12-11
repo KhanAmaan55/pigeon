@@ -26,7 +26,7 @@ async function fixtureFs(id?: string): Promise<MemoryFs> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-describe('multiple projects (PIGN-021)', () => {
+describe('multiple projects', () => {
   it('derives the project id from its location and the name from the folder', async () => {
     const a = await ProjectSession.fromFs(await fixtureFs('basic'));
     const again = await ProjectSession.fromFs(await fixtureFs('basic'));

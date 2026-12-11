@@ -1,5 +1,5 @@
 /**
- * Schema docs side panel (PIGN-055): the root operation types, a search over type and field
+ * Schema docs side panel: the root operation types, a search over type and field
  * names, and one type at a time with its fields, arguments, values and descriptions. Type names
  * are links. Works on the plain `DocsModel` (no graphql import here).
  */

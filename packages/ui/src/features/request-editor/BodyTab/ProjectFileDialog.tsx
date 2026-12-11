@@ -36,7 +36,7 @@ export async function listReferenceableFiles(fs: ProjectFileSystem): Promise<str
 }
 
 /**
- * "Pick from project folder" (PIGN-016): stores a project-relative `src`, which teammates
+ * "Pick from project folder": stores a project-relative `src`, which teammates
  * resolve against their own checkout (unlike a file picked this session).
  */
 export function ProjectFileButton({

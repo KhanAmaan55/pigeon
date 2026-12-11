@@ -1,5 +1,5 @@
 /**
- * GraphQL helpers (PIGN-032, docs/api-execution.md §6): the operations a document defines (to
+ * GraphQL helpers (docs/api-execution.md §6): the operations a document defines (to
  * pick an operation name) and the `data` / `errors` of a response, which the viewer shows even
  * with HTTP 200.
  */

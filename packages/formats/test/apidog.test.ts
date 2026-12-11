@@ -1,5 +1,5 @@
 /**
- * Apidog environment import (PIGN-048) against sanitized real exports in
+ * Apidog environment import against sanitized real exports in
  * packages/fixtures/apidog/ (compatibility.md §B.2), plus the detection matrix over every fixture.
  */
 
@@ -37,7 +37,7 @@ function files(directory: string): string[] {
   });
 }
 
-describe('detecting Apidog exports (PIGN-048)', () => {
+describe('detecting Apidog exports', () => {
   it('recognizes both real export shapes', () => {
     expect(detectApidogFixture('environment-export.apidog.json')).toMatchObject({
       variant: 'environments',
@@ -94,7 +94,7 @@ describe('detecting Apidog exports (PIGN-048)', () => {
   });
 });
 
-describe('importing Apidog environments (PIGN-048)', () => {
+describe('importing Apidog environments', () => {
   it('maps the environment export', () => {
     const imported = importApidog(detectApidogFixture('environment-export.apidog.json'), {
       newId: ids(),

@@ -21,7 +21,7 @@ function bundle(files: Record<string, string>): string {
   return dist;
 }
 
-describe('check-bundle (PIGN-039)', () => {
+describe('check-bundle', () => {
   it('passes a clean bundle and measures the initial JavaScript', () => {
     const report = checkBundle(
       bundle({ 'assets/index.js': 'console.log(1)', 'assets/vendor.js': 'export const a = 1' }),
@@ -46,7 +46,7 @@ describe('check-bundle (PIGN-039)', () => {
     ]);
   });
 
-  it('fails when graphql reaches the initial JavaScript, not when it is lazy (PIGN-055)', () => {
+  it('fails when graphql reaches the initial JavaScript, not when it is lazy', () => {
     const graphql = 'throw new Error(`Expected ${s} to be a GraphQL schema.`)';
     expect(
       checkBundle(

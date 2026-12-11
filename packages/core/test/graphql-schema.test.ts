@@ -10,7 +10,7 @@ import {
   schemaCacheKey,
 } from '../src/index';
 
-describe('GraphQL introspection (PIGN-055)', () => {
+describe('GraphQL introspection', () => {
   it('builds the introspection request from the request (URL, headers and auth kept)', () => {
     const request = createRequest({ name: 'Users', method: 'GET' });
     const sent = introspectionRequest(

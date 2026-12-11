@@ -13,7 +13,7 @@ const example = (text: string, format: 'json' | 'text' = 'json') => ({
   },
 });
 
-describe('exampleJsonSchema (PIGN-056)', () => {
+describe('exampleJsonSchema', () => {
   it('applies project and request rules and the request’s additionalFields', () => {
     const result = exampleJsonSchema(
       { comparison: { rules: [{ path: '$.name', optional: true }] } },

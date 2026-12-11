@@ -34,7 +34,7 @@
       if (attempt >= 3000) throw new Error('app shell did not render within 30s');
       await delay(10);
     }
-    // For `--smoke --timing` (cold start, PIGN-042): after the shell's first paint.
+    // For `--smoke --timing` (cold start): after the shell's first paint.
     await new Promise((resolve) => requestAnimationFrame(resolve));
     shellAtMs = Date.now();
     const faces = await document.fonts.load('12px "JetBrains Mono"');
@@ -110,7 +110,7 @@
     const os = text('diagnostics-os');
     if (!['macOS', 'Windows', 'Linux'].includes(os)) throw new Error(`OS not detected: ${os}`);
 
-    // Project folders (PIGN-014): the welcome panel rendered after reading recent projects from
+    // Project folders: the welcome panel rendered after reading recent projects from
     // app state (an IPC failure would be logged), and folders the user never picked stay closed.
     document.querySelector('[data-testid="activity-collections"]').click();
     await waitFor('welcome panel', () => find('welcome'));
@@ -123,7 +123,7 @@
       throw new Error(`ungranted folder was readable: ${JSON.stringify(denied)}`);
     }
 
-    // A project on disk (PIGN-040): open the recent project, edit a request, Save for Commit,
+    // A project on disk: open the recent project, edit a request, Save for Commit,
     // then change the file outside Pigeon and see the app reload it.
     const recent = await waitFor('recent project', () => find('recent-project'));
     recent.querySelector('button').click();
@@ -138,7 +138,7 @@
     });
     setValue(url, `${PROBE_URL}/edited`);
     await delay(100);
-    // Its pre-request script runs in the sandbox (PIGN-043) and adds a header.
+    // Its pre-request script runs in the sandbox and adds a header.
     find('send-button').click();
     const scripted = await waitFor('scripted response', () => {
       if (text('response-error'))
@@ -151,7 +151,7 @@
     if (!scripted.includes('x-script: desktop')) {
       throw new Error(`pre-request script header missing: ${scripted.join(' | ')}`);
     }
-    // The project's cookie jar (PIGN-045): a cookie set by one response is sent with the next.
+    // The project's cookie jar: a cookie set by one response is sent with the next.
     const echoedFor = (path) =>
       waitFor(`response for ${path}`, () => {
         if (text('response-error')) throw new Error(`send failed: ${text('response-error')}`);
@@ -169,7 +169,7 @@
     if (!withCookie.includes('cookie: smoke=jar')) {
       throw new Error(`cookie jar not used: ${withCookie.join(' | ')}`);
     }
-    // OAuth 2.0 (PIGN-047): authorization code + PKCE through the loopback listener (smoke
+    // OAuth 2.0: authorization code + PKCE through the loopback listener (smoke
     // runs follow the auto-approving authorize page instead of opening a browser).
     find('auth-tab').dispatchEvent(new window.MouseEvent('mousedown', { bubbles: true }));
     const getToken = await waitFor('Get new token', () => find('oauth-get-token')).catch(() => {
@@ -191,7 +191,7 @@
     if (!withToken.includes('authorization: bearer smoke-token')) {
       throw new Error(`OAuth token not sent: ${withToken.join(' | ')}`);
     }
-    // Local history (PIGN-051): the sends above went to app data through the history commands,
+    // Local history: the sends above went to app data through the history commands,
     // with the OAuth token masked.
     const stored = await waitFor('history on disk', async () => {
       const list = await invoke('history_list', { projectKey: 'smoke-project' });
@@ -213,7 +213,7 @@
     }
     document.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await waitFor('history entry closed', () => !find('history-entry'));
-    // Read-only Git status (PIGN-057): answers for the project folder (a temp folder outside any
+    // Read-only Git status: answers for the project folder (a temp folder outside any
     // repository, so no branch is shown) and refuses folders the user never opened.
     const git = await invoke('git_status', { root: PROJECT_ROOT });
     if (typeof git.available !== 'boolean' || (git.available && git.repository !== null)) {
@@ -227,7 +227,7 @@
     if (!gitDenied || !String(gitDenied).includes('no access')) {
       throw new Error(`git_status ran for an ungranted folder: ${JSON.stringify(gitDenied)}`);
     }
-    // OS keychain secrets (PIGN-053): the OAuth token went through the keychain commands (an
+    // OS keychain secrets: the OAuth token went through the keychain commands (an
     // in-memory credential store in smoke runs), and Settings → Secrets names the keychain.
     await invoke('keychain_status', {});
     const kept = await waitFor('token in keychain', async () => {

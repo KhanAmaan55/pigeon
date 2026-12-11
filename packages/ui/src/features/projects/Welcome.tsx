@@ -36,7 +36,7 @@ export function Welcome() {
   const clearError = useAppStore((s) => s.clearError);
   /**
    * The name form is only for browser workspaces (they have no folder to tell them apart). Create
-   * project goes straight to the location picker and makes a "pigeon" folder there (PIGN-062).
+   * project goes straight to the location picker and makes a "pigeon" folder there.
    */
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState('');
@@ -184,7 +184,7 @@ export function Welcome() {
 const FIRST_RUN_KEY = 'webFirstRunNoticeDismissed';
 
 /**
- * Web, until dismissed (PIGN-039, docs/platform.md §6.3–6.4): where the web app keeps data, and
+ * Web, until dismissed (docs/platform.md §6.3–6.4): where the web app keeps data, and
  * that secrets are stored unencrypted in this browser.
  */
 function WebFirstRunNotice() {

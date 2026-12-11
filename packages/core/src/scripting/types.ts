@@ -1,5 +1,5 @@
 /**
- * The script host contract (api-execution.md §9, PIGN-043): what a sandbox gets and returns.
+ * The script host contract (api-execution.md §9): what a sandbox gets and returns.
  * Only JSON crosses the boundary (a Worker on the web and desktop, plain calls in Node), so the
  * sandbox never sees host objects.
  */
@@ -40,7 +40,7 @@ export interface ScriptWrite {
   value: string | null;
 }
 
-/** The response a test script sees (PIGN-044). */
+/** The response a test script sees. */
 export interface ScriptResponse {
   code: number;
   status: string;

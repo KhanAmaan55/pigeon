@@ -1,5 +1,5 @@
 /**
- * Settings → CORS proxy (web only, PIGN-052): route this project's requests through a proxy you
+ * Settings → CORS proxy (web only): route this project's requests through a proxy you
  * run yourself (`pnpm --filter @pigeon/cors-proxy start`). URL and token are kept in this
  * browser's local state for the project, never in project files. `useCorsProxyActivation` turns
  * the active project's setting on when the project opens and off when no project is open.

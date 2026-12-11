@@ -1,5 +1,5 @@
 /**
- * History view (PIGN-051): this project's sends, newest first, grouped by day; filter by URL /
+ * History view: this project's sends, newest first, grouped by day; filter by URL /
  * name text, method and status class. Opening an entry shows it read-only with "Open as new
  * request" and "Restore into request". History stays on this machine (never in project files).
  */

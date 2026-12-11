@@ -54,7 +54,7 @@ export interface CodeEditorProps {
   variables?: VariableScopes;
   /** Scrolls to (and selects the start of) a 0-based line; a new `nonce` repeats it. */
   revealLine?: { line: number; nonce: number };
-  /** `language="graphql"` (PIGN-055): the schema for completion, diagnostics and hover. */
+  /** `language="graphql"`: the schema for completion, diagnostics and hover. */
   graphqlSchema?: GraphQLSchema | null;
   /** Cmd/Ctrl+click on a field or type in a GraphQL query. */
   onShowInDocs?: (type: string) => void;
@@ -77,7 +77,7 @@ const theme = EditorView.theme({
   '.cm-cursor, .cm-dropCursor': { borderLeftColor: 'var(--pg-fg)' },
   '.cm-gutters': {
     backgroundColor: 'var(--pg-bg)',
-    // Full muted colour: line numbers are text and need 4.5:1 (PIGN-058).
+    // Full muted colour: line numbers are text and need 4.5:1.
     color: 'var(--pg-fg-muted)',
     border: 'none',
   },
@@ -167,7 +167,7 @@ const highlight = HighlightStyle.define([
   { tag: [tags.keyword, tags.operatorKeyword], color: 'var(--pg-method-options)' },
   { tag: [tags.tagName, tags.angleBracket], color: 'var(--pg-method-delete)' },
   { tag: tags.attributeName, color: 'var(--pg-method-post)' },
-  // Code snippets (PIGN-050): types, built-ins such as `curl`, and `$variables`.
+  // Code snippets: types, built-ins such as `curl`, and `$variables`.
   { tag: [tags.typeName, tags.className, tags.namespace], color: 'var(--pg-method-head)' },
   {
     tag: [tags.standard(tags.variableName), tags.special(tags.variableName)],

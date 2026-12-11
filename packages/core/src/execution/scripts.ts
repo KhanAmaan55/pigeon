@@ -1,5 +1,5 @@
 /**
- * Which scripts a send skips (PIGN-031/043): every script when script execution is off for the
+ * Which scripts a send skips: every script when script execution is off for the
  * project, or where scripts don't run at all. A send reports them as a warning.
  */
 

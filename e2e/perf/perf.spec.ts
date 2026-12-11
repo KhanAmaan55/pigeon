@@ -8,7 +8,7 @@ import { measureRunnerSpeed, REFERENCE } from './calibrate';
 import '../web/hooks';
 
 /**
- * ui-ux.md §7 budgets with 20 % tolerance (PIGN-042), scaled by the runner's speed against the
+ * ui-ux.md §7 budgets with 20 % tolerance, scaled by the runner's speed against the
  * development MacBook (calibrate.ts). Each test logs its measurement so a run records the numbers.
  */
 const TOLERANCE = 1.2;

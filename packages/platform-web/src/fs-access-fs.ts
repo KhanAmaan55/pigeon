@@ -40,7 +40,7 @@ export class FsAccessFs implements ProjectFileSystem {
   readonly root: ProjectLocation;
   readonly #handle: FileSystemDirectoryHandle;
   /**
-   * Directory handles by path (PIGN-042): every read used to walk from the root, one
+   * Directory handles by path: every read used to walk from the root, one
    * `getDirectoryHandle` per segment. Cleared below a path that is removed; a lookup that fails
    * through a cached handle is retried from the root.
    */

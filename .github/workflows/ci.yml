@@ -51,7 +51,7 @@ jobs:
           retention-days: 7
 
   perf:
-    # Performance budgets (ui-ux.md §7, PIGN-042): recorded on every push to main, but they don't
+    # Performance budgets (ui-ux.md §7): recorded on every push to main, but they don't
     # gate pull requests (timings are noisy on shared runners); the release workflow requires them.
     name: perf budgets
     if: github.event_name == 'push'

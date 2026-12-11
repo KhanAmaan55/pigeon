@@ -74,7 +74,7 @@ const pretty = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
 export const JSON_SHAPES: Record<string, string> = {
   user: pretty(USERS[0]),
   /**
-   * `user` with a changed shape, for comparison tests (PIGN-034): `email` removed, `nickname`
+   * `user` with a changed shape, for comparison tests: `email` removed, `nickname`
    * added, `id` now a string.
    */
   'user-v2': pretty({

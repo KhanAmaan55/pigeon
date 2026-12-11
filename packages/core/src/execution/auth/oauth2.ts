@@ -1,5 +1,5 @@
 /**
- * OAuth 2.0 (RFC 6749 / 7636, PIGN-047): token requests through the platform transport, PKCE,
+ * OAuth 2.0 (RFC 6749 / 7636): token requests through the platform transport, PKCE,
  * authorization URLs and the token cache rules. Tokens live in the project's secret store
  * (never in files or exports); the auth only says how to get them.
  *

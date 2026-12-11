@@ -1,5 +1,5 @@
 /**
- * Import (docs/architecture.md §7, PIGN-028): detect the file, map it, and describe what would
+ * Import (docs/architecture.md §7): detect the file, map it, and describe what would
  * be added (`ImportPlan`) before anything changes. Applying is `importCollection` + Save for
  * Commit (or just saving as drafts).
  */
@@ -140,7 +140,7 @@ export function planEntityIds(plan: CollectionImportPlan): string[] {
   return ids;
 }
 
-// --- Several files at once (PIGN-030) ---------------------------------------------------------
+// --- Several files at once ---------------------------------------------------------
 
 export type ImportItem =
   | ({ kind: 'collection'; fileName: string } & Omit<CollectionImportPlan, 'kind'>)
@@ -155,7 +155,7 @@ export type ImportItem =
       /** An environment with the same name already in the project. */
       collidesWith?: { id: string; name: string };
       regeneratedId?: string;
-      /** From Apidog / Echo API (PIGN-048/049): rebuilt when the base URL variable changes. */
+      /** From Apidog / Echo API: rebuilt when the base URL variable changes. */
       source?: EnvironmentSource;
       /** Base URLs from the export and the variables they became. */
       baseUrls?: BaseUrl[];
@@ -172,7 +172,7 @@ export type ImportItem =
       fileWarnings?: string[];
     }
   | {
-      /** One request from a cURL command (PIGN-050). */
+      /** One request from a cURL command. */
       kind: 'request';
       fileName: string;
       format: string;

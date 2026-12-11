@@ -1,5 +1,5 @@
 /**
- * AWS Signature Version 4 (PIGN-046): signs the final method, URL, headers and body hash with
+ * AWS Signature Version 4: signs the final method, URL, headers and body hash with
  * WebCrypto HMAC-SHA256 (browser, Tauri webview and Node). Signed headers: `host`, `x-amz-*` and
  * `content-type`, never headers a transport or browser may change. With `addAuthDataToQuery`
  * the signature goes into the query string (presigned URL style) instead of `Authorization`.

@@ -6,7 +6,7 @@ import { parseNonNegativeInt } from '../request-editor/SettingsTab';
 
 /**
  * Settings → Requests: defaults for requests that don't override them in their Settings tab.
- * In memory until local state persistence lands (PIGN-018).
+ * In memory until local state persistence lands.
  */
 export function RequestDefaults() {
   const timeoutMs = usePreferences((s) => s.execution.timeoutMs);

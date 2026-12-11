@@ -17,7 +17,7 @@ import {
 import { useAppStore } from '../../stores/AppStoreProvider';
 
 /**
- * Export a collection, or a folder as a collection, to a Postman v2.1 file (PIGN-029,
+ * Export a collection, or a folder as a collection, to a Postman v2.1 file (
  * compatibility.md §A.5): include examples (on), include Pigeon metadata (off), then the save
  * dialog (desktop) or a download (web).
  */

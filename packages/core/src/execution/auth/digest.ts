@@ -1,5 +1,5 @@
 /**
- * HTTP Digest auth (RFC 7616, PIGN-046): the client half. The executor sends once; on a 401 with
+ * HTTP Digest auth (RFC 7616): the client half. The executor sends once; on a 401 with
  * a `WWW-Authenticate: Digest …` challenge it answers with `Authorization: Digest …` and sends
  * again. With `realm` and `nonce` set in the auth, the first request is signed directly
  * (Postman's preemptive mode). MD5 is implemented here (WebCrypto has none); SHA-256 uses

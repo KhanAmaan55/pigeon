@@ -1,6 +1,6 @@
 /**
  * `ProjectFileSystem` on Node's `fs/promises` (docs/platform.md §7): Git scenario tests now, the
- * CLI runner later (PIGN-054). Same semantics as every other implementation (`fsConformance`).
+ * CLI runner later. Same semantics as every other implementation (`fsConformance`).
  */
 
 import { randomUUID } from 'node:crypto';
@@ -145,7 +145,7 @@ export class NodeFs implements ProjectFileSystem {
         const path = current === '' ? entry.name : `${current}/${entry.name}`;
         if (entry.isSymbolicLink()) {
           // Symlinked files read like files; symlinked directories are left out, so nothing
-          // (scans, deletes) ever reaches outside the project through them (PIGN-040).
+          // (scans, deletes) ever reaches outside the project through them.
           if ((await this.stat(path))?.kind === 'file') entries.push({ path, kind: 'file' });
           continue;
         }

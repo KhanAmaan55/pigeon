@@ -76,12 +76,12 @@ export function RequestTabs({ project }: { project: OpenProject }) {
     disposeTabEditor(session, id);
   };
 
-  // An example tab saves its request, which holds the example (PIGN-027).
+  // An example tab saves its request, which holds the example.
   const activeEntity = () => {
     const id = store.getState().activeTabId;
     return id ? (session.findExample(id)?.request.id ?? id) : null;
   };
-  // Cmd/Ctrl+S, Cmd/Ctrl+Shift+S (PIGN-019), Cmd/Ctrl+W (Alt+W on web), Ctrl+(Shift+)Tab.
+  // Cmd/Ctrl+S, Cmd/Ctrl+Shift+S, Cmd/Ctrl+W (Alt+W on web), Ctrl+(Shift+)Tab.
   useCommand('file.saveForCommit', () => {
     const active = activeEntity();
     if (active) void saveForCommit([active]);
@@ -148,7 +148,7 @@ export function RequestTabs({ project }: { project: OpenProject }) {
                 data-testid="request-tab"
                 tabIndex={active ? 0 : -1}
                 onKeyDown={(event) => {
-                  // Keyboard access (PIGN-042): Enter/Space activate, ←/→ move between tabs.
+                  // Keyboard access: Enter/Space activate, ←/→ move between tabs.
                   if (event.target !== event.currentTarget) return;
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
@@ -178,7 +178,7 @@ export function RequestTabs({ project }: { project: OpenProject }) {
                   if (event.button === 1) close(tab.id);
                 }}
                 className={`group flex h-8 max-w-56 shrink-0 cursor-default items-center gap-1.5 rounded-full border pr-1 pl-3 text-base transition-colors ${
-                  // Every tab is a filled chip; the open one is solid accent (PIGN-064).
+                  // Every tab is a filled chip; the open one is solid accent.
                   active
                     ? 'border-accent bg-accent font-semibold text-accent-fg shadow-sm'
                     : 'border-border bg-sunken font-medium text-fg hover:border-border-strong hover:bg-hover'

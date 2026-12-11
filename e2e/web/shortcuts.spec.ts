@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Keyboard commands in every browser (PIGN-042): the palette, Quick open and the alternatives
+ * Keyboard commands in every browser: the palette, Quick open and the alternatives
  * for keys browsers keep (Alt+N new request, Alt+W close tab).
  */
 test('palette, quick open and the browser alternatives for reserved keys', async ({ page }) => {

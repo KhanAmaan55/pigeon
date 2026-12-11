@@ -1,5 +1,5 @@
 /**
- * Cross-OS filesystem behaviour (PIGN-040, testing.md §3.6): real folders through NodeFs, so CI
+ * Cross-OS filesystem behaviour (testing.md §3.6): real folders through NodeFs, so CI
  * runs it with each OS's semantics (case-insensitive APFS/NTFS, ext4, CRLF checkouts, …).
  */
 
@@ -87,7 +87,7 @@ async function filesOnDisk(root = dir): Promise<string[]> {
   return out.sort();
 }
 
-describe('cross-OS project files (PIGN-040)', () => {
+describe('cross-OS project files', () => {
   it('reopening and committing without edits writes nothing', async () => {
     await project();
     const { fs, session } = await open();
@@ -251,7 +251,7 @@ describe('cross-OS project files (PIGN-040)', () => {
   );
 });
 
-describe('Git on every OS (PIGN-040)', () => {
+describe('Git on every OS', () => {
   const git = (cwd: string, ...args: string[]) =>
     execFileSync(
       'git',

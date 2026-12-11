@@ -1,5 +1,5 @@
 /**
- * "Export JSON Schema" of an example (PIGN-056): the schema Pigeon infers from the example's
+ * "Export JSON Schema" of an example: the schema Pigeon infers from the example's
  * JSON body, with the request's effective comparison rules applied (`compare/src/json-schema.ts`,
  * docs/response-comparison.md §4.7).
  */

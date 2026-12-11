@@ -44,7 +44,7 @@ async function editOnDisk(fs: ProjectFileSystem, path: string, from: string, to:
   await fs.writeFileAtomic(path, (await fs.readText(path)).replace(from, to));
 }
 
-describe('external changes (PIGN-020)', () => {
+describe('external changes', () => {
   afterEach(() => vi.useRealTimers());
 
   it('updates entities without drafts silently', async () => {

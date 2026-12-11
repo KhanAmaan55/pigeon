@@ -65,7 +65,7 @@ const send = (session: ProjectSession, auth: Auth, path = '/oauth/protected') =>
     createExecutionContext({ capabilities: NODE_CAPABILITIES, oauth2: session.oauthTokens }),
   );
 
-describe('OAuth 2.0 (PIGN-047)', () => {
+describe('OAuth 2.0', () => {
   it('client credentials: a token is requested on send, cached, and never in the result', async () => {
     const session = await project();
     const auth = oauth();
@@ -154,7 +154,7 @@ describe('OAuth 2.0 (PIGN-047)', () => {
   });
 });
 
-describe('OAuth 2.0 tokens stay local (PIGN-047)', () => {
+describe('OAuth 2.0 tokens stay local', () => {
   it('never reach project files, local state or a Postman export', async () => {
     const fs = new MemoryFs();
     await initializeProject(fs, 'OAuth');

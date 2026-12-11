@@ -43,7 +43,7 @@ export function AppShell() {
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const appStore = useAppStoreApi();
 
-  // Web proxy mode follows the active project (PIGN-052).
+  // Web proxy mode follows the active project.
   useCorsProxyActivation();
   useGitTracking();
   const registry = useCommandRegistry();
@@ -52,7 +52,7 @@ export function AppShell() {
     appStore.getState().notify('Open or create a project first.');
     return true;
   };
-  // Commands (PIGN-042): shortcuts, the palette and the desktop menus run these.
+  // Commands: shortcuts, the palette and the desktop menus run these.
   useCommand('request.new', () => {
     if (needsProject()) return;
     const { project } = appStore.getState();
@@ -78,7 +78,7 @@ export function AppShell() {
     setTimeout(() => document.getElementById('settings-keyboard')?.scrollIntoView?.(), 0);
   });
 
-  // App commands from the desktop menus (PIGN-041; `pigeon:command` DOM events, see
+  // App commands from the desktop menus (`pigeon:command` DOM events, see
   // apps/desktop/src/main.tsx).
   useEffect(() => {
     const onCommand = (event: Event) => {
@@ -93,7 +93,7 @@ export function AppShell() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [registry]);
 
-  // A cURL command pasted outside a text field opens the import preview (PIGN-050); the URL bar
+  // A cURL command pasted outside a text field opens the import preview; the URL bar
   // handles its own paste.
   useEffect(() => {
     const onPaste = (event: ClipboardEvent) => {

@@ -22,7 +22,7 @@ function fixtureFiles(name = 'basic'): Record<string, string> {
   return files;
 }
 
-/** Row texts: method + name (no script badge since PIGN-064); collections by file name. */
+/** Row texts: method + name (no script badge); collections by file name. */
 const FIXTURE_TREE = [
   'Billing API',
   'GETGet invoices',
@@ -294,7 +294,7 @@ test.describe('save to local state', () => {
     await page.waitForTimeout(700); // UI state is written after a short debounce
     await page.reload();
     await page.waitForFunction(() => window.__pigeonTest !== undefined);
-    // The project that was open reopens by itself (PIGN-021).
+    // The project that was open reopens by itself.
     await expect(page.getByTestId('project-tab')).toContainText('Drafts API');
     await expect(page.getByTestId('request-tab-name')).toHaveText(['New Request']);
     await expect(page.getByTestId('url-input')).toHaveValue('{{baseUrl}}/users');
@@ -337,7 +337,7 @@ test.describe('save for commit', () => {
 
     await page.reload();
     await page.waitForFunction(() => window.__pigeonTest !== undefined);
-    // The project that was open reopens by itself (PIGN-021).
+    // The project that was open reopens by itself.
     await expect(page.getByTestId('project-tab')).toContainText('Commit API');
     await expect(items).toHaveText(['Commit API', 'Users', 'GETNew Request']);
     await expect(page.getByTestId('explorer-badge')).toHaveCount(0);
@@ -612,7 +612,7 @@ test.describe('examples', () => {
     await expect(view.getByTestId('example-status-line')).toHaveText('200 All good');
   });
 
-  test('exports the JSON Schema of an example (PIGN-056)', async ({ page, browserName }) => {
+  test('exports the JSON Schema of an example', async ({ page, browserName }) => {
     await gotoApp(page);
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Schema API');
@@ -741,7 +741,7 @@ test.describe('Postman environments', () => {
     await expect(page.getByTestId('response-status')).toHaveText('200 OK');
   });
 
-  test('imports an Apidog environment export with its base URL under a chosen name (PIGN-048)', async ({
+  test('imports an Apidog environment export with its base URL under a chosen name', async ({
     page,
   }) => {
     await gotoApp(page);
@@ -796,7 +796,7 @@ test.describe('Postman environments', () => {
     await expect(page.getByTestId('response-status')).toHaveText('200 OK');
   });
 
-  test('imports Echo API environments from a project export (PIGN-049)', async ({ page }) => {
+  test('imports Echo API environments from a project export', async ({ page }) => {
     await gotoApp(page);
     await page.getByTestId('new-browser-workspace').click();
     await page.getByTestId('create-project-name').fill('Echo import');
@@ -881,7 +881,7 @@ test.describe('scripts', () => {
     await expect(page.getByTestId('scripts-tab-indicator')).toBeVisible();
 
     await page.getByTestId('send-button').click();
-    // The test script runs after the response (PIGN-044).
+    // The test script runs after the response.
     await expect(page.getByTestId('tests-badge')).toHaveText('Tests 1/1', { timeout: 15_000 });
     await page.getByTestId('tests-badge').click();
     await expect(page.getByTestId('test-result')).toHaveAttribute('data-outcome', 'pass');
@@ -980,7 +980,7 @@ test.describe('GraphQL', () => {
   });
 });
 
-test.describe('GraphQL schema (PIGN-055)', () => {
+test.describe('GraphQL schema', () => {
   test('introspection enables autocomplete, diagnostics and docs; the cache survives a reload', async ({
     page,
   }) => {
@@ -1081,7 +1081,7 @@ test.describe('comparison', () => {
     await page.getByTestId('send-button').click();
     await expect(badge).toHaveAttribute('data-outcome', 'fail');
     await badge.click();
-    // The Content-Type header changed too (Headers section, PIGN-036).
+    // The Content-Type header changed too (Headers section).
     await expect(page.getByTestId('compare-finding')).toHaveCount(2);
     await expect(
       page.getByRole('region', { name: 'Body' }).getByTestId('compare-finding'),

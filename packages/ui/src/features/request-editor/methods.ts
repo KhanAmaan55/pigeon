@@ -7,7 +7,7 @@ const METHOD_COLORS: Record<string, string> = {
   DELETE: 'text-method-delete',
   HEAD: 'text-method-head',
   OPTIONS: 'text-method-options',
-  /** GraphQL requests in the explorer (PIGN-032). */
+  /** GraphQL requests in the explorer. */
   GQL: 'text-method-options',
 };
 

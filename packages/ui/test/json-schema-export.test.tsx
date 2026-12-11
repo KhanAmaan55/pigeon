@@ -51,7 +51,7 @@ async function renderExample(body: { text: string; format: 'json' | 'text' }) {
   return { platform, store };
 }
 
-describe('JSON Schema export of an example (PIGN-056)', () => {
+describe('JSON Schema export of an example', () => {
   it('exports and copies the schema of a JSON example', async () => {
     const { platform, store } = await renderExample({
       text: '{"id":1,"name":"Ada","tags":["a"]}',

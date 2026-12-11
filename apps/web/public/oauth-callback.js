@@ -1,4 +1,4 @@
-// OAuth 2.0 redirect target for Pigeon web (PIGN-047): hands the redirect's query parameters to
+// OAuth 2.0 redirect target for Pigeon web: hands the redirect's query parameters to
 // the Pigeon window that opened this popup (same origin only), then closes.
 (function () {
   var params = {};

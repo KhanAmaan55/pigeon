@@ -47,7 +47,7 @@ const CURL = `curl 'http://localhost:4010/echo?a=1' \\
   -u 'ada:secret-pw' \\
   --data-raw '{"name":"Ada"}'`;
 
-describe('cURL paste and Code tab (PIGN-050)', () => {
+describe('cURL paste and Code tab', () => {
   it('pasting cURL into the URL bar fills the request, which then sends', async () => {
     const { user, sent } = renderEditor();
     await user.click(screen.getByTestId('url-input'));

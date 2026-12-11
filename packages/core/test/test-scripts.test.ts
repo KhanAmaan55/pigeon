@@ -41,7 +41,7 @@ async function results(code: string) {
   return output.state.tests!.map((t) => [t.name, t.outcome, t.message ?? '']);
 }
 
-describe('pm.expect subset (PIGN-044)', () => {
+describe('pm.expect subset', () => {
   it.each([
     ['pm.expect(1).to.equal(1)', 'pm.expect(1).to.equal(2)', 'expected 1 to equal 2'],
     [
@@ -160,7 +160,7 @@ describe('pm.expect subset (PIGN-044)', () => {
   });
 });
 
-describe('test scripts in a send (PIGN-044)', () => {
+describe('test scripts in a send', () => {
   async function fixture() {
     const fs = new MemoryFs();
     await initializeProject(fs, 'Tests');

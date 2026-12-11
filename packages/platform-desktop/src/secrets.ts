@@ -1,7 +1,7 @@
 /**
  * `SecretStore` on desktop (docs/file-format.md §7, docs/platform.md §5.4).
  *
- * - `KeychainSecretStore` (PIGN-053, the default): the OS credential store through the Rust
+ * - `KeychainSecretStore` (the default): the OS credential store through the Rust
  *   `keychain_*` commands — one entry per secret, service `pigeon:<projectKey>`, account
  *   `<scope>/<key>`; a project's secrets are read in one batch when it opens.
  * - `FileSecretStore`: `<app-data>/projects/<id>/secrets.json` with owner-only permissions (0600 on

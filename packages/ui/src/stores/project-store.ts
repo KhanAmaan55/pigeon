@@ -34,7 +34,7 @@ export interface ProjectState {
   unsaved: Readonly<Record<string, true>>;
   /** Non-clean entities: unsaved edits or saved drafts (data-model.md §10). */
   changes: Readonly<Record<string, Exclude<ChangeState, 'clean'>>>;
-  /** Selected environment (PIGN-022); `null` = No environment. */
+  /** Selected environment; `null` = No environment. */
   selectedEnvironmentId: string | null;
   /** Current values by scope (local only). */
   currentValues: Readonly<Record<string, Readonly<Record<string, string>>>>;
@@ -42,10 +42,10 @@ export interface ProjectState {
   external: Readonly<Record<string, true>>;
   /** Entities deleted by a saved draft (still in the files), for the explorer. */
   deleted: ReturnType<ProjectSession['deletedEntities']>;
-  /** Latest comparison per request (PIGN-034); local only. */
+  /** Latest comparison per request; local only. */
   comparisons: Readonly<Record<string, ComparisonResult>>;
   setComparison: (result: ComparisonResult) => void;
-  /** Run pre-request scripts on send (PIGN-043; per project, local state). */
+  /** Run pre-request scripts on send (per project, local state). */
   scriptsEnabled: boolean;
   setScriptsEnabled: (enabled: boolean) => void;
   /** Script console output of this project, oldest first, at most `CONSOLE_LIMIT` (in memory). */
@@ -105,7 +105,7 @@ export function createProjectStore(session: ProjectSession) {
       deleted: session.deletedEntities(),
     };
   };
-  // Restore UI state from local state (PIGN-018), dropping tabs of requests that are gone.
+  // Restore UI state from local state, dropping tabs of requests that are gone.
   const saved = session.localState;
   const tabExists = (id: string) =>
     id === GLOBALS_ENTITY_ID ||

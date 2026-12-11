@@ -1,7 +1,7 @@
 /**
  * Secret masking for anything shown or stored about a sent request (results, timeline, error
  * details, history): `PreparedRequest.meta.secretValues` holds the resolved values of secret
- * variables (PIGN-025).
+ * variables.
  *
  * Values shorter than {@link MIN_MASKED_LENGTH} are not masked in free text (they would match
  * everywhere); a result that used one is flagged so it is never stored (`hasShortSecret`).

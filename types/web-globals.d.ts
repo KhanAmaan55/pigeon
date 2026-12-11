@@ -114,7 +114,7 @@ interface SubtleCrypto {
     data: ArrayBuffer | ArrayBufferView,
   ): Promise<ArrayBuffer>;
 }
-/** HMAC keys for AWS SigV4 (PIGN-046); opaque. */
+/** HMAC keys for AWS SigV4; opaque. */
 interface CryptoKey {
   readonly type: string;
 }

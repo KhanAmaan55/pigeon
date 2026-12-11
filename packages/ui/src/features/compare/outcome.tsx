@@ -55,7 +55,7 @@ function badgeView(comparison: NonNullable<ComparisonState>): BadgeView {
   }
 }
 
-/** ✓ Pass / ⚠ Warn / ✗ Fail / — No baseline / Off, next to the status (PIGN-034/037). */
+/** ✓ Pass / ⚠ Warn / ✗ Fail / — No baseline / Off, next to the status. */
 export function ComparisonBadge({
   comparison,
   onOpen,

@@ -1,4 +1,4 @@
-//! OAuth 2.0 authorization-code redirects on desktop (PIGN-047, RFC 8252): a loopback listener on
+//! OAuth 2.0 authorization-code redirects on desktop (RFC 8252): a loopback listener on
 //! `http://127.0.0.1:<port>/callback` receives the provider's redirect after the user approved in
 //! the system browser. `oauth_begin` binds the port (a preferred loopback URI's port is honoured),
 //! `oauth_complete` opens the authorization URL and waits for the redirect's query parameters.

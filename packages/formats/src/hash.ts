@@ -1,6 +1,6 @@
 /** Returns the lowercase SHA-256 digest of bytes as hexadecimal text. */
 /**
- * The hash Pigeon compares project files by (PIGN-040): line endings don't count in text files,
+ * The hash Pigeon compares project files by: line endings don't count in text files,
  * so a CRLF checkout (Git `core.autocrlf`, Windows editors) equals the LF files Pigeon writes and
  * is never rewritten just for its line endings. Binary example bodies (`*.bin`) hash as they are.
  */

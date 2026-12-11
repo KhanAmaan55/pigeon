@@ -74,7 +74,7 @@ export function StatusLine({
 }: {
   response: NormalizedResponse;
   transport: TransportKind;
-  /** The comparison badge (PIGN-034), for project requests. */
+  /** The comparison badge, for project requests. */
   comparison?: ReactNode;
 }) {
   const badge = TRANSPORT_BADGES[transport];

@@ -1,10 +1,10 @@
 /**
  * One open project (docs/architecture.md §3.2): the base model (what the files say), drafts
- * saved in local state (PIGN-018), in-memory edits on top, and change notifications. The UI
+ * saved in local state, in-memory edits on top, and change notifications. The UI
  * subscribes through `createProjectStore(session)`; nothing here knows about React.
  *
  * Change states (data-model.md §10): clean → *unsaved* (in memory) → *saved* (a draft in local
- * state) → clean again after Save for Commit (PIGN-019) or Discard.
+ * state) → clean again after Save for Commit or Discard.
  */
 
 import type {
@@ -154,7 +154,7 @@ export class ProjectSession {
   readonly #unsaved = new Set<string>();
   /** Saved drafts by entity id. */
   readonly #drafts = new Map<string, Draft>();
-  /** `#savedModel()`, cached until the drafts or the files change (edits check it, PIGN-063). */
+  /** `#savedModel()`, cached until the drafts or the files change (edits check it). */
   #savedCache: ProjectModel | null = null;
   /** Drafts that couldn't be applied on load (entity or parent gone); kept until discarded. */
   #staleDrafts: Draft[] = [];
@@ -165,7 +165,7 @@ export class ProjectSession {
   readonly #conflicts = new Map<string, Conflict>();
   /** Entities with unsaved edits whose file changed on disk ("Reload or keep editing?"). */
   readonly #externallyChanged = new Set<string>();
-  /** Hashes of files this session wrote, so the watcher (PIGN-020) can ignore its own writes. */
+  /** Hashes of files this session wrote, so the watcher can ignore its own writes. */
   readonly #ownWrites = new Map<ProjectPath, string>();
   readonly #listeners = new Set<() => void>();
 
@@ -204,9 +204,9 @@ export class ProjectSession {
     opts: {
       appState?: AppStateStore;
       localKey?: (projectId: string) => string | Promise<string>;
-      /** Where secret current values live (PIGN-025); never local state or files. */
+      /** Where secret current values live; never local state or files. */
       secrets?: SecretStore;
-      /** Local request history (PIGN-051), kept under the same local key. */
+      /** Local request history, kept under the same local key. */
       history?: HistoryStore;
     } = {},
   ): Promise<ProjectSession> {
@@ -252,13 +252,13 @@ export class ProjectSession {
     return this.#secretStore?.backend;
   }
 
-  /** Why the preferred secret backend is not in use (keychain fallback, PIGN-053). */
+  /** Why the preferred secret backend is not in use (keychain fallback). */
   get secretStoreNotice(): string | undefined {
     return this.#secretStore?.notice;
   }
 
   /**
-   * "Forget all secrets for this project" (PIGN-053): every secret current value and OAuth token
+   * "Forget all secrets for this project": every secret current value and OAuth token
    * of this project, from memory and from the secret store (keychain entries included).
    */
   async forgetSecrets(): Promise<void> {
@@ -270,7 +270,7 @@ export class ProjectSession {
   /** Key of this project's local state (and transport pool): the id, or `<id>@<hash>`. */
   localKey = '';
 
-  /** This project's request history (PIGN-051); `null` without local state (read-only, tests). */
+  /** This project's request history; `null` without local state (read-only, tests). */
   history: ProjectHistory | null = null;
 
   #loadDrafts(drafts: readonly Draft[]): void {
@@ -289,14 +289,14 @@ export class ProjectSession {
 
   #cookieJar: CookieJar | undefined;
 
-  /** This project's cookie jar (PIGN-045), loaded from local state; never in project files. */
+  /** This project's cookie jar, loaded from local state; never in project files. */
   get cookieJar(): CookieJar {
     this.#cookieJar ??= new CookieJar(this.#local?.state.cookies ?? []);
     return this.#cookieJar;
   }
 
   /**
-   * OAuth 2.0 tokens of this project (PIGN-047), kept in the secret store under the `oauth2`
+   * OAuth 2.0 tokens of this project, kept in the secret store under the `oauth2`
    * scope: never in project files, exports or local state.
    */
   readonly oauthTokens: OAuthTokenStore = {
@@ -330,7 +330,7 @@ export class ProjectSession {
     void this.#local?.update(patch);
   }
 
-  /** The selected environment (PIGN-022), if it still exists; `null` = No environment. */
+  /** The selected environment, if it still exists; `null` = No environment. */
   get selectedEnvironmentId(): string | null {
     const id = this.#local?.state.selectedEnvironmentId ?? null;
     return id && this.#working.environments.some((e) => e.id === id) ? id : null;
@@ -467,14 +467,14 @@ export class ProjectSession {
     return this.#read.model;
   }
 
-  /** What the UI shows: base + in-memory edits (+ drafts from PIGN-018). */
+  /** What the UI shows: base + in-memory edits (+ drafts). */
   getWorkingModel(): ProjectModel {
     return this.#working;
   }
 
   /**
    * Applies an in-memory edit; the entity becomes *unsaved*, or stops being unsaved when the
-   * edit brings it back to its saved version (renaming back, retyping the old URL — PIGN-063).
+   * edit brings it back to its saved version (renaming back, retyping the old URL).
    * Throws for read-only projects.
    */
   apply(command: EditCommand): void {
@@ -659,7 +659,7 @@ export class ProjectSession {
     const managed = (await this.fs.list(''))
       .filter((entry) => entry.kind === 'file' && isManagedPath(entry.path))
       .map((entry) => entry.path);
-    // In parallel (PIGN-042): sequential reads are slow through browser folder handles.
+    // In parallel: sequential reads are slow through browser folder handles.
     const bytes = await readFilesConcurrently(this.fs, managed);
     for (const [i, path] of managed.entries()) disk.set(path, await contentHash(path, bytes[i]!));
     return disk;
@@ -816,7 +816,7 @@ export class ProjectSession {
     return this.getWorkingModel().environments.find((e) => e.id === id);
   }
 
-  /** An example and its request in the working model (PIGN-027). */
+  /** An example and its request in the working model. */
   findExample(id: string): { request: ProjectRequest; example: ProjectExample } | undefined {
     return findExample(this.getWorkingModel(), id);
   }
@@ -1099,7 +1099,7 @@ function restoreFromBase(working: ProjectModel, base: ProjectModel, id: string):
 
 /** Separates scope and variable key in `SecretStore` keys (`env:<id>\0token`). */
 export const SECRET_KEY_SEPARATOR = '\u0000';
-/** Secret-store scope of OAuth 2.0 tokens (PIGN-047). */
+/** Secret-store scope of OAuth 2.0 tokens. */
 const OAUTH_SCOPE = 'oauth2';
 
 /** The variables of a scope key in `model`. */

@@ -30,7 +30,7 @@ const PRIMARY_VIEWS: Array<{ view: SidebarView; icon: ReactNode }> = [
 ];
 
 /**
- * Navigation rail (PIGN-059): each view is an icon in a pill indicator with a short label below,
+ * Navigation rail: each view is an icon in a pill indicator with a short label below,
  * the active one filled with the lavender container colour (inspired by Material's rail).
  */
 export function ActivityBar({

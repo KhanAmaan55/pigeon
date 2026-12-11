@@ -17,7 +17,7 @@ import { useAppStore, useAppStoreApi } from '../stores/AppStoreProvider';
 import { locationLabel, locationParentName } from '../stores/locations';
 import { useCommand } from '../features/command-palette/CommandsProvider';
 
-/** One tab per open project; each is a fully isolated session and store (PIGN-021). */
+/** One tab per open project; each is a fully isolated session and store. */
 export function ProjectTabs() {
   const api = useAppStoreApi();
   const projects = useAppStore((s) => s.projects);
@@ -123,10 +123,10 @@ export function ProjectTabs() {
   );
 }
 
-/** The project's working name, so a rename shows before it is committed (PIGN-062). */
+/** The project's working name, so a rename shows before it is committed. */
 function ProjectName({ project }: { project: OpenProject }) {
   const name = useStore(project.store, (state) => state.model.name);
-  // `my-api / pigeon`: projects are usually a `pigeon` folder, so say whose (PIGN-064).
+  // `my-api / pigeon`: projects are usually a `pigeon` folder, so say whose.
   const parent = locationParentName(project.session.location);
   return (
     <span className="flex min-w-0 items-baseline gap-1">

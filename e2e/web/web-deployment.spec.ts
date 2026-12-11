@@ -9,7 +9,7 @@ import { expect, test } from '@playwright/test';
 
 import { TEST_SERVER_URL } from '../test-server';
 
-/** PIGN-039: CSP, sub-path serving and the Web limitations help. */
+/** CSP, sub-path serving and the Web limitations help. */
 
 test('the CSP blocks inline scripts', async ({ page }) => {
   await page.goto('/');

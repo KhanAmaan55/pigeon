@@ -1,5 +1,5 @@
 /**
- * "Copy JSON Schema" / "Export JSON Schema" of an example (PIGN-056): the response shape Pigeon
+ * "Copy JSON Schema" / "Export JSON Schema" of an example: the response shape Pigeon
  * inferred from the example body, with the request's comparison rules applied
  * (core `exampleJsonSchema`, docs/response-comparison.md §4.7). Shown for JSON examples only.
  */

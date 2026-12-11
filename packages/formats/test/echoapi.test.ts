@@ -1,5 +1,5 @@
 /**
- * Echo API environment import (PIGN-049) against a real Echo API project export in
+ * Echo API environment import against a real Echo API project export in
  * packages/fixtures/echoapi/ (compatibility.md §B.3), plus detection against every fixture.
  */
 
@@ -37,7 +37,7 @@ function sample() {
   return detected.data;
 }
 
-describe('detecting Echo API exports (PIGN-049)', () => {
+describe('detecting Echo API exports', () => {
   it('recognizes the project export, and no other fixture as Echo API', () => {
     const matrix = Object.fromEntries(
       [...files('postman'), ...files('apidog'), ...files('echoapi')].map((path) => [
@@ -72,7 +72,7 @@ describe('detecting Echo API exports (PIGN-049)', () => {
   });
 });
 
-describe('importing Echo API environments (PIGN-049)', () => {
+describe('importing Echo API environments', () => {
   it('maps the Airport Gap project export', () => {
     const imported = importEchoApi(sample(), { newId: ids() });
     expect(imported).toMatchSnapshot();

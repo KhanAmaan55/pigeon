@@ -375,7 +375,7 @@ describe('Postman item mapping', () => {
     expect(roundTrip(item)).toEqual(item);
   });
 
-  it('keeps the GraphQL schema file in _pigeon.graphql.schemaFile (PIGN-055)', () => {
+  it('keeps the GraphQL schema file in _pigeon.graphql.schemaFile', () => {
     const item = {
       id: 'g',
       name: 'G',
@@ -404,7 +404,7 @@ describe('Postman item mapping', () => {
     expect(requestToPostmanItem(plain)['_pigeon']).toEqual({ graphql: { schemaFile: 's.json' } });
   });
 
-  it('maps GraphQL bodies; the operation name lives in _pigeon unless the file has it (PIGN-032)', () => {
+  it('maps GraphQL bodies; the operation name lives in _pigeon unless the file has it', () => {
     const body = { mode: 'graphql', graphql: { query: '{ me { id } }', variables: '{"a": 1}' } };
     const item = {
       id: 'g',

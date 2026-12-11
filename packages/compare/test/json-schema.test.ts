@@ -1,5 +1,5 @@
 /**
- * JSON Schema export (PIGN-056): the mapping, and an ajv (draft 2020-12) cross-check that the
+ * JSON Schema export: the mapping, and an ajv (draft 2020-12) cross-check that the
  * schema accepts exactly what schema-mode comparison does not fail.
  */
 
@@ -41,7 +41,7 @@ function schemaOf(baseline: unknown, options: CompareOptions = {}) {
   });
 }
 
-describe('toJsonSchema (PIGN-056)', () => {
+describe('toJsonSchema', () => {
   const baseline = {
     id: 1,
     name: 'Ada',

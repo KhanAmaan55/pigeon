@@ -1,5 +1,5 @@
 /**
- * Test scripts (api-execution.md §9, PIGN-044): after the response, collection → folders →
+ * Test scripts (api-execution.md §9): after the response, collection → folders →
  * request test scripts run in the sandbox with `pm.response`, `pm.test` and `pm.expect`. Only
  * the results cross the boundary. A script that throws outside `pm.test` (or times out) is
  * reported as an `error` result and the next script still runs.

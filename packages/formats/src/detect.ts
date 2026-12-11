@@ -1,7 +1,7 @@
 /**
  * What an imported file is (compatibility.md §A.1, §B.4), from its structure: Postman
  * collections (v2.1, v2.0; v1 rejected), environments, globals, Apidog environment and project
- * exports (PIGN-048), Echo API project exports (PIGN-049) and cURL commands.
+ * exports, Echo API project exports and cURL commands.
  */
 
 import type { ApidogVariant } from './apidog/environments';
@@ -20,11 +20,11 @@ export type DetectedFormat =
   | { kind: 'postman-collection'; version: '2.1' | '2.0'; data: Record<string, unknown> }
   | { kind: 'postman-environment'; data: Record<string, unknown> }
   | { kind: 'postman-globals'; data: Record<string, unknown> }
-  /** Apidog environments (and globals), PIGN-048. */
+  /** Apidog environments (and globals). */
   | { kind: 'apidog'; variant: ApidogVariant; version?: string; data: Record<string, unknown> }
-  /** Echo API environments (and global variables), PIGN-049. */
+  /** Echo API environments (and global variables). */
   | { kind: 'echoapi'; data: Record<string, unknown> }
-  /** A cURL command (PIGN-050), parsed. */
+  /** A cURL command, parsed. */
   | { kind: 'curl'; request: CurlRequest }
   | { kind: 'rejected'; format: string; message: string }
   | { kind: 'unknown'; message: string };

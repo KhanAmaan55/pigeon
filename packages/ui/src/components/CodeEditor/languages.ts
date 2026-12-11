@@ -10,7 +10,7 @@ import type { GraphQLSchema } from 'graphql';
 export const CODE_LANGUAGES = ['json', 'xml', 'html', 'javascript', 'graphql', 'text'] as const;
 
 /**
- * Highlighting only, for read-only code such as the Code tab's snippets (PIGN-050): ported
+ * Highlighting only, for read-only code such as the Code tab's snippets: ported
  * CodeMirror 5 modes from `@codemirror/legacy-modes`.
  */
 export const SNIPPET_LANGUAGES = [
@@ -31,7 +31,7 @@ export const SNIPPET_LANGUAGES = [
 export type CodeLanguage = (typeof CODE_LANGUAGES)[number] | (typeof SNIPPET_LANGUAGES)[number];
 
 export interface LanguageOptions {
-  /** GraphQL (PIGN-055): schema-aware completion, diagnostics and hover docs. */
+  /** GraphQL: schema-aware completion, diagnostics and hover docs. */
   graphqlSchema?: GraphQLSchema | null;
   onShowInDocs?: (type: string) => void;
 }

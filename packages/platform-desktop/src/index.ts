@@ -51,8 +51,8 @@ export function detectDesktopOs(): OperatingSystem {
 }
 
 /**
- * Real capabilities, transport, project folders, app state, secrets and file exchange; dialogs stay
- * memory-backed until their story lands.
+ * Real capabilities, transport, project folders, app state, secrets and file exchange; dialogs are
+ * memory-backed.
  */
 export function createDesktopPlatform(os: OperatingSystem = detectDesktopOs()): Platform {
   const pickedFiles = new PickedFileStore();

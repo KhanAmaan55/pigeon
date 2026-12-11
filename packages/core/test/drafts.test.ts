@@ -147,7 +147,7 @@ describe('createDraft / applyDrafts', () => {
   });
 });
 
-describe('ProjectSession save (PIGN-018)', () => {
+describe('ProjectSession save', () => {
   it('saves edits as drafts that survive a restart without touching project files', async () => {
     const fs = await fixtureFs();
     const before = await snapshot(fs);

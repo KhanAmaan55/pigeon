@@ -37,7 +37,7 @@ function request(result: Awaited<ReturnType<typeof readProject>>, id: string): P
   return found;
 }
 
-describe('golden fixture: projects/auth (PIGN-026)', () => {
+describe('golden fixture: projects/auth', () => {
   it('round-trips every auth type byte-for-byte, oauth2 included', async () => {
     const { files, result } = await fixture();
     if (process.env['UPDATE_GOLDEN'] === '1') {
@@ -71,9 +71,9 @@ describe('golden fixture: projects/auth (PIGN-026)', () => {
       in: 'header',
     });
     expect(request(result, 'apikey-query').auth).toMatchObject({ in: 'query', key: 'api_key' });
-    // Typed since PIGN-047.
+    // Typed.
     expect(request(result, 'oauth2').auth).toMatchObject({ type: 'oauth2' });
-    // Typed since PIGN-046.
+    // Typed.
     expect(request(result, 'digest').auth).toMatchObject({
       type: 'digest',
       password: '{{password}}',

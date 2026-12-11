@@ -1,4 +1,4 @@
-//! `ProjectFileSystem.watch` on desktop (PIGN-020; docs/platform.md §5.1): a recursive `notify`
+//! `ProjectFileSystem.watch` on desktop (docs/platform.md §5.1): a recursive `notify`
 //! watcher per open project root. Events are coalesced for 250 ms (a `git checkout` produces
 //! hundreds) and emitted to the webview as `project-fs-change` with project paths. They are hints
 //! only: the session re-checks file hashes, so missed or extra events are harmless.
@@ -52,7 +52,7 @@ pub fn project_path(root: &Path, native: &Path) -> Option<String> {
 
 /// Like [`project_path`], for a root that may be reached through a symlink: watchers report
 /// resolved paths (macOS reports `/private/var/…` for a root under `/var/…`), so the canonical
-/// root is tried too (PIGN-040).
+/// root is tried too.
 pub fn project_path_in(roots: &[PathBuf], native: &Path) -> Option<String> {
     roots.iter().find_map(|root| project_path(root, native))
 }

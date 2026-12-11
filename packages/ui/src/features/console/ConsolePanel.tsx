@@ -1,5 +1,5 @@
 /**
- * The script Console (PIGN-043): `console.*` output and script errors of the open project, oldest
+ * The script Console: `console.*` output and script errors of the open project, oldest
  * first (kept in memory, at most `CONSOLE_LIMIT`). Secret values are already masked by core.
  */
 

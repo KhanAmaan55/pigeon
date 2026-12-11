@@ -76,7 +76,7 @@ function ProjectExplorer({ project }: { project: OpenProject }) {
   const pickImportFile = useAppStore((s) => s.pickImportFile);
   const notify = useAppStore((s) => s.notify);
   const platform = usePlatform();
-  /** The request as cURL, `{{variables}}` kept and literal credentials masked (PIGN-050). */
+  /** The request as cURL, `{{variables}}` kept and literal credentials masked. */
   const copyAsCurl = (id: string) => {
     const request = session.findRequest(id);
     if (!request) return;
@@ -534,11 +534,11 @@ function RowMenu({
   onDiscard: () => void;
   onVariables: () => void;
   onExport: () => void;
-  /** Examples: pin as the request's baseline, or back to auto (PIGN-037). */
+  /** Examples: pin as the request's baseline, or back to auto. */
   onBaseline: (pin: boolean) => void;
-  /** Collections and folders: the run dialog for it (PIGN-038). */
+  /** Collections and folders: the run dialog for it. */
   onRun: () => void;
-  /** Requests: copy as a cURL command (PIGN-050). */
+  /** Requests: copy as a cURL command. */
   onCopyCurl: () => void;
 }) {
   const item = (

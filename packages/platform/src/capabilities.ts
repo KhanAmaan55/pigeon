@@ -5,7 +5,7 @@ import type { SecretBackend } from './secrets';
  * never on `Platform.kind`.
  */
 export interface Capabilities {
-  /** `proxy`: web requests through a self-hosted CORS proxy (PIGN-052). */
+  /** `proxy`: web requests through a self-hosted CORS proxy. */
   transport: 'native' | 'fetch' | 'node' | 'proxy';
   bypassesCors: boolean;
   /** False in browsers (forbidden headers). */
@@ -29,7 +29,7 @@ export interface Capabilities {
   fileReferencesByPath: boolean;
   secretStorage: SecretBackend;
   multiWindow: boolean;
-  /** Read-only Git status of project folders (PIGN-057): desktop with `git` installed. */
+  /** Read-only Git status of project folders: desktop with `git` installed. */
   gitStatus: boolean;
   /** Full offline for local workflows. */
   offline: boolean;

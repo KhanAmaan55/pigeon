@@ -1,7 +1,7 @@
 /**
  * Paths (docs/response-comparison.md §4.6): concrete finding paths (`$.items[3]["a.b"]`),
  * schema paths with `[*]` for indices, and patterns (`$`, `.name`, `["na.me"]`, `[n]`, `[*]`,
- * `.*`, `..name`) that field rules (PIGN-035) match against concrete paths.
+ * `.*`, `..name`) that field rules match against concrete paths.
  */
 
 const IDENTIFIER = /^[A-Za-z_$][A-Za-z0-9_$]*$/;

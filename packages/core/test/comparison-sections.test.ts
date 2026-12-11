@@ -76,7 +76,7 @@ const json = (value: unknown) => ({
   format: 'json' as const,
 });
 
-describe('status, headers and values (PIGN-036)', () => {
+describe('status, headers and values', () => {
   it('200 vs 201 fails in exact, passes in class', () => {
     expect(run(example(200, json({})), result(201, '{}')).outcome).toBe('fail');
     expect(

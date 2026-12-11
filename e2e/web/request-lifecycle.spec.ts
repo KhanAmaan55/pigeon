@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 import { TEST_SERVER_URL } from '../test-server';
 
-/** PIGN-011: cancel, timeouts, CORS errors and unsupported settings in Pigeon web. */
+/** Cancel, timeouts, CORS errors and unsupported settings in Pigeon web. */
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/');

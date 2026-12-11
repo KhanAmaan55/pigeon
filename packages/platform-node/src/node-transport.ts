@@ -1,6 +1,6 @@
 /**
- * `Transport` on Node's `http`/`https` (docs/platform.md §7, PIGN-040): the reference native
- * transport for tests and the CLI runner (PIGN-054). Like the desktop transport it sends every
+ * `Transport` on Node's `http`/`https` (docs/platform.md §7): the reference native
+ * transport for tests and the CLI runner. Like the desktop transport it sends every
  * header as given (duplicates, `Host`, `Cookie`), follows redirects by hand recording each hop,
  * decodes gzip/deflate/br, and honours timeouts, TLS verification and aborts.
  */

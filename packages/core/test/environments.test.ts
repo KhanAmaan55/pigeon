@@ -13,7 +13,7 @@ async function emptyProject() {
   return { fs, appState, session: await ProjectSession.fromFs(fs, { appState }) };
 }
 
-describe('environments (PIGN-022)', () => {
+describe('environments', () => {
   it('writes a new environment exactly as file-format.md §2.5', async () => {
     const { fs, session } = await emptyProject();
     session.apply({

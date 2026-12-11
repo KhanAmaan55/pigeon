@@ -1,5 +1,5 @@
 /**
- * GraphQL schema support in the request editor (PIGN-055): introspection through the request's
+ * GraphQL schema support in the request editor: introspection through the request's
  * own context, the cache in local app state, diagnostics, variable checks and the docs panel.
  * Typing-driven autocomplete and hover need a real layout: e2e/web/projects.spec.ts covers them.
  */
@@ -68,7 +68,7 @@ async function openGraphqlBody(user: ReturnType<typeof userEvent.setup>) {
   return screen.findByTestId('graphql-query');
 }
 
-describe('GraphQL schema in the editor (PIGN-055)', () => {
+describe('GraphQL schema in the editor', () => {
   it('fetches the schema by introspection, caches it, checks the query and variables', async () => {
     const { platform, sent, user } = renderGraphql(() => ({
       body: JSON.stringify({ data: INTROSPECTION }),
@@ -184,7 +184,7 @@ describe('GraphQL runtime', () => {
   });
 });
 
-describe('committed schema file (PIGN-055)', () => {
+describe('committed schema file', () => {
   it('uses the request’s schema file instead of introspection', async () => {
     const { initializeProject, ProjectSession } = await import('@pigeon/core');
     const { MemoryAppState, MemoryFs } = await import('@pigeon/platform');

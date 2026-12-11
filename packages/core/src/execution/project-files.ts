@@ -1,5 +1,5 @@
 /**
- * `FileRef { kind: 'project' }` resolution (PIGN-014): files referenced by project-relative paths
+ * `FileRef { kind: 'project' }` resolution: files referenced by project-relative paths
  * are read through the project's `ProjectFileSystem` and handed to the transport as files picked
  * for this send only, so every transport (native, fetch) reads them the same way.
  */

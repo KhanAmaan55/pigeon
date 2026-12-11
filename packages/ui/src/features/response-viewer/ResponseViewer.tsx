@@ -122,7 +122,7 @@ export function ResponseViewer({
                 <Warnings key={result.id} warnings={result.warnings} />
               )}
               {result.error && <ErrorCard error={result.error} />}
-              {/* A failed script: its output explains the error (PIGN-043). */}
+              {/* A failed script: its output explains the error. */}
               {result.error?.kind === 'script' && (
                 <div className="flex max-h-60 min-h-0 flex-col border-t border-border">
                   <ConsolePanel limit={50} />
@@ -147,7 +147,7 @@ export function ResponseViewer({
   );
 }
 
-/** Notes about this send; dismissible, and back with the next response (PIGN-064). */
+/** Notes about this send; dismissible, and back with the next response. */
 function Warnings({ warnings }: { warnings: string[] }) {
   const [dismissed, setDismissed] = useState(false);
   if (dismissed) return null;
@@ -238,7 +238,7 @@ function ResponseTabs({
   useProjectState((s) => s.model, null);
   const [reveal, setReveal] = useState<{ line: number; nonce: number } | undefined>(undefined);
   const hasProject = useAppStore((s) => s.project !== null);
-  // Desktop only: browsers hide Set-Cookie (PIGN-045).
+  // Desktop only: browsers hide Set-Cookie.
   const showCookies = hasProject && !response.headersRestricted;
   const setCookieCount = setCookieHeaders(response).length;
   const consoleCount = useConsoleEntries().length;

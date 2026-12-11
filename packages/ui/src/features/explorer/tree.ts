@@ -13,13 +13,13 @@ export interface TreeRow {
   depth: number;
   /** Requests only. */
   method?: string;
-  /** Requests: how many examples they have (PIGN-027). */
+  /** Requests: how many examples they have. */
   exampleCount?: number;
   /** Examples only: the status code. */
   code?: number;
-  /** Examples only: the request's current baseline (★, PIGN-034). */
+  /** Examples only: the request's current baseline (★). */
   baseline?: boolean;
-  /** Has pre-request or test scripts (PIGN-031). */
+  /** Has pre-request or test scripts. */
   scripts?: boolean;
   hasChildren: boolean;
   expanded: boolean;
@@ -149,7 +149,7 @@ export function flattenTree(
           kind: 'request',
           name: item.name,
           depth,
-          // A broken file has no meaningful method; GraphQL requests show GQL (PIGN-032).
+          // A broken file has no meaningful method; GraphQL requests show GQL.
           ...(item.broken ? {} : { method: item.body.mode === 'graphql' ? 'GQL' : item.method }),
           ...(item.examples.length > 0 ? { exampleCount: item.examples.length } : {}),
           ...(hasScripts(item.events) ? { scripts: true } : {}),

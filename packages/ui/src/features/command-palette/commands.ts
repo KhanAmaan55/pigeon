@@ -1,5 +1,5 @@
 /**
- * The command registry (docs/ui-ux.md §4, PIGN-042): every keyboard-reachable action with its
+ * The command registry (docs/ui-ux.md §4): every keyboard-reachable action with its
  * title, category and per-platform bindings. Components provide the handlers (`useCommand`);
  * one key dispatcher (`CommandsProvider`) runs them, the palette lists them and Settings →
  * Keyboard shows the bindings.

@@ -112,7 +112,7 @@ export class FetchTransport implements Transport {
         signal: controller.signal,
         redirect: 'follow',
         cache: 'no-store',
-        // The browser's cookies only when the request asks for them (PIGN-045).
+        // The browser's cookies only when the request asks for them.
         credentials: req.settings.includeCredentials ? 'include' : 'omit',
       });
       bytes = new Uint8Array(await response.arrayBuffer());

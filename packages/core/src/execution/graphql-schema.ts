@@ -1,5 +1,5 @@
 /**
- * GraphQL schemas for the editor (PIGN-055, docs/api-execution.md §6): the introspection
+ * GraphQL schemas for the editor (docs/api-execution.md §6): the introspection
  * request (sent like the request itself — same URL, headers, auth and variables), reading the
  * answer, and a cache of introspection results per request URL in local app state (never in
  * project files). The `graphql` package itself is not used here: the UI loads it lazily.

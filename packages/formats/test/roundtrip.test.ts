@@ -40,7 +40,7 @@ async function importThroughFiles(name: string) {
   return { source: detected.data, collection: read.model.collections[0]! };
 }
 
-describe('Postman export (PIGN-029)', () => {
+describe('Postman export', () => {
   it('validates with the official v2.1.0 schema, which rejects malformed collections', () => {
     expect(schema.id).toBe('https://schema.getpostman.com/json/collection/v2.1.0/');
     expect(validate({ info: { name: 'x' }, item: [] })).toBe(false); // no info.schema

@@ -28,7 +28,7 @@ async function project(
   return { fs: folder, appState, secrets, session };
 }
 
-describe('secret variables (PIGN-025)', () => {
+describe('secret variables', () => {
   it('keeps secret current values in the SecretStore, never in local state or files', async () => {
     const { fs, appState, secrets, session } = await project();
     session.apply({
@@ -151,7 +151,7 @@ describe('secret variables (PIGN-025)', () => {
   });
 });
 
-describe('forgetting secrets (PIGN-053)', () => {
+describe('forgetting secrets', () => {
   it('removes every secret current value and OAuth token of the project only', async () => {
     const secrets = new MemorySecretStore();
     const { session } = await project(secrets);

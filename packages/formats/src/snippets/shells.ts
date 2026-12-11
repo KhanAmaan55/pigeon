@@ -1,4 +1,4 @@
-/** Shell snippets besides cURL (PIGN-050): HTTPie, wget and PowerShell's Invoke-RestMethod. */
+/** Shell snippets besides cURL: HTTPie, wget and PowerShell's Invoke-RestMethod. */
 
 import type { SnippetGenerator, SnippetPart } from './model';
 import {

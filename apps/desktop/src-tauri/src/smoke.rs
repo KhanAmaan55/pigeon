@@ -10,7 +10,7 @@ use std::{process, thread};
 use tauri::{plugin, Builder, Wry};
 
 const FLAG: &str = "--smoke";
-/// With `--smoke`: also print `cold-start-ms: N`, process start → app shell rendered (PIGN-042).
+/// With `--smoke`: also print `cold-start-ms: N`, process start → app shell rendered.
 const TIMING_FLAG: &str = "--timing";
 
 /// When this process started, for `--timing` (set first thing in `install`).
@@ -73,7 +73,7 @@ pub fn install(builder: Builder<Wry>) -> Builder<Wry> {
 }
 
 /// A Pigeon project in the smoke data directory, already granted and listed as a recent project,
-/// so the probe can open it without the folder picker (PIGN-040: open → edit → Save for Commit →
+/// so the probe can open it without the folder picker (open → edit → Save for Commit →
 /// external change → reload on every OS). Returns the project root as the app stores it.
 fn seed_project(data: &std::path::Path, url: &str) -> io::Result<String> {
     let dir = data.join("Smoke project");
@@ -92,7 +92,7 @@ fn seed_project(data: &std::path::Path, url: &str) -> io::Result<String> {
                     "method": "GET",
                     "header": [],
                     "url": { "raw": format!("{url}/ping") },
-                    // OAuth 2.0 authorization code + PKCE against the probe server (PIGN-047).
+                    // OAuth 2.0 authorization code + PKCE against the probe server.
                     "auth": {
                         "type": "oauth2",
                         "oauth2": [
@@ -103,7 +103,7 @@ fn seed_project(data: &std::path::Path, url: &str) -> io::Result<String> {
                         ]
                     }
                 },
-                // Runs in the QuickJS sandbox in a Worker (PIGN-043).
+                // Runs in the QuickJS sandbox in a Worker.
                 "event": [{
                     "listen": "prerequest",
                     "script": { "exec": ["pm.request.headers.add({ key: 'X-Script', value: 'desktop' });"] }
@@ -158,7 +158,7 @@ fn answer(mut stream: TcpStream) -> io::Result<()> {
         body.push('\n');
         line.clear();
     }
-    // OAuth 2.0 (PIGN-047): an authorize page that approves at once, and a token endpoint.
+    // OAuth 2.0: an authorize page that approves at once, and a token endpoint.
     let request_line = body.lines().nth(1).unwrap_or_default().to_owned();
     let target = request_line.split_whitespace().nth(1).unwrap_or_default();
     if target.starts_with("/smoke/oauth/authorize") {
@@ -192,7 +192,7 @@ fn answer(mut stream: TcpStream) -> io::Result<()> {
             token.len()
         );
     }
-    // `/smoke/cookie-set` sets a cookie for the project's cookie jar (PIGN-045).
+    // `/smoke/cookie-set` sets a cookie for the project's cookie jar.
     let cookie = if body.contains("/cookie-set ") {
         "Set-Cookie: smoke=jar; Path=/\r\n"
     } else {

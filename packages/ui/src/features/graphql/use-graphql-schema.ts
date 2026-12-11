@@ -1,5 +1,5 @@
 /**
- * The schema behind a GraphQL request's editor (PIGN-055): the request's committed schema file
+ * The schema behind a GraphQL request's editor: the request's committed schema file
  * when it has one, otherwise the introspection result cached for its URL in local state
  * (`GraphqlSchemaCache`). "Fetch schema" sends the introspection query like the request itself;
  * "Clear" forgets the cached result. The graphql runtime loads only when there is a schema to

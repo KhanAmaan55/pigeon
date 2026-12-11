@@ -1,5 +1,5 @@
 /**
- * Apidog environments and globals (PIGN-048, compatibility.md §B.2), mapped from real exports:
+ * Apidog environments and globals (compatibility.md §B.2), mapped from real exports:
  *
  * - the **environment export** (Environment Management → Export): `{ environments, servers }`;
  * - the **project export** (Apidog format): `{ apidogProject, $schema: { app: 'apidog', type:

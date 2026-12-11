@@ -1,4 +1,4 @@
-//! Native menus (PIGN-041): File, Edit, View, Window and Help on macOS; File, View and Help on
+//! Native menus: File, Edit, View, Window and Help on macOS; File, View and Help on
 //! Windows and Linux (the webview handles editing keys there, and every shortcut also works
 //! without a menu, docs/platform.md §5). App commands go to the web UI as `pigeon:menu` events
 //! (the UI turns them into `pigeon:command` DOM events); zoom and Help → Documentation are

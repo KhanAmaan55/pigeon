@@ -1,5 +1,5 @@
 /**
- * Local request history (PIGN-051): every send of a project request, with its response, kept per
+ * Local request history: every send of a project request, with its response, kept per
  * project on this machine (`HistoryStore`, never the project folder). Entries are masked like
  * results (secret values → `••••••`), bodies are bounded, and the oldest entries are evicted past
  * 1,000 entries or 100 MB. Writes are batched off the send path.

@@ -3,7 +3,7 @@
  * structural sharing, so only the edited entities and their ancestors get new objects (React
  * re-renders just what changed). `ProjectSession.apply` runs them.
  *
- * Structural commands (PIGN-017) keep file keys valid: new and renamed entities get a slug from
+ * Structural commands keep file keys valid: new and renamed entities get a slug from
  * their name (docs/file-format.md §4), and any collision within a directory (requests and
  * folders share one namespace) gets `-2`, `-3`, …
  */
@@ -59,13 +59,13 @@ export type EditCommand =
   | { type: 'duplicateItem'; id: string; newId: string }
   | { type: 'deleteItem'; id: string }
   | { type: 'moveItem'; id: string; parentId: string; index: number }
-  // Environments (PIGN-022): one file each, ordered by file key.
+  // Environments: one file each, ordered by file key.
   | {
       type: 'createEnvironment';
       id: string;
       name: string;
       values?: ProjectEnvVariable[];
-      /** Unknown keys to keep (an imported environment's, PIGN-030). */
+      /** Unknown keys to keep (an imported environment's). */
       extra?: Record<string, unknown>;
     }
   | { type: 'renameEnvironment'; id: string; name: string }
@@ -73,23 +73,23 @@ export type EditCommand =
   | { type: 'deleteEnvironment'; id: string }
   /** Replaces the variables (add, edit, remove, reorder) of an environment. */
   | { type: 'setEnvironmentValues'; id: string; values: ProjectEnvVariable[] }
-  /** Collection or folder variables (PIGN-024): a change of the container's file. */
+  /** Collection or folder variables: a change of the container's file. */
   | { type: 'setContainerVariables'; id: string; values: ProjectEnvVariable[] }
-  /** Collection or folder scripts (`event[]`, PIGN-031). */
+  /** Collection or folder scripts (`event[]`). */
   | { type: 'setContainerEvents'; id: string; events: unknown[] }
-  /** Collection or folder auth (PIGN-026); `undefined` = inherit (a collection: no auth). */
+  /** Collection or folder auth; `undefined` = inherit (a collection: no auth). */
   | { type: 'setContainerAuth'; id: string; auth: ProjectAuth | undefined }
   /** Project globals; the first edit creates them (and the globals file on commit). */
   | { type: 'setGlobals'; values: ProjectEnvVariable[] }
-  // Examples (PIGN-027): part of their request (its `response[]` in the collection file).
+  // Examples: part of their request (its `response[]` in the collection file).
   | { type: 'createExample'; requestId: string; example: NewExample; index?: number }
   | { type: 'updateExample'; id: string; patch: ExamplePatch }
   | { type: 'renameExample'; id: string; name: string }
   | { type: 'duplicateExample'; id: string; newId: string }
   | { type: 'deleteExample'; id: string }
-  /** A request's comparison config (`_pigeon.compare`, PIGN-035); `undefined` removes it. */
+  /** A request's comparison config (`_pigeon.compare`); `undefined` removes it. */
   | { type: 'setComparisonConfig'; requestId: string; config: ProjectComparisonConfig | undefined }
-  /** A whole collection from an import (PIGN-028); its file key follows its (editable) name. */
+  /** A whole collection from an import; its file key follows its (editable) name. */
   | { type: 'importCollection'; collection: Collection; index?: number };
 
 /** An example to create: the command allocates its file key and links it to the request. */

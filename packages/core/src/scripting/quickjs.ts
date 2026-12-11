@@ -1,5 +1,5 @@
 /**
- * Runs a script in QuickJS (D-10, PIGN-043): a fresh runtime per script with a memory limit, a
+ * Runs a script in QuickJS (D-10): a fresh runtime per script with a memory limit, a
  * stack limit and a deadline (an infinite loop is interrupted). The sandbox has only the
  * JavaScript built-ins plus `pm` and `console` from the prelude: no `fetch`, timers, DOM, Node
  * or Tauri APIs. QuickJS is loaded on first use (a separate chunk on the web).

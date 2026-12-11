@@ -21,7 +21,7 @@ const NOW = new Date('2015-08-30T12:36:00Z');
 const signature = (headers: Array<[string, string]>) =>
   /Signature=([0-9a-f]+)/.exec(headers.find(([n]) => n === 'Authorization')![1])![1];
 
-describe('AWS SigV4 reference vectors (PIGN-046)', () => {
+describe('AWS SigV4 reference vectors', () => {
   it('get-vanilla (aws-sig-v4-test-suite)', async () => {
     const signed = await signAwsV4(AWS, {
       method: 'GET',
@@ -53,7 +53,7 @@ describe('AWS SigV4 reference vectors (PIGN-046)', () => {
   });
 });
 
-describe('Digest (PIGN-046)', () => {
+describe('Digest', () => {
   it('MD5 matches RFC 1321 test values', () => {
     expect(md5Hex('')).toBe('d41d8cd98f00b204e9800998ecf8427e');
     expect(md5Hex('abc')).toBe('900150983cd24fb0d6963f7d28e17f72');
@@ -90,7 +90,7 @@ describe('Digest (PIGN-046)', () => {
   });
 });
 
-describe('Digest and AWS SigV4 against the test server (PIGN-046)', () => {
+describe('Digest and AWS SigV4 against the test server', () => {
   let server: TestServer;
   beforeAll(async () => {
     server = await startTestServer();

@@ -1,5 +1,5 @@
 /**
- * Auth handlers (docs/api-execution.md §4, PIGN-026): each turns an auth definition, with its
+ * Auth handlers (docs/api-execution.md §4): each turns an auth definition, with its
  * variables already resolved, into the headers and query params it adds. `prepareRequest` merges
  * them (a header the user set wins, with a warning) and masks the credentials in results.
  */
@@ -16,7 +16,7 @@ export interface AuthOutput {
   credentials: string[];
   warnings: string[];
   /**
-   * Auth applied by the executor once the final request is known (PIGN-046): Digest answers the
+   * Auth applied by the executor once the final request is known: Digest answers the
    * server's challenge, AWS SigV4 signs the final URL, headers and body.
    */
   deferred?: Extract<Auth, { type: 'digest' | 'awsv4' | 'oauth2' }>;
@@ -115,7 +115,7 @@ registerAuthHandler<Extract<Auth, { type: 'awsv4' }>>({
 
 registerAuthHandler<Extract<Auth, { type: 'oauth2' }>>({
   type: 'oauth2',
-  // The token comes from the project's token cache in the executor (PIGN-047).
+  // The token comes from the project's token cache in the executor.
   apply: (auth) => ({
     ...none(),
     credentials: [auth.clientSecret, auth.password, auth.accessToken].filter((c) => c !== ''),

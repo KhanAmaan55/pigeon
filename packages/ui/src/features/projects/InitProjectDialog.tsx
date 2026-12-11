@@ -13,7 +13,7 @@ import {
 import { useAppStore } from '../../stores/AppStoreProvider';
 import { locationLabel } from '../../stores/locations';
 
-/** "Start a Pigeon project here?" for a picked folder without Postman files (PIGN-014). */
+/** "Start a Pigeon project here?" for a picked folder without Postman files. */
 export function InitProjectDialog() {
   const pending = useAppStore((s) => s.pendingInit);
   const busy = useAppStore((s) => s.busy);

@@ -881,7 +881,7 @@ fn has_io_error(error: &(dyn std::error::Error + 'static), kind: std::io::ErrorK
     false
 }
 
-/// Coarse reqwest error → kind mapping; PIGN-011 refines the wording and hints.
+/// Coarse reqwest error → kind mapping; the UI adds the wording and hints.
 fn classify(error: reqwest::Error) -> TransportFailure {
     let detail = error_chain(&error);
     let lower = detail.to_lowercase();

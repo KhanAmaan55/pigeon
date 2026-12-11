@@ -21,7 +21,7 @@ const DETECTION_LABELS = {
   },
 } as const;
 
-/** Platform on the left; transport and project status arrive with later stories. */
+/** Platform on the left, then Git and file-watching status. */
 export function StatusBar() {
   const platform = usePlatform();
   const { transport } = useCapabilities();

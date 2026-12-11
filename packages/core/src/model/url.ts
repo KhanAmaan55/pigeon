@@ -1,5 +1,5 @@
 /**
- * Raw URL ↔ query table ↔ path variables (docs/api-execution.md §3, PIGN-008).
+ * Raw URL ↔ query table ↔ path variables (docs/api-execution.md §3).
  *
  * `URL` can't parse what users type (`{{baseUrl}}/users/:id?q={{term}}`), so this is a tolerant
  * splitter on `?`, `&`, `=`, `#` and `/` that never looks inside `{{…}}`. The editor keeps values

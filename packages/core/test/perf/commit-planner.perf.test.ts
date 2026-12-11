@@ -68,7 +68,7 @@ describe('commit planner performance (pnpm test:perf)', () => {
     expect(plan.writes.map((w) => [w.path, w.kind])).toEqual([
       ['big.postman_collection.json', 'modify'],
     ]);
-    // Budget: 100 ms (story PIGN-019); shared CI runners get headroom.
+    // Budget: 100 ms; shared CI runners get headroom.
     expect(elapsed).toBeLessThan(process.env['CI'] ? 500 : 100);
   });
 });

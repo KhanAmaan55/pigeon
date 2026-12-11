@@ -1,5 +1,5 @@
 /**
- * "Save as example" (PIGN-027, file-format.md §2.6): a live response becomes a Postman-shaped
+ * "Save as example" (file-format.md §2.6): a live response becomes a Postman-shaped
  * example. The request half is the request *definition* (variables unresolved), volatile
  * response headers are dropped, the body is stored as received (JSON pretty-printed), and the
  * secret values the send resolved are masked in the stored headers and text body.

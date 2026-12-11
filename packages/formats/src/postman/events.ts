@@ -1,5 +1,5 @@
 /**
- * Postman `event[]` scripts (data-model.md §4.2, PIGN-031). Events stay the objects read from
+ * Postman `event[]` scripts (data-model.md §4.2). Events stay the objects read from
  * the file so every key (`script.id`, `type`, `name`, `src`, unknown ones) survives; these
  * helpers read and edit one script, stored as `exec: string[]` (one line per entry, so a
  * one-line edit is a one-line diff).

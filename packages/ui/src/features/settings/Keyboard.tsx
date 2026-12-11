@@ -4,7 +4,7 @@ import { useCapabilities, usePlatform } from '../../app/PlatformProvider';
 import { bindingLabel, COMMANDS } from '../command-palette/commands';
 
 /**
- * Settings → Keyboard (PIGN-042): every command's shortcuts for this platform (read-only for
+ * Settings → Keyboard: every command's shortcuts for this platform (read-only for
  * now), with the alternatives browsers need where they keep a key for themselves.
  */
 export function KeyboardSettings() {

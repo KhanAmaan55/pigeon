@@ -44,7 +44,7 @@ function scopes() {
   };
 }
 
-describe('script sandbox (PIGN-043)', () => {
+describe('script sandbox', () => {
   it('reads variables with Postman precedence and records writes', async () => {
     const result = await evaluate(`
       console.log(pm.variables.get('a'), pm.variables.get('b'), pm.variables.get('c'));
@@ -128,7 +128,7 @@ describe('script sandbox (PIGN-043)', () => {
   });
 });
 
-describe('pre-request scripts in a send (PIGN-043)', () => {
+describe('pre-request scripts in a send', () => {
   it('a variable set by a script is used in the same send; added headers are sent', async () => {
     const transport = new MockTransport().on({ url: /./ }, { body: 'ok' });
     const executor = new RequestExecutor(transport);

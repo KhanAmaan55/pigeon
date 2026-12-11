@@ -15,7 +15,7 @@ fsConformance('NodeFs', async () => new NodeFs(await mkdtemp(join(tmpdir(), 'pig
   },
 });
 
-describe('NodeFs on a real disk (PIGN-040)', () => {
+describe('NodeFs on a real disk', () => {
   let dir: string;
   beforeEach(async () => {
     dir = await realpath(await mkdtemp(join(tmpdir(), 'pigeon-nodefs-os-')));

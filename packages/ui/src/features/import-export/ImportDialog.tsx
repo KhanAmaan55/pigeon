@@ -28,11 +28,11 @@ import type { OpenProject } from '../../stores/app-store';
 import { runImportPreview } from './run-import';
 
 /**
- * The import preview (docs/ui-ux.md §3.9, PIGN-028/030) for the files waiting in
+ * The import preview (docs/ui-ux.md §3.9) for the files waiting in
  * `AppState.pendingImport`, combined into one confirmation: per file the detected format,
  * counts, warnings and id regenerations; editable collection names; what to do with an
  * environment named like an existing one; "also use imported values as my current values"; the
- * variable name for Apidog / Echo API base URLs (PIGN-048/049).
+ * variable name for Apidog / Echo API base URLs.
  * **Import & write files** commits just the imported entities; **Import as local drafts** saves.
  */
 export function ImportDialog() {
@@ -128,7 +128,7 @@ function ImportPreviewPanel({
     setWorking(true);
     setError(null);
     try {
-      // Requests from cURL go into the selected collection or folder (PIGN-050).
+      // Requests from cURL go into the selected collection or folder.
       const targetId = targetContainerId(session, store.getState().selectedId) ?? undefined;
       const ids = applyImport(session, items, {
         names,

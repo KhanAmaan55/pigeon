@@ -63,7 +63,7 @@ const request = (): Request => ({
   auth: { type: 'bearer', token: '{{token}}' },
 });
 
-describe('cURL import (PIGN-050)', () => {
+describe('cURL import', () => {
   it('pasted cURL files become requests in the selected folder', async () => {
     const s = await session();
     s.apply({ type: 'createCollection', id: 'c1', name: 'API' });
@@ -121,7 +121,7 @@ describe('cURL import (PIGN-050)', () => {
   });
 });
 
-describe('snippetRequest (PIGN-050)', () => {
+describe('snippetRequest', () => {
   it('keeps {{variables}} as written and masks literal credentials', () => {
     const { request: snippet, masked } = snippetRequest(
       { ...request(), auth: { type: 'basic', username: 'ada', password: 'literal-pw' } },

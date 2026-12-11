@@ -1,5 +1,5 @@
 /**
- * The UI's `ScriptRunner` (PIGN-043): QuickJS in a Web Worker, so a busy script never blocks the
+ * The UI's `ScriptRunner`: QuickJS in a Web Worker, so a busy script never blocks the
  * window. Only JSON crosses the boundary. QuickJS interrupts scripts at their deadline; if the
  * worker still doesn't answer (it hung), it is terminated and replaced. Without Worker support
  * (tests) scripts run inline in QuickJS.

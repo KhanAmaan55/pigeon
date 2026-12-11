@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { CORS_PROXY_TOKEN, CORS_PROXY_URL, TEST_SERVER_URL } from '../test-server';
 
 /**
- * Self-hosted CORS proxy (PIGN-052): a request to an API without CORS fails in the browser, the
+ * Self-hosted CORS proxy: a request to an API without CORS fails in the browser, the
  * error card points to the proxy, and with proxy mode on the same request succeeds with every
  * header visible. A wrong token is refused.
  */

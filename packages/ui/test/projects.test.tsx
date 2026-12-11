@@ -257,7 +257,7 @@ describe('opening a project', () => {
     namedFolders(platform);
     const first = render(<PigeonApp platform={platform} />);
     const user = userEvent.setup();
-    // No name to type (PIGN-062): straight to the location, a `pigeon` folder.
+    // No name to type: straight to the location, a `pigeon` folder.
     await user.click(screen.getByTestId('create-project'));
     expect(screen.queryByTestId('create-project-name')).toBeNull();
     await waitFor(() => expect(screen.getByTestId('project-tab').textContent).toContain('pigeon'));
@@ -468,7 +468,7 @@ describe('browser workspaces and project zips', () => {
   });
 });
 
-describe('request tabs (PIGN-016)', () => {
+describe('request tabs', () => {
   async function openFixture(transport = new MockTransport()) {
     const { platform, fs } = await fixturePlatform(transport);
     render(<PigeonApp platform={platform} />);
@@ -590,7 +590,7 @@ describe('request tabs (PIGN-016)', () => {
   });
 });
 
-describe('explorer CRUD (PIGN-017)', () => {
+describe('explorer CRUD', () => {
   async function openFixture() {
     const { platform, fs } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
@@ -777,7 +777,7 @@ describe('drop rules', () => {
   });
 });
 
-describe('Save to local state (PIGN-018)', () => {
+describe('Save to local state', () => {
   async function start(platform: MemoryPlatform) {
     const view = render(<PigeonApp platform={platform} />);
     const user = userEvent.setup();
@@ -809,7 +809,7 @@ describe('Save to local state (PIGN-018)', () => {
     });
     first.view.unmount();
 
-    // The project that was open at exit reopens by itself (PIGN-021).
+    // The project that was open at exit reopens by itself.
     await start(platform);
     await waitFor(() => expect(tabNames()).toEqual(['Get invoices', 'List users']));
     expect(urlInput().value).toContain('&saved=1');
@@ -887,7 +887,7 @@ async function useAppStoreFlush(platform: MemoryPlatform): Promise<void> {
   void platform;
 }
 
-describe('Save for Commit & Pending Changes (PIGN-019)', () => {
+describe('Save for Commit & Pending Changes', () => {
   async function openFixture() {
     const { platform, fs } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
@@ -938,7 +938,7 @@ describe('Save for Commit & Pending Changes (PIGN-019)', () => {
     expect(screen.queryByTestId('project-rename-input')).toBeNull();
   });
 
-  it('renaming back leaves nothing to save or commit (PIGN-063)', async () => {
+  it('renaming back leaves nothing to save or commit', async () => {
     const { user } = await openFixture();
     const rename = async (from: string, to: string) => {
       fireEvent.contextMenu(screen.getByText(from));
@@ -1016,7 +1016,7 @@ describe('diffLines', () => {
   });
 });
 
-describe('external changes & conflicts (PIGN-020)', () => {
+describe('external changes & conflicts', () => {
   async function openFixture() {
     const { platform, fs } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
@@ -1091,7 +1091,7 @@ describe('external changes & conflicts (PIGN-020)', () => {
   });
 });
 
-describe('multiple projects (PIGN-021)', () => {
+describe('multiple projects', () => {
   async function twoProjects() {
     const platform = createMemoryPlatform({ os: 'macos' });
     const basic = new MemoryFs({ id: 'basic' });
@@ -1239,7 +1239,7 @@ describe('multiple projects (PIGN-021)', () => {
   });
 });
 
-describe('environments (PIGN-022)', () => {
+describe('environments', () => {
   async function openFixture() {
     const { platform, fs } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
@@ -1338,7 +1338,7 @@ describe('environments (PIGN-022)', () => {
   });
 });
 
-describe('variable resolution & highlighting (PIGN-023)', () => {
+describe('variable resolution & highlighting', () => {
   async function openWithEnvironments(transport = new MockTransport()) {
     const { platform, fs } = await fixturePlatform(transport);
     await fs.writeFileAtomic(
@@ -1384,7 +1384,7 @@ describe('variable resolution & highlighting (PIGN-023)', () => {
   it('highlights variables against the selected environment and explains them on hover', async () => {
     const { user } = await openWithEnvironments();
     await user.dblClick(screen.getByText('List users'));
-    // Without an environment, the Users API collection variable applies (PIGN-024).
+    // Without an environment, the Users API collection variable applies.
     expect(states()).toEqual([['{{baseUrl}}', 'resolved']]);
     expect(urlInput().title).toBe('baseUrl = https://api.example.test (Users API)');
 
@@ -1442,7 +1442,7 @@ describe('variable resolution & highlighting (PIGN-023)', () => {
     expect(transport.requests[1]!.url).toBe(
       'https://staging.test/users?limit=20&x=%7B%7Bnope%7D%7D',
     );
-    // `token` comes from the bearer auth the request inherits from its collection (PIGN-026).
+    // `token` comes from the bearer auth the request inherits from its collection.
     expect(transport.requests[1]!.meta.unresolved).toEqual(['nope', 'token']);
     expect((await screen.findByTestId('response-panel')).textContent).toContain(
       'Unresolved variables: nope, token',
@@ -1450,7 +1450,7 @@ describe('variable resolution & highlighting (PIGN-023)', () => {
   });
 });
 
-describe('collection variables & globals (PIGN-024)', () => {
+describe('collection variables & globals', () => {
   async function openFixture() {
     const transport = new MockTransport().on({ url: /./ }, { body: 'ok' });
     const { platform, fs } = await fixturePlatform(transport);
@@ -1524,7 +1524,7 @@ describe('collection variables & globals (PIGN-024)', () => {
   });
 });
 
-describe('secret variables (PIGN-025)', () => {
+describe('secret variables', () => {
   async function openFixture(transport = new MockTransport().on({ url: /./ }, { body: 'ok' })) {
     const { platform, fs } = await fixturePlatform(transport);
     await fs.writeFileAtomic(
@@ -1620,7 +1620,7 @@ describe('secret variables (PIGN-025)', () => {
   });
 });
 
-describe('auth with inheritance (PIGN-026)', () => {
+describe('auth with inheritance', () => {
   async function openFixture() {
     const transport = new MockTransport().on({ url: /./ }, { body: 'ok' });
     const { platform, fs } = await fixturePlatform(transport);
@@ -1705,7 +1705,7 @@ describe('auth with inheritance (PIGN-026)', () => {
   });
 });
 
-describe('response examples (PIGN-027)', () => {
+describe('response examples', () => {
   async function openFixture() {
     const transport = new MockTransport().on(
       { url: /./ },
@@ -1736,7 +1736,7 @@ describe('response examples (PIGN-027)', () => {
     // Response panel → Examples lists it; the explorer shows a count on the request.
     await act(async () => screen.getByTestId('response-examples-tab').focus());
     expect(screen.getByTestId('response-examples-count').textContent).toBe('1');
-    // ★: the only example is the baseline (PIGN-034).
+    // ★: the only example is the baseline.
     expect(screen.getAllByTestId('examples-list-item').map((li) => li.textContent)).toEqual([
       '★200200 OK',
     ]);
@@ -1814,7 +1814,7 @@ describe('response examples (PIGN-027)', () => {
   });
 });
 
-describe('Postman collection import (PIGN-028)', () => {
+describe('Postman collection import', () => {
   const postman = (name: string) =>
     readFile(join(import.meta.dirname, '../../fixtures/postman', name)).then(
       (buffer) => new Uint8Array(buffer),
@@ -1916,7 +1916,7 @@ describe('Postman collection import (PIGN-028)', () => {
   });
 });
 
-describe('Postman collection export (PIGN-029)', () => {
+describe('Postman collection export', () => {
   it('exports a collection and a folder with the chosen options', async () => {
     const { platform } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
@@ -1963,7 +1963,7 @@ describe('Postman collection export (PIGN-029)', () => {
   });
 });
 
-describe('Apidog environment import (PIGN-048)', () => {
+describe('Apidog environment import', () => {
   it('previews base URLs under the chosen variable name and imports the environment', async () => {
     const { platform, fs } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
@@ -2028,7 +2028,7 @@ describe('Apidog environment import (PIGN-048)', () => {
     );
   });
 
-  it('imports the environments of an Echo API project export (PIGN-049)', async () => {
+  it('imports the environments of an Echo API project export', async () => {
     const { platform, fs } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
     const user = userEvent.setup();
@@ -2086,7 +2086,7 @@ describe('Apidog environment import (PIGN-048)', () => {
   });
 });
 
-describe('Postman environments import/export (PIGN-030)', () => {
+describe('Postman environments import/export', () => {
   const postman = (name: string) =>
     readFile(join(import.meta.dirname, '../../fixtures/postman', name)).then(
       (buffer) => new Uint8Array(buffer),
@@ -2156,7 +2156,7 @@ describe('Postman environments import/export (PIGN-030)', () => {
   });
 });
 
-describe('scripts tab (PIGN-031)', () => {
+describe('scripts tab', () => {
   it('shows, toggles and keeps scripts, and warns on send that they did not run', async () => {
     const transport = new MockTransport().on({ url: /./ }, { body: 'ok' });
     const { platform, fs } = await fixturePlatform(transport);
@@ -2167,7 +2167,7 @@ describe('scripts tab (PIGN-031)', () => {
     const listUsers = screen
       .getAllByTestId('explorer-item')
       .find((row) => row.textContent?.includes('List users'))!;
-    // No "JS" tag in the tree (PIGN-064): the Scripts tab's dot says it.
+    // No "JS" tag in the tree: the Scripts tab's dot says it.
     expect(within(listUsers).queryByTestId('explorer-scripts')).toBeNull();
 
     await user.dblClick(screen.getByText('List users'));
@@ -2188,7 +2188,7 @@ describe('scripts tab (PIGN-031)', () => {
 
     await user.click(screen.getByTestId('send-button'));
     await waitFor(() => expect(transport.requests).toHaveLength(1));
-    // The collection's test script runs (PIGN-044): nothing is skipped.
+    // The collection's test script runs: nothing is skipped.
     expect((await screen.findByTestId('tests-badge')).textContent).toBe('Tests 1/1');
     expect(screen.getByTestId('response-panel').textContent).not.toContain('were not run');
 
@@ -2216,7 +2216,7 @@ describe('scripts tab (PIGN-031)', () => {
   });
 });
 
-describe('GraphQL requests (PIGN-032)', () => {
+describe('GraphQL requests', () => {
   it('creates a GraphQL request, validates variables and shows GraphQL errors', async () => {
     const transport = new MockTransport().on(
       { url: /./ },
@@ -2272,7 +2272,7 @@ describe('GraphQL requests (PIGN-032)', () => {
   });
 });
 
-describe('comparison with the baseline (PIGN-034)', () => {
+describe('comparison with the baseline', () => {
   const USER = { id: 1, name: 'Ada Lovelace', email: 'ada@example.com', active: true };
   const USER_V2 = { id: '1', name: 'Ada Lovelace', active: true, nickname: 'ada' };
 
@@ -2367,7 +2367,7 @@ describe('comparison with the baseline (PIGN-034)', () => {
   });
 });
 
-describe('field rules (PIGN-035)', () => {
+describe('field rules', () => {
   async function setup() {
     let body: unknown = { id: 1, name: 'Ada', email: 'ada@example.com', meta: { at: 1 } };
     const transport = new MockTransport().on({ url: /./ }, () => ({
@@ -2452,7 +2452,7 @@ describe('field rules (PIGN-035)', () => {
   });
 });
 
-describe('status, headers and values comparison (PIGN-036)', () => {
+describe('status, headers and values comparison', () => {
   it('shows status and header findings and switches a request to values mode', async () => {
     let reply = { status: 200, body: { name: 'Ada', updatedAt: '2026-01-01T00:00:00Z' } };
     const transport = new MockTransport().on({ url: /./ }, () => ({
@@ -2512,7 +2512,7 @@ describe('status, headers and values comparison (PIGN-036)', () => {
   });
 });
 
-describe('accepting baselines (PIGN-037)', () => {
+describe('accepting baselines', () => {
   async function setup() {
     let reply = { status: 200, body: { id: 1, name: 'Ada' } as unknown };
     const transport = new MockTransport().on({ url: /./ }, () => ({
@@ -2609,7 +2609,7 @@ describe('accepting baselines (PIGN-037)', () => {
   });
 });
 
-describe('regression runs (PIGN-038)', () => {
+describe('regression runs', () => {
   it('runs a collection, opens a row, accepts selected baselines, re-runs and exports', async () => {
     let reply: unknown = { id: 1, name: 'Ada' };
     const transport = new MockTransport().on({ url: /./ }, () => ({
@@ -2650,7 +2650,7 @@ describe('regression runs (PIGN-038)', () => {
     ]);
     expect(rows().map((row) => row.getAttribute('data-outcome'))).toEqual([
       'fail',
-      // The collection's test script ("users") runs and passes (PIGN-044).
+      // The collection's test script ("users") runs and passes.
       'pass',
       'pass',
       'error',
@@ -2703,7 +2703,7 @@ describe('regression runs (PIGN-038)', () => {
   });
 });
 
-describe('long regression runs (PIGN-038)', () => {
+describe('long regression runs', () => {
   it('runs 200 requests while the event loop keeps running', async () => {
     const transport = new MockTransport().on({ url: /./ }, () => ({
       headers: [['Content-Type', 'application/json']],
@@ -2748,7 +2748,7 @@ describe('long regression runs (PIGN-038)', () => {
   }, 60_000);
 });
 
-describe('app commands from the desktop menus (PIGN-041)', () => {
+describe('app commands from the desktop menus', () => {
   it('toggles the sidebar and the response layout, opens help, adds and closes', async () => {
     const { platform } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
@@ -2779,7 +2779,7 @@ describe('app commands from the desktop menus (PIGN-041)', () => {
   });
 });
 
-describe('command palette and quick open (PIGN-042)', () => {
+describe('command palette and quick open', () => {
   it('lists available commands, runs one, and quick-opens a request', async () => {
     const { platform } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
@@ -2819,7 +2819,7 @@ describe('command palette and quick open (PIGN-042)', () => {
   });
 });
 
-describe('accessibility (PIGN-042)', () => {
+describe('accessibility', () => {
   it('the tree announces the current row and request tabs work from the keyboard', async () => {
     const { platform } = await fixturePlatform();
     render(<PigeonApp platform={platform} />);
@@ -2842,7 +2842,7 @@ describe('accessibility (PIGN-042)', () => {
   });
 });
 
-describe('pre-request scripts (PIGN-043)', () => {
+describe('pre-request scripts', () => {
   it('runs them on send, shows console output, stops on errors and can be turned off', async () => {
     const transport = new MockTransport().on({ url: /./ }, { body: 'ok' });
     const { platform } = await fixturePlatform(transport);
@@ -2888,7 +2888,7 @@ describe('pre-request scripts (PIGN-043)', () => {
   }, 30_000);
 });
 
-describe('test scripts (PIGN-044)', () => {
+describe('test scripts', () => {
   it('shows results in the Tests tab and badge, and per request in runs', async () => {
     const transport = new MockTransport().on(
       { url: /./ },
@@ -2932,7 +2932,7 @@ describe('test scripts (PIGN-044)', () => {
   }, 30_000);
 });
 
-describe('cookie jar (PIGN-045)', () => {
+describe('cookie jar', () => {
   it('stores Set-Cookie, sends it next time, lists it, and the manager deletes it', async () => {
     const transport = new MockTransport().on({ url: /./ }, (req) =>
       req.url.includes('/login')
@@ -2976,7 +2976,7 @@ describe('cookie jar (PIGN-045)', () => {
   });
 });
 
-describe('Digest and AWS Signature auth (PIGN-046)', () => {
+describe('Digest and AWS Signature auth', () => {
   it('answers a Digest challenge and signs AWS requests from the Auth tab', async () => {
     const transport = new MockTransport().on({ url: /./ }, (req) => {
       const authorization = req.headers.find(([n]) => n === 'Authorization')?.[1];

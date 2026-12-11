@@ -6,7 +6,7 @@
 import type { ProjectEnvironment, ProjectEnvVariable, ProjectGlobals } from '../project/types';
 import { asArray, asObject, asString, isDescription, nonEmpty, type JsonObject } from './json';
 
-/** Written by Postman on export; never part of project files (re-added on export, PIGN-030). */
+/** Written by Postman on export; never part of project files (re-added on export). */
 export const VOLATILE_ENVIRONMENT_KEYS = [
   '_postman_exported_at',
   '_postman_exported_using',

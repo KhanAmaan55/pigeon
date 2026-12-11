@@ -1,5 +1,5 @@
 /**
- * Postman auth ⇄ `ProjectAuth` (compatibility.md §A.2, PIGN-026). Postman v2.1 stores the params
+ * Postman auth ⇄ `ProjectAuth` (compatibility.md §A.2). Postman v2.1 stores the params
  * of the active type as `[{ key, value, type }]` under the type's name; v2.0 used an object
  * (`basic: { username, password }`), which is read too. `noauth`, `basic`, `bearer` and `apikey`
  * are typed; every other type is kept verbatim as `unsupported`.

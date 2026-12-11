@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`importing Apidog environments (PIGN-048) > maps the environment export 1`] = `
+exports[`importing Apidog environments > maps the environment export 1`] = `
 {
   "environments": [
     {
@@ -343,7 +343,7 @@ exports[`importing Apidog environments (PIGN-048) > maps the environment export 
 }
 `;
 
-exports[`importing Apidog environments (PIGN-048) > maps the newer Airport Gap exports (base URL only on one service, variable options) 1`] = `
+exports[`importing Apidog environments > maps the newer Airport Gap exports (base URL only on one service, variable options) 1`] = `
 {
   "environments": [
     {
@@ -602,7 +602,7 @@ exports[`importing Apidog environments (PIGN-048) > maps the newer Airport Gap e
 }
 `;
 
-exports[`importing Apidog environments (PIGN-048) > maps the project export the same way and reports what else it holds 1`] = `
+exports[`importing Apidog environments > maps the project export the same way and reports what else it holds 1`] = `
 {
   "environments": [
     {

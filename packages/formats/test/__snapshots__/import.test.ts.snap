@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`importPostmanCollection (PIGN-028) > auth.v2.1.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > auth.v2.1.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 0,
@@ -16,7 +16,7 @@ exports[`importPostmanCollection (PIGN-028) > auth.v2.1.json imports, writes val
 }
 `;
 
-exports[`importPostmanCollection (PIGN-028) > bodies.v2.1.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > bodies.v2.1.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 0,
@@ -31,7 +31,7 @@ exports[`importPostmanCollection (PIGN-028) > bodies.v2.1.json imports, writes v
 }
 `;
 
-exports[`importPostmanCollection (PIGN-028) > echo-basic.v2.1.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > echo-basic.v2.1.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 0,
@@ -46,7 +46,7 @@ exports[`importPostmanCollection (PIGN-028) > echo-basic.v2.1.json imports, writ
 }
 `;
 
-exports[`importPostmanCollection (PIGN-028) > examples.v2.1.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > examples.v2.1.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 5,
@@ -59,7 +59,7 @@ exports[`importPostmanCollection (PIGN-028) > examples.v2.1.json imports, writes
 }
 `;
 
-exports[`importPostmanCollection (PIGN-028) > graphql.v2.1.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > graphql.v2.1.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 0,
@@ -72,7 +72,7 @@ exports[`importPostmanCollection (PIGN-028) > graphql.v2.1.json imports, writes 
 }
 `;
 
-exports[`importPostmanCollection (PIGN-028) > legacy.v2.0.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > legacy.v2.0.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 1,
@@ -87,7 +87,7 @@ exports[`importPostmanCollection (PIGN-028) > legacy.v2.0.json imports, writes v
 }
 `;
 
-exports[`importPostmanCollection (PIGN-028) > nested-folders.v2.1.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > nested-folders.v2.1.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 0,
@@ -113,7 +113,7 @@ exports[`importPostmanCollection (PIGN-028) > nested-folders.v2.1.json imports, 
 }
 `;
 
-exports[`importPostmanCollection (PIGN-028) > scripts.v2.1.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > scripts.v2.1.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 0,
@@ -126,7 +126,7 @@ exports[`importPostmanCollection (PIGN-028) > scripts.v2.1.json imports, writes 
 }
 `;
 
-exports[`importPostmanCollection (PIGN-028) > test-scripts.v2.1.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > test-scripts.v2.1.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 0,
@@ -139,7 +139,7 @@ exports[`importPostmanCollection (PIGN-028) > test-scripts.v2.1.json imports, wr
 }
 `;
 
-exports[`importPostmanCollection (PIGN-028) > unknown-fields.v2.1.json imports, writes valid project files and reads back identically 1`] = `
+exports[`importPostmanCollection > unknown-fields.v2.1.json imports, writes valid project files and reads back identically 1`] = `
 {
   "counts": {
     "examples": 1,

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 
 /**
  * Text colours meet WCAG AA (4.5:1 for small text) on every surface they're used on, in both
- * themes (PIGN-058, ui-ux.md §8). Reads the tokens from the stylesheet itself.
+ * themes (ui-ux.md §8). Reads the tokens from the stylesheet itself.
  */
 const css = readFileSync(join(import.meta.dirname, '../src/styles/index.css'), 'utf8');
 
@@ -52,7 +52,7 @@ const SURFACES = ['bg', 'surface', 'surface-raised', 'sunken', 'hover', 'selecte
 describe.each([
   ['light', ':root'],
   ['dark', ":root[data-theme='dark']"],
-])('%s theme contrast (PIGN-058)', (_name, selector) => {
+])('%s theme contrast', (_name, selector) => {
   const theme = tokens(selector);
 
   it('defines every text colour and surface', () => {

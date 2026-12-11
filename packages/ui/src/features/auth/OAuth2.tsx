@@ -1,5 +1,5 @@
 /**
- * OAuth 2.0 in the Auth tab (PIGN-047): the grant's settings (Postman params) and the token
+ * OAuth 2.0 in the Auth tab: the grant's settings (Postman params) and the token
  * panel: Get new token, Refresh, Clear. Tokens are kept in the project's secret store, never in
  * files; client credentials and password tokens are also fetched automatically on send.
  */

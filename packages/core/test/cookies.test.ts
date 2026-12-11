@@ -19,7 +19,7 @@ import {
 const NOW = Date.UTC(2026, 0, 1);
 const url = (u: string) => new URL(u);
 
-describe('cookie jar rules (PIGN-045)', () => {
+describe('cookie jar rules', () => {
   it('parses attributes; Max-Age wins over Expires', () => {
     const cookie = parseSetCookie(
       'sid=abc; Domain=.Example.test; Path=/api; Max-Age=60; Expires=Wed, 01 Jan 2031 00:00:00 GMT; Secure; HttpOnly; SameSite=lax',
@@ -108,7 +108,7 @@ describe('cookie jar rules (PIGN-045)', () => {
   });
 });
 
-describe('cookies in sends (PIGN-045)', () => {
+describe('cookies in sends', () => {
   let server: TestServer;
   beforeAll(async () => {
     server = await startTestServer();

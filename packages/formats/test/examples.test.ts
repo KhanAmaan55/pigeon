@@ -63,7 +63,7 @@ function request(model: ProjectModel, id: string): ProjectRequest {
   return visit(model.collections[0]!.children)!;
 }
 
-describe('golden fixture: projects/examples (PIGN-027)', () => {
+describe('golden fixture: projects/examples', () => {
   it('round-trips inline examples byte-for-byte', async () => {
     const { files, result } = await fixture();
     const serialized = serializeProject(result.model);
@@ -223,7 +223,7 @@ describe('example sidecars', () => {
   });
 });
 
-describe('_pigeon.compare (PIGN-035)', () => {
+describe('_pigeon.compare', () => {
   it('attaches the comparison config to its request and writes only what it sets', async () => {
     const { result } = await fixture();
     const list = request(result.model, 'list-users');

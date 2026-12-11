@@ -1,5 +1,5 @@
 /**
- * The cookie manager (PIGN-045): the open project's cookie jar by domain, with add, edit,
+ * The cookie manager: the open project's cookie jar by domain, with add, edit,
  * delete and clear. Desktop only; in browsers the browser keeps cookies itself, so the dialog
  * explains that instead. Opened from the command palette or the response's Cookies tab.
  */

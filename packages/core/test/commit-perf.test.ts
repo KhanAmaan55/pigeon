@@ -69,7 +69,7 @@ describe('commit planner performance', () => {
       ['big.postman_collection.json', 'modify'],
     ]);
     // Loose guard here (the suite runs in parallel on busy machines); the 100 ms budget of
-    // PIGN-019 is checked by `pnpm test:perf` (test/perf/commit-planner.perf.test.ts).
+    // The full budget is checked by `pnpm test:perf` (test/perf/commit-planner.perf.test.ts).
     expect(elapsed).toBeLessThan(1000);
   });
 });

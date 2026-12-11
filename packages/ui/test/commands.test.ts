@@ -20,7 +20,7 @@ const key = (
   altKey: mods.alt ?? false,
 });
 
-describe('command registry (PIGN-042)', () => {
+describe('command registry', () => {
   it('maps every shortcut of ui-ux.md §4 to one command, with Cmd or Ctrl', () => {
     const cases: Array<[ReturnType<typeof key>, string]> = [
       [key('KeyS', { meta: true }), 'file.save'],

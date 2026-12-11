@@ -30,7 +30,7 @@ function prepared(overrides: Partial<PreparedRequest> = {}): PreparedRequest {
   };
 }
 
-describe('ProxyTransport (PIGN-052)', () => {
+describe('ProxyTransport', () => {
   it('posts the request as a JSON envelope with the token and decodes the reply', async () => {
     const seen: Array<{ url: string; init: RequestInit }> = [];
     const transport = new ProxyTransport({

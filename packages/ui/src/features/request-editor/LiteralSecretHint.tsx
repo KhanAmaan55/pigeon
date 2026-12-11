@@ -3,7 +3,7 @@ import { KeyRound } from 'lucide-react';
 import { Button, Callout } from '../../components/ui';
 
 /**
- * "This value will be committed. Move it to a secret variable?" (PIGN-025) under a field holding
+ * "This value will be committed. Move it to a secret variable?" under a field holding
  * a literal credential.
  */
 export function LiteralSecretHint({ label, onMove }: { label: string; onMove: () => void }) {

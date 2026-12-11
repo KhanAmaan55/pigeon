@@ -81,7 +81,7 @@ function response(init: {
   });
 }
 
-describe('save as example (PIGN-027)', () => {
+describe('save as example', () => {
   it('writes the example into the request’s response[] as in the golden fixture', async () => {
     const { fs, session } = await open({ withoutExamples: true });
     const request = session.findRequest('list-users')!;

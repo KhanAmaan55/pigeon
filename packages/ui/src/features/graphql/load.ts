@@ -1,6 +1,6 @@
 /**
  * Loads the GraphQL runtime (graphql, graphql-language-service, cm6-graphql) on first use, as
- * its own chunk (PIGN-055): the app's initial bundle never contains the graphql package.
+ * its own chunk: the app's initial bundle never contains the graphql package.
  */
 
 import type * as Runtime from './runtime';

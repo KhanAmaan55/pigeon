@@ -1,5 +1,5 @@
 /**
- * Programming-language snippets added to the first four (PIGN-050): Node.js axios, PHP cURL,
+ * Programming-language snippets added to the first four: Node.js axios, PHP cURL,
  * Java HttpClient, C# HttpClient, Ruby Net::HTTP, Swift URLSession, Rust reqwest, Kotlin OkHttp
  * and Dart http. Each sends the headers in order (joined per name where the library keeps one
  * value per name), the body as written, files read from disk and multipart parts in order.

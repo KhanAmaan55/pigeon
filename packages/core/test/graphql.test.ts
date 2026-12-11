@@ -37,7 +37,7 @@ const gql = (body: Partial<Extract<Request['body'], { mode: 'graphql' }>>, metho
 const text = (body: unknown) =>
   new TextDecoder().decode((body as { kind: 'bytes'; bytes: Uint8Array }).bytes);
 
-describe('GraphQL requests (PIGN-032)', () => {
+describe('GraphQL requests', () => {
   it('POSTs {"query","variables","operationName"} as JSON, variables kept as written', async () => {
     const result = await prepareRequest(
       gql({

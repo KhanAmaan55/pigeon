@@ -1,7 +1,7 @@
 /**
  * Auth inheritance (data-model.md §4.1): a folder or request without auth inherits from its
  * nearest ancestor that has one; `noauth` stops inheritance; a collection without auth has none.
- * Auth Pigeon can't send (`unsupported`) counts as none (PIGN-064).
+ * Auth Pigeon can't send (`unsupported`) counts as none.
  */
 
 import type { Auth } from '../../model/auth';
@@ -28,7 +28,7 @@ export function inheritedAuth(model: ProjectModel, itemId: string): EffectiveAut
   const found = itemAncestry(model, itemId);
   if (!found) return { auth: undefined };
   for (const folder of [...found.folders].reverse()) {
-    // Auth Pigeon can't send is skipped: inheritance goes on to the next ancestor (PIGN-064).
+    // Auth Pigeon can't send is skipped: inheritance goes on to the next ancestor.
     if (usableAuth(folder.auth) !== undefined) {
       return { auth: folder.auth, origin: { kind: 'folder', id: folder.id, name: folder.name } };
     }

@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`snippets (PIGN-050) > C# (HttpClient) snapshots 1`] = `
+exports[`snippets > C# (HttpClient) snapshots 1`] = `
 {
   "file": "using System.Net.Http.Headers;
 
@@ -97,7 +97,7 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
 }
 `;
 
-exports[`snippets (PIGN-050) > Dart (http) snapshots 1`] = `
+exports[`snippets > Dart (http) snapshots 1`] = `
 {
   "file": "import 'dart:io';
 import 'package:http/http.dart' as http;
@@ -210,7 +210,7 @@ Future<void> main() async {
 }
 `;
 
-exports[`snippets (PIGN-050) > Go (net/http) snapshots 1`] = `
+exports[`snippets > Go (net/http) snapshots 1`] = `
 {
   "file": "package main
 
@@ -490,7 +490,7 @@ func main() {
 }
 `;
 
-exports[`snippets (PIGN-050) > HTTPie snapshots 1`] = `
+exports[`snippets > HTTPie snapshots 1`] = `
 {
   "file": "http PUT https://x.test/blob \\
   Content-Type:application/octet-stream \\
@@ -521,7 +521,7 @@ exports[`snippets (PIGN-050) > HTTPie snapshots 1`] = `
 }
 `;
 
-exports[`snippets (PIGN-050) > Java (HttpClient) snapshots 1`] = `
+exports[`snippets > Java (HttpClient) snapshots 1`] = `
 {
   "file": "import java.net.URI;
 import java.net.http.HttpClient;
@@ -704,7 +704,7 @@ public class Main {
 }
 `;
 
-exports[`snippets (PIGN-050) > JavaScript (fetch) snapshots 1`] = `
+exports[`snippets > JavaScript (fetch) snapshots 1`] = `
 {
   "file": "const response = await fetch("https://x.test/blob", {
   method: "PUT",
@@ -794,7 +794,7 @@ console.log(await response.text());
 }
 `;
 
-exports[`snippets (PIGN-050) > Kotlin (OkHttp) snapshots 1`] = `
+exports[`snippets > Kotlin (OkHttp) snapshots 1`] = `
 {
   "file": "import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -969,7 +969,7 @@ fun main() {
 }
 `;
 
-exports[`snippets (PIGN-050) > Node.js (axios) snapshots 1`] = `
+exports[`snippets > Node.js (axios) snapshots 1`] = `
 {
   "file": "import axios from "axios";
 import { readFile } from "node:fs/promises";
@@ -1087,7 +1087,7 @@ console.log(response.data);
 }
 `;
 
-exports[`snippets (PIGN-050) > PHP (cURL) snapshots 1`] = `
+exports[`snippets > PHP (cURL) snapshots 1`] = `
 {
   "file": "<?php
 
@@ -1260,7 +1260,7 @@ echo $response, PHP_EOL;
 }
 `;
 
-exports[`snippets (PIGN-050) > PowerShell snapshots 1`] = `
+exports[`snippets > PowerShell snapshots 1`] = `
 {
   "file": "$params = @{
     Uri = 'https://x.test/blob'
@@ -1349,7 +1349,7 @@ $response
 }
 `;
 
-exports[`snippets (PIGN-050) > Python (requests) snapshots 1`] = `
+exports[`snippets > Python (requests) snapshots 1`] = `
 {
   "file": "import requests
 
@@ -1454,7 +1454,7 @@ print(response.text)
 }
 `;
 
-exports[`snippets (PIGN-050) > Ruby (Net::HTTP) snapshots 1`] = `
+exports[`snippets > Ruby (Net::HTTP) snapshots 1`] = `
 {
   "file": "require 'net/http'
 
@@ -1574,7 +1574,7 @@ puts response.body
 }
 `;
 
-exports[`snippets (PIGN-050) > Rust (reqwest) snapshots 1`] = `
+exports[`snippets > Rust (reqwest) snapshots 1`] = `
 {
   "file": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking"] }
 
@@ -1701,7 +1701,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 `;
 
-exports[`snippets (PIGN-050) > Swift (URLSession) snapshots 1`] = `
+exports[`snippets > Swift (URLSession) snapshots 1`] = `
 {
   "file": "import Foundation
 #if canImport(FoundationNetworking)
@@ -1828,7 +1828,7 @@ print(String(decoding: data, as: UTF8.self))
 }
 `;
 
-exports[`snippets (PIGN-050) > cURL snapshots 1`] = `
+exports[`snippets > cURL snapshots 1`] = `
 {
   "file": "curl --request PUT https://x.test/blob \\
   --header 'Content-Type: application/octet-stream' \\
@@ -1863,7 +1863,7 @@ exports[`snippets (PIGN-050) > cURL snapshots 1`] = `
 }
 `;
 
-exports[`snippets (PIGN-050) > wget snapshots 1`] = `
+exports[`snippets > wget snapshots 1`] = `
 {
   "file": "wget --quiet --output-document - \\
   --method PUT \\
@@ -1913,7 +1913,7 @@ wget --quiet --output-document - \\
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > C# (HttpClient) quoting and repeated names 1`] = `
+exports[`snippets in more languages > C# (HttpClient) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "using System.Net.Http.Headers;
 
@@ -1951,7 +1951,7 @@ Console.WriteLine(await response.Content.ReadAsStringAsync());
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > Dart (http) quoting and repeated names 1`] = `
+exports[`snippets in more languages > Dart (http) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
@@ -1989,7 +1989,7 @@ Future<void> main() async {
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > Go (net/http) quoting and repeated names 1`] = `
+exports[`snippets in more languages > Go (net/http) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "package main
 
@@ -2085,7 +2085,7 @@ func main() {
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > HTTPie quoting and repeated names 1`] = `
+exports[`snippets in more languages > HTTPie quoting and repeated names 1`] = `
 {
   "multipartRepeated": "http --multipart PURGE http://localhost:4010/echo \\
   X-A:1 \\
@@ -2102,7 +2102,7 @@ exports[`snippets in more languages (PIGN-050) > HTTPie quoting and repeated nam
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > Java (HttpClient) quoting and repeated names 1`] = `
+exports[`snippets in more languages > Java (HttpClient) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "import java.io.ByteArrayOutputStream;
 import java.net.URI;
@@ -2172,7 +2172,7 @@ public class Main {
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > JavaScript (fetch) quoting and repeated names 1`] = `
+exports[`snippets in more languages > JavaScript (fetch) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "const form = new FormData();
 form.append("a", "one");
@@ -2208,7 +2208,7 @@ console.log(await response.text());
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > Kotlin (OkHttp) quoting and repeated names 1`] = `
+exports[`snippets in more languages > Kotlin (OkHttp) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.MultipartBody
@@ -2267,7 +2267,7 @@ fun main() {
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > Node.js (axios) quoting and repeated names 1`] = `
+exports[`snippets in more languages > Node.js (axios) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "import axios from "axios";
 import { openAsBlob } from "node:fs";
@@ -2308,7 +2308,7 @@ console.log(response.data);
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > PHP (cURL) quoting and repeated names 1`] = `
+exports[`snippets in more languages > PHP (cURL) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "<?php
 
@@ -2365,7 +2365,7 @@ echo $response, PHP_EOL;
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > PowerShell quoting and repeated names 1`] = `
+exports[`snippets in more languages > PowerShell quoting and repeated names 1`] = `
 {
   "multipartRepeated": "# -Form needs PowerShell 6.1 or later.
 # -Form does not set part content types (files are sent as application/octet-stream).
@@ -2401,7 +2401,7 @@ $response
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > Python (requests) quoting and repeated names 1`] = `
+exports[`snippets in more languages > Python (requests) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "import requests
 
@@ -2439,7 +2439,7 @@ print(response.text)
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > Ruby (Net::HTTP) quoting and repeated names 1`] = `
+exports[`snippets in more languages > Ruby (Net::HTTP) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "require 'net/http'
 
@@ -2482,7 +2482,7 @@ puts response.body
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > Rust (reqwest) quoting and repeated names 1`] = `
+exports[`snippets in more languages > Rust (reqwest) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "// Cargo.toml: reqwest = { version = "0.12", features = ["blocking", "multipart"] }
 use reqwest::blocking::multipart;
@@ -2526,7 +2526,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > Swift (URLSession) quoting and repeated names 1`] = `
+exports[`snippets in more languages > Swift (URLSession) quoting and repeated names 1`] = `
 {
   "multipartRepeated": "import Foundation
 #if canImport(FoundationNetworking)
@@ -2579,7 +2579,7 @@ print(String(decoding: data, as: UTF8.self))
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > cURL quoting and repeated names 1`] = `
+exports[`snippets in more languages > cURL quoting and repeated names 1`] = `
 {
   "multipartRepeated": "curl --request PURGE http://localhost:4010/echo \\
   --header 'Content-Type: multipart/form-data' \\
@@ -2598,7 +2598,7 @@ exports[`snippets in more languages (PIGN-050) > cURL quoting and repeated names
 }
 `;
 
-exports[`snippets in more languages (PIGN-050) > wget quoting and repeated names 1`] = `
+exports[`snippets in more languages > wget quoting and repeated names 1`] = `
 {
   "multipartRepeated": "# wget cannot send multipart/form-data, so the form fields are left out.
 # The cURL and HTTPie snippets include them.

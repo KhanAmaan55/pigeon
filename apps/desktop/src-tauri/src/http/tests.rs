@@ -490,7 +490,7 @@ async fn bodies_over_the_limit_are_truncated_with_a_warning() {
 
 // --- timeout & cancellation ------------------------------------------------------------------
 
-// --- bodies (PIGN-009) -----------------------------------------------------------------------
+// --- bodies -----------------------------------------------------------------------
 
 /// `(0..len).map(i % 256)`; SHA-256 of 1024 and 300 bytes below.
 fn payload(len: usize) -> Vec<u8> {

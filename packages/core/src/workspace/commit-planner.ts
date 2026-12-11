@@ -12,7 +12,7 @@
  *   appeared on disk since are never deleted;
  * - a managed file that failed to parse is never written over or deleted;
  * - an entity that changed in the files since its draft was saved (`baseHash`, an `entityHash`)
- *   blocks the plan for that entity (conflict, resolved in PIGN-020);
+ *   blocks the plan for that entity (conflict, resolved);
  * - partial commits pull in structural prerequisites (new parent folders, parents whose child
  *   order changes).
  */

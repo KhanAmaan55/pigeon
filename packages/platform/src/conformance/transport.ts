@@ -8,7 +8,7 @@ import { transportConformanceCases } from './transport-cases';
 export interface TransportConformanceOptions {
   /** `@pigeon/test-server` base URL; a function when the server starts in `beforeAll`. */
   baseUrl: string | (() => string);
-  /** Case id → story that will make it pass. These run as expected failures (`it.fails`). */
+  /** Case id → why it fails for now. These run as expected failures (`it.fails`). */
   expectedFailures?: Readonly<Record<string, string>>;
 }
 
@@ -35,11 +35,11 @@ export function transportConformance(
           baseUrl: baseUrl(),
         });
       };
-      const story = opts.expectedFailures?.[testCase.id];
+      const reason = opts.expectedFailures?.[testCase.id];
       if (testCase.skip !== undefined) {
         it.skip(`${testCase.title} (${testCase.skip})`, run);
-      } else if (story !== undefined) {
-        it.fails(`${testCase.title} (until ${story})`, run);
+      } else if (reason !== undefined) {
+        it.fails(`${testCase.title} (expected failure: ${reason})`, run);
       } else {
         it(testCase.title, run, 10_000);
       }

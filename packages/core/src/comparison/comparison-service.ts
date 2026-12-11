@@ -1,7 +1,7 @@
 /**
- * Comparing a response with its request's baseline example (docs/response-comparison.md §2–4,
- * PIGN-034). Baseline selection `auto`: the first example with the response's status code, else
- * the first example. Body only for now (status, headers and values arrive with PIGN-036).
+ * Comparing a response with its request's baseline example (docs/response-comparison.md §2–4).
+ * Baseline selection `auto`: the first example with the response's status code, else the first
+ * example.
  *
  * `compareBodyTexts` takes plain strings so a worker can run it; schema snapshots are cached by
  * a hash of the baseline body and the settings (derived data, never committed).

@@ -50,7 +50,7 @@ async function prepared(request: Request, inherited?: Auth) {
 const header = (headers: Array<[string, string]>, name: string) =>
   headers.filter(([key]) => key.toLowerCase() === name.toLowerCase()).map(([, value]) => value);
 
-describe('auth inheritance (PIGN-026)', () => {
+describe('auth inheritance', () => {
   it('walks folders then the collection; noauth stops it; a collection inherits nothing', async () => {
     const session = await open();
     const model = session.getWorkingModel();
@@ -205,7 +205,7 @@ describe('auth handlers', () => {
     ]);
   });
 
-  it('unsupported auth (hawk) inherits from the parent, without a warning (PIGN-064)', async () => {
+  it('unsupported auth (hawk) inherits from the parent, without a warning', async () => {
     // Hawk is kept verbatim in the file but not sent: the request uses its parent's auth.
     const req = await prepared(
       {

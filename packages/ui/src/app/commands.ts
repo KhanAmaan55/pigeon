@@ -1,5 +1,5 @@
 /**
- * App commands that arrive from outside the React tree (PIGN-041): the desktop menus dispatch
+ * App commands that arrive from outside the React tree: the desktop menus dispatch
  * `pigeon:command` DOM events whose `detail` is a command id. Keep the ids in step with
  * `UI_COMMANDS` in apps/desktop/src-tauri/src/menu.rs.
  */

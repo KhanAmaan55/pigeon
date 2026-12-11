@@ -23,7 +23,7 @@ const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
 
 /**
  * Loads the theme and request defaults from local app state once, then writes them back on
- * every change (PIGN-018). Renders nothing.
+ * every change. Renders nothing.
  */
 export function SettingsPersistence() {
   const { appState } = usePlatform();

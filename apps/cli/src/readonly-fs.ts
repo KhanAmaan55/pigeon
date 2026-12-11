@@ -1,5 +1,5 @@
 /**
- * The CLI never writes project files (PIGN-054): the project is read through this wrapper, whose
+ * The CLI never writes project files: the project is read through this wrapper, whose
  * write operations throw. Variables, cookies and tokens set during a run stay in memory.
  */
 

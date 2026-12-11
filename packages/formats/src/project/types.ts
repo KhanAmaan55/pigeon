@@ -41,8 +41,8 @@ export type ProjectBody =
   | ({ mode: 'formdata'; params: ProjectFormDataParam[] } & BodyCommon)
   | ({ mode: 'file'; src?: string } & BodyCommon)
   /**
-   * Postman `graphql` mode (PIGN-032): `variables` is JSON text, as Postman stores it.
-   * `schemaFile` (PIGN-055): a project-relative SDL or introspection JSON file, kept in
+   * Postman `graphql` mode: `variables` is JSON text, as Postman stores it.
+   * `schemaFile`: a project-relative SDL or introspection JSON file, kept in
    * `_pigeon.graphql.schemaFile` (committed, so a team shares it).
    */
   | ({
@@ -74,7 +74,7 @@ export interface ProjectRequestSettings {
 }
 
 /**
- * Auth (data-model.md §4.1, PIGN-026). `undefined` on a folder or request means "inherit from
+ * Auth (data-model.md §4.1). `undefined` on a folder or request means "inherit from
  * parent"; on a collection, no auth. `source` is the Postman object as read: unchanged auth is
  * written back verbatim and edits keep its other params (and their order). Types Pigeon can't send
  * yet are `unsupported`, preserved as read.
@@ -91,7 +91,7 @@ export type ProjectAuth =
       source?: ExtraFields;
     }
   | {
-      /** HTTP Digest (RFC 7616, PIGN-046); Postman's params, as strings. */
+      /** HTTP Digest (RFC 7616); Postman's params, as strings. */
       type: 'digest';
       username: string;
       password: string;
@@ -107,7 +107,7 @@ export type ProjectAuth =
       source?: ExtraFields;
     }
   | {
-      /** AWS Signature Version 4 (PIGN-046). */
+      /** AWS Signature Version 4. */
       type: 'awsv4';
       accessKey: string;
       secretKey: string;
@@ -119,7 +119,7 @@ export type ProjectAuth =
       source?: ExtraFields;
     }
   | {
-      /** OAuth 2.0 (PIGN-047). Tokens are never stored here: they live in the secret store. */
+      /** OAuth 2.0. Tokens are never stored here: they live in the secret store. */
       type: 'oauth2';
       /** Postman `grant_type`: `client_credentials`, `password_credentials`,
        * `authorization_code`, `authorization_code_with_pkce`, `implicit` (not run). */
@@ -154,9 +154,9 @@ export type ProjectAuth =
       source?: unknown;
     };
 export type AuthType = ProjectAuth['type'];
-/** Postman `event` entries, preserved verbatim (PIGN-031 edits them). */
+/** Postman `event` entries, preserved verbatim (the Scripts tab edits them). */
 export type ProjectEvent = unknown;
-/** Collection / folder variables (PIGN-024): `type` is `''` when the file has none. */
+/** Collection / folder variables: `type` is `''` when the file has none. */
 export type ProjectVariable = ProjectEnvVariable;
 
 interface BrokenFlag {
@@ -177,9 +177,9 @@ export interface ProjectRequest extends BrokenFlag {
   auth?: ProjectAuth;
   events: ProjectEvent[];
   settings: ProjectRequestSettings;
-  /** Saved responses (Postman `response[]`, PIGN-027), in file order. */
+  /** Saved responses (Postman `response[]`), in file order. */
   examples: ProjectExample[];
-  /** `_pigeon.compare` of the request item (PIGN-035); absent = project defaults only. */
+  /** `_pigeon.compare` of the request item; absent = project defaults only. */
   comparison?: ProjectComparisonConfig;
   /** Unknown item keys; unknown `request` / `protocolProfileBehavior` / `_pigeon` keys nested under those names. */
   extra: ExtraFields;
@@ -338,7 +338,7 @@ export interface ProjectModel {
   name: string;
   formatVersion: number;
   collections: Collection[];
-  /** `*.postman_environment.json`, ordered by file key (PIGN-022). */
+  /** `*.postman_environment.json`, ordered by file key. */
   environments: ProjectEnvironment[];
   /** `undefined` while the project has no globals file. */
   globals?: ProjectGlobals;
@@ -346,7 +346,7 @@ export interface ProjectModel {
   orphanExamples: OrphanExample[];
   /** `compare.json` files whose request is not in the project. */
   orphanComparisons?: OrphanComparison[];
-  /** `pigeon.json` `comparison`: project comparison defaults (PIGN-035), read by core. */
+  /** `pigeon.json` `comparison`: project comparison defaults, read by core. */
   comparison?: unknown;
   extra: ExtraFields;
 }

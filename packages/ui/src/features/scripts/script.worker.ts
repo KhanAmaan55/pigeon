@@ -1,4 +1,4 @@
-/** Runs scripts in QuickJS off the main thread (see ./run-script.ts, PIGN-043). */
+/** Runs scripts in QuickJS off the main thread (see ./run-script.ts). */
 
 import type { ScriptRunInput } from '@pigeon/core';
 import { createQuickJsRunner } from '@pigeon/core';

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { cx } from '../src/components/ui/cx';
 
-describe('cx (PIGN-058)', () => {
+describe('cx', () => {
   it('joins classes and skips falsy values', () => {
     expect(cx('a', false, null, undefined, 0, 'b  c')).toBe('a b c');
   });

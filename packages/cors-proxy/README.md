@@ -1,6 +1,6 @@
 # @pigeon/cors-proxy
 
-Optional, **self-hosted** CORS proxy for the Pigeon web app (PIGN-052). Run it on your own
+Optional, **self-hosted** CORS proxy for the Pigeon web app. Run it on your own
 machine when an API you test has no CORS headers; Pigeon never offers a hosted proxy.
 
 ```bash

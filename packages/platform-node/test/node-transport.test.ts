@@ -37,7 +37,7 @@ const request = (url: string, settings: Partial<{ strictSSL: boolean }> = {}) =>
   meta: { protocol: 'http' as const, unresolved: [], secretValues: [] },
 });
 
-describe('NodeTransport (PIGN-040)', () => {
+describe('NodeTransport', () => {
   const signal = new AbortController().signal;
 
   it('verifies TLS certificates unless strictSSL is off', async () => {

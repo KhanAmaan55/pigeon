@@ -37,7 +37,7 @@ function usersApi(model: ProjectModel) {
   return model.collections.find((c) => c.id === 'users-collection')!;
 }
 
-describe('scripts (PIGN-031)', () => {
+describe('scripts', () => {
   it('editing one line of a script changes one line of the file', async () => {
     const { fs, session } = await open();
     const collection = usersApi(session.getWorkingModel());

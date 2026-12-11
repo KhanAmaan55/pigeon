@@ -1,6 +1,6 @@
 /**
- * Importing and exporting Postman environment and globals files (compatibility.md §B.1,
- * PIGN-030). The imported `value` is the shared value; secret values never stay shared — they
+ * Importing and exporting Postman environment and globals files (compatibility.md §B.1).
+ * The imported `value` is the shared value; secret values never stay shared — they
  * are handed back as `currentValues` for the caller to keep locally (or drop).
  */
 
@@ -30,7 +30,7 @@ export interface ImportedVariables {
 
 /**
  * Empties secret values for the files and hands every value back as `currentValues`. `current`
- * gives a variable's current value when it differs from the shared one (Apidog, PIGN-048).
+ * gives a variable's current value when it differs from the shared one (Apidog).
  */
 export function splitSecrets(
   values: ProjectEnvVariable[],

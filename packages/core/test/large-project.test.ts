@@ -4,14 +4,14 @@ import { describe, expect, it } from 'vitest';
 
 import { ProjectSession } from '../src/index';
 
-/** Loads generated files into a session (PIGN-042 performance fixture). */
+/** Loads generated files into a session (performance fixture). */
 export async function openGenerated(files: Record<string, string>) {
   const fs = new MemoryFs();
   for (const [path, text] of Object.entries(files)) await fs.writeFileAtomic(path, text);
   return ProjectSession.fromFs(fs, { appState: new MemoryAppState() });
 }
 
-describe('generated large project (PIGN-042)', () => {
+describe('generated large project', () => {
   it('reads without problems, with the requested shape, and saves for commit as a no-op', async () => {
     const session = await openGenerated(
       generateLargeProject({ requests: 60, folders: 6, examples: 12 }),

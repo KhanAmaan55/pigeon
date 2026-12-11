@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { TEST_SERVER_URL } from '../test-server';
 
 /**
- * Digest and AWS SigV4 in the browser (PIGN-046). Digest needs the 401 challenge, which a page
+ * Digest and AWS SigV4 in the browser. Digest needs the 401 challenge, which a page
  * can only read when the server exposes WWW-Authenticate with CORS (the test server does).
  */
 test('Digest and AWS Signature work against the test server', async ({ page }) => {

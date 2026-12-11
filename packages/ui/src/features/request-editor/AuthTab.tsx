@@ -2,7 +2,7 @@ import { AuthEditor } from '../auth/AuthEditor';
 import { useProjectState } from '../../stores/AppStoreProvider';
 import { useScratchRequest } from './ScratchRequestProvider';
 
-/** The request's Auth tab (PIGN-026): its own auth, or what it inherits. */
+/** The request's Auth tab: its own auth, or what it inherits. */
 export function AuthTab() {
   const auth = useScratchRequest((s) => s.request.auth);
   const setAuth = useScratchRequest((s) => s.setAuth);

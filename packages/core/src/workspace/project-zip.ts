@@ -1,5 +1,5 @@
 /**
- * Project zip export/import (PIGN-015; docs/platform.md §6.3): how browser-workspace projects move
+ * Project zip export/import (docs/platform.md §6.3): how browser-workspace projects move
  * in and out of the browser. Only project files travel (the Postman files at the top level);
  * entries are validated so a zip can't write outside the project or into user files.
  */

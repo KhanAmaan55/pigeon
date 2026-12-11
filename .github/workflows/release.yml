@@ -1,6 +1,6 @@
 name: Release
 
-# Desktop installers for macOS, Windows and Linux (PIGN-041, docs/release-checklist.md).
+# Desktop installers for macOS, Windows and Linux (docs/release-checklist.md).
 # A `v*` tag (matching the root package.json version) builds every OS, smoke-tests the built
 # artifacts and attaches them with SHA256SUMS to a draft GitHub release. Run it by hand
 # (workflow_dispatch) to get the artifacts without a release. Separate from CI so pull requests
@@ -182,7 +182,7 @@ jobs:
           retention-days: 14
 
   perf:
-    # Performance budgets gate releases (PIGN-042, testing.md §3.7).
+    # Performance budgets gate releases (testing.md §3.7).
     name: perf budgets
     runs-on: ubuntu-latest
     steps:

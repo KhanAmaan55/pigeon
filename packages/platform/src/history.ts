@@ -1,5 +1,5 @@
 /**
- * Local request history storage (PIGN-051, docs/file-format.md §6): per project local key, a list
+ * Local request history storage (docs/file-format.md §6): per project local key, a list
  * of small summaries (for the History view) and one full entry per id. Always app-data / browser
  * storage, never the project folder. Values are JSON-compatible; core owns their shape, limits
  * and eviction.

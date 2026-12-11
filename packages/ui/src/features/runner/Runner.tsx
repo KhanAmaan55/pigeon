@@ -1,5 +1,5 @@
 /**
- * Runner UI (docs/ui-ux.md §3.10, PIGN-038): the run dialog, the Runner tab (live run and
+ * Runner UI (docs/ui-ux.md §3.10): the run dialog, the Runner tab (live run and
  * report: per-request rows, totals, accept selected as baselines, export JSON) and the Runner
  * sidebar view (new run, recent reports).
  */

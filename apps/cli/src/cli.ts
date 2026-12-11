@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * `pigeon` (PIGN-054): `node dist/cli.js run <projectDir> …` or, inside this repository,
+ * `pigeon`: `node dist/cli.js run <projectDir> …` or, inside this repository,
  * `pnpm --filter @pigeon/cli start -- run <projectDir> …`. See docs/cli.md.
  */
 

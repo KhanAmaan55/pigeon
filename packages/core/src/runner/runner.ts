@@ -1,5 +1,5 @@
 /**
- * Regression runs (docs/response-comparison.md §7, architecture.md §3.6, PIGN-038): every
+ * Regression runs (docs/response-comparison.md §7, architecture.md §3.6): every
  * request of a collection or folder, in explorer order, sent one after the other with one
  * environment and compared with its baseline. Framework-agnostic (the CLI reuses it): sending
  * and comparing are injected; the run is an async generator of events ending in a `RunReport`.
@@ -36,7 +36,7 @@ export interface RunEntry {
   exampleId?: string;
   exampleName?: string;
   counts?: ComparisonResult['counts'];
-  /** Test script results (PIGN-044): counts, and the failed or errored tests. */
+  /** Test script results: counts, and the failed or errored tests. */
   tests?: TestCounts & { failures?: Array<{ name: string; message?: string }> };
   /** Error message (outcome `error`) or why there was no comparison. */
   message?: string;
@@ -88,7 +88,7 @@ export interface RunOptions {
   transport: string;
   stopOnFail?: boolean;
   onlyWithBaseline?: boolean;
-  /** A failed or errored test makes the request `fail` (default on, PIGN-044). */
+  /** A failed or errored test makes the request `fail` (default on). */
   testsAffectOutcome?: boolean;
   signal?: AbortSignal;
 }

@@ -1,4 +1,4 @@
-//! Remembers the main window's size, position and maximized state across launches (PIGN-041),
+//! Remembers the main window's size, position and maximized state across launches,
 //! in `<app-data>/window-state.json`. A saved position that is no longer on any monitor (a
 //! display was unplugged) is ignored, so the window never opens off-screen.
 

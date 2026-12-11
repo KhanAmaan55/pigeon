@@ -13,7 +13,7 @@ import { TEST_SERVER_URL } from '../test-server';
  * crosses into the page.
  */
 
-/** Case id → story that makes it pass. They run as expected failures (`test.fail`). */
+/** Case id → why it fails for now. They run as expected failures (`test.fail`). */
 const EXPECTED_FAILURES: Record<string, string> = {};
 
 // Transport capabilities don't depend on the browser's feature set (only folder access does).
@@ -27,8 +27,8 @@ test.describe('FetchTransport conformance', () => {
   for (const testCase of cases) {
     test(testCase.title, async ({ page }) => {
       test.skip(testCase.skip !== undefined, testCase.skip);
-      const story = EXPECTED_FAILURES[testCase.id];
-      test.fail(story !== undefined, `until ${story}`);
+      const reason = EXPECTED_FAILURES[testCase.id];
+      test.fail(reason !== undefined, reason);
       const pickedFiles = new PickedFileStore();
       const transport = new FetchTransport({ fetch: browserFetch(page), pickedFiles });
       await testCase.run({ transport, pickedFiles, baseUrl: TEST_SERVER_URL });

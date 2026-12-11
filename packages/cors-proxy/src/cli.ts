@@ -1,6 +1,6 @@
 /**
  * `pnpm --filter @pigeon/cors-proxy start [-- options]` (or `node dist/cli.js`): runs the
- * self-hosted CORS proxy for the Pigeon web app (PIGN-052).
+ * self-hosted CORS proxy for the Pigeon web app.
  *
  *   --port <n>            default 8787 (env PIGEON_PROXY_PORT)
  *   --host <addr>         default 127.0.0.1 (env PIGEON_PROXY_HOST); other hosts expose the

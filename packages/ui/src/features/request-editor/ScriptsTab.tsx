@@ -2,7 +2,7 @@ import { useProjectState } from '../../stores/AppStoreProvider';
 import { ScriptsEditor } from '../scripts/ScriptsEditor';
 import { useScratchRequest } from './ScratchRequestProvider';
 
-/** The request's Scripts tab (PIGN-031); project requests only. */
+/** The request's Scripts tab; project requests only. */
 export function ScriptsTab() {
   const scripts = useScratchRequest((s) => s.scripts);
   const readOnly = useProjectState((s) => s.readOnly, false);

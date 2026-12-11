@@ -1,7 +1,7 @@
 /**
  * Request → `PreparedRequest` (docs/api-execution.md §1 steps 3–4). Pure: no I/O, no platform
- * APIs (files are referenced, the transport reads them). Variables (PIGN-023) and auth
- * (PIGN-026) plug in here.
+ * APIs (files are referenced, the transport reads them). Variables and auth
+ * plug in here.
  */
 
 import type { Capabilities, PreparedRequest } from '@pigeon/platform';
@@ -126,7 +126,7 @@ export async function prepareRequest(
   const built = normalizeUrl(buildRequestUrl(request.url));
   if (!built.ok) return built;
   const authWarnings = [...auth.warnings];
-  // GraphQL (PIGN-032): variables must be JSON; GET sends the operation in the query string.
+  // GraphQL: variables must be JSON; GET sends the operation in the query string.
   const graphql =
     request.body.mode === 'graphql' && !request.body.disabled ? request.body : undefined;
   if (graphql) {
@@ -207,7 +207,7 @@ export async function prepareRequest(
       ...(ctx.projectId === null ? {} : { projectId: ctx.projectId }),
       protocol: graphql ? 'graphql' : 'http',
       unresolved: [...variables.unresolved, ...variables.cycles],
-      // Auth credentials are masked in results like secrets (PIGN-026).
+      // Auth credentials are masked in results like secrets.
       secretValues: [
         ...new Set([...variables.secretValues, ...auth.credentials.filter((c) => c !== '')]),
       ],
@@ -218,7 +218,7 @@ export async function prepareRequest(
   return { ok: true, value: prepared };
 }
 
-/** Digest / AWS SigV4 auth the executor still has to apply to a prepared request (PIGN-046). */
+/** Digest / AWS SigV4 auth the executor still has to apply to a prepared request. */
 const deferredAuth = new WeakMap<PreparedRequest, NonNullable<AuthOutput['deferred']>>();
 
 export function deferredAuthOf(request: PreparedRequest): AuthOutput['deferred'] {

@@ -1,5 +1,5 @@
 /**
- * The command palette (Cmd/Ctrl+K, Cmd/Ctrl+Shift+P) and Quick open (Cmd/Ctrl+P), PIGN-042: one
+ * The command palette (Cmd/Ctrl+K, Cmd/Ctrl+Shift+P) and Quick open (Cmd/Ctrl+P): one
  * dialog with a fuzzy-filtered list. Commands come from the registry (only those with a handler
  * now); Quick open lists the active project's requests, examples and environments.
  */

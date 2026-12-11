@@ -1,5 +1,5 @@
 /**
- * Requests ↔ cURL and code snippets (PIGN-050). `snippetRequest` builds what a snippet shows: the
+ * Requests ↔ cURL and code snippets. `snippetRequest` builds what a snippet shows: the
  * request as written (`{{variables}}` kept) or resolved, with secrets masked unless revealed.
  * `requestFromCurl` turns a parsed cURL command into request fields.
  */
@@ -138,7 +138,7 @@ export function snippetRequest(
   return { request: result, warnings, masked };
 }
 
-/** Request fields from a parsed cURL command (PIGN-050), ready for `createRequest`/`updateRequest`. */
+/** Request fields from a parsed cURL command, ready for `createRequest`/`updateRequest`. */
 export function requestFromCurl(curl: CurlRequest): {
   method: string;
   url: Url;

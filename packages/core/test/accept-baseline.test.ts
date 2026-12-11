@@ -67,7 +67,7 @@ function compare(session: ProjectSession, actual: ExecutionResult) {
   return compareExecution(request, actual, effective.body, effective);
 }
 
-describe('accept new baseline (PIGN-037)', () => {
+describe('accept new baseline', () => {
   it('accept → pass; the commit changes only the example in the collection file; discard restores', async () => {
     const { fs, session } = await open();
     const actual = result(200, [{ id: 1, fullName: 'Ada Lovelace' }]);

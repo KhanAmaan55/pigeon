@@ -12,9 +12,9 @@ const SCRIPTS: Array<{ listen: ScriptListen; label: string }> = [
 ];
 
 /**
- * Pre-request and test scripts of a request, folder or collection (PIGN-031): JavaScript
+ * Pre-request and test scripts of a request, folder or collection: JavaScript
  * editors with an enable toggle each. Kept in `event[]` exactly as Postman stores them; they run
- * in the script sandbox on send (PIGN-043/044).
+ * in the script sandbox on send.
  */
 export function ScriptsEditor({
   events,

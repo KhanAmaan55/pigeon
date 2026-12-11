@@ -1,5 +1,5 @@
 /**
- * One request-editor store per open tab, bound to the project session (PIGN-016), so each tab
+ * One request-editor store per open tab, bound to the project session, so each tab
  * keeps its own last response, body-mode drafts and in-flight send while others are shown.
  */
 
@@ -35,7 +35,7 @@ const registries = new WeakMap<ProjectSession, Map<string, TabEditorStore>>();
 /** The editor view of each project request object (so unchanged requests keep their identity). */
 const editorViews = new WeakMap<ProjectRequest, Request>();
 
-/** A project request as the editor model sees it: scripts stay in the file (PIGN-031). */
+/** A project request as the editor model sees it: scripts stay in the file. */
 export function toEditorRequest(request: ProjectRequest): Request {
   let view = editorViews.get(request);
   if (!view) {
@@ -80,7 +80,7 @@ export function getTabEditor(
         session.onChange(() => {
           if (session.findRequest(requestId)) listener();
         }),
-      // Separate connection pools per open project, also for copies sharing an id (PIGN-021).
+      // Separate connection pools per open project, also for copies sharing an id.
       projectId: session.localKey || session.id,
       projectFs: session.fs,
       scopes: () => projectScopes(session, requestId),
@@ -91,7 +91,7 @@ export function getTabEditor(
         session.apply({ type: 'updateRequest', id: requestId, patch: { events } });
         projectStore.getState().pinTab(requestId);
       },
-      // Scripts run (PIGN-043/044) unless script execution is off for the project.
+      // Scripts run unless script execution is off for the project.
       skippedScripts: () =>
         projectStore.getState().scriptsEnabled
           ? []
@@ -253,7 +253,7 @@ export function disposeTabEditor(session: ProjectSession, requestId: string): vo
   registry?.delete(requestId);
 }
 
-/** Saves script variable writes as current values (never shared values, PIGN-043). */
+/** Saves script variable writes as current values (never shared values). */
 /** Script variable writes become current values (the same as runs and the CLI). */
 export function applyScriptWrites(session: ProjectSession, writes: readonly CurrentValueWrite[]) {
   applyCoreScriptWrites(session, writes);

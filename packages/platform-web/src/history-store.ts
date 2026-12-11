@@ -1,5 +1,5 @@
 /**
- * `HistoryStore` in IndexedDB (PIGN-051): `historyIndex` holds `{ seq, summary }` and `history`
+ * `HistoryStore` in IndexedDB: `historyIndex` holds `{ seq, summary }` and `history`
  * the full entry, both keyed `<projectKey>/<id>`. `seq` keeps append order across reloads.
  */
 

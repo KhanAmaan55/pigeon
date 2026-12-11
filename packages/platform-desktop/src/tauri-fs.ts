@@ -61,7 +61,7 @@ export class TauriFs implements ProjectFileSystem {
     this.#listen = opts.listen ?? (tauriListen as Listen);
   }
 
-  /** Recursive native watcher (`project_watch`), debounced in Rust (PIGN-020). */
+  /** Recursive native watcher (`project_watch`), debounced in Rust. */
   watch(
     onEvent: (events: FsChangeEvent[]) => void,
     onError?: (error: unknown) => void,

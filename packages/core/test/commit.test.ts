@@ -42,7 +42,7 @@ function changed(before: Map<string, string>, after: Map<string, string>): strin
   return [...paths].filter((path) => before.get(path) !== after.get(path)).sort();
 }
 
-describe('Save for Commit (PIGN-019)', () => {
+describe('Save for Commit', () => {
   it('rewrites only the collection file, with a minimal diff, for one header change', async () => {
     const { fs, session } = await fixtureSession();
     const before = await files(fs);
@@ -272,7 +272,7 @@ describe('Save for Commit (PIGN-019)', () => {
 
     const error = await session.commit(await session.planCommit()).catch((e: unknown) => e);
     expect(error).toBeInstanceOf(CommitError);
-    // The other files are still written (PIGN-040): only the failed file's entities keep drafts.
+    // The other files are still written: only the failed file's entities keep drafts.
     const failed = (error as CommitError).failed;
     expect(failed).toEqual([USERS]);
     expect((error as CommitError).written).toEqual([BILLING]);

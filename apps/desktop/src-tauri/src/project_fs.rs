@@ -312,7 +312,7 @@ fn collect(native: &Path, dir: &str, recursive: bool, out: &mut Vec<Entry>) -> F
             continue;
         };
         // Symlinked files read like files; symlinked directories are left out, so nothing (scans,
-        // deletes) ever reaches outside the project through them (PIGN-040).
+        // deletes) ever reaches outside the project through them.
         let is_link = item.file_type().is_ok_and(|t| t.is_symlink());
         if is_link && meta.is_dir() {
             continue;

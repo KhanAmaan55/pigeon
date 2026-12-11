@@ -5,7 +5,7 @@ import { initializeProject, isPigeonProject, ProjectSession } from '../src/index
 
 const decoder = new TextDecoder();
 
-describe('initializeProject (PIGN-060)', () => {
+describe('initializeProject', () => {
   it('writes only one empty Postman collection named after the project', async () => {
     const fs = new MemoryFs();
     await initializeProject(fs, 'Billing API');

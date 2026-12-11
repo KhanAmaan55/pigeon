@@ -77,7 +77,7 @@ export function importPostmanCollection(
     name: string,
   ) => {
     // Items without an id (common in hand-written collections) just get one: nothing for the
-    // user to act on, so it isn't reported (PIGN-063).
+    // user to act on, so it isn't reported.
     if (typeof id !== 'string' || id === '') {
       const fresh = newId();
       taken.add(fresh);
@@ -314,7 +314,7 @@ function exampleBodyOf(body: unknown, raw: JsonObject): ExampleBody {
   return { kind: 'text', text: body, format };
 }
 
-/** Auth types Pigeon sends (PIGN-018/046/047, compatibility §A.3); others are kept verbatim. */
+/** Auth types Pigeon sends (compatibility §A.3); others are kept verbatim. */
 const EXECUTED_AUTH_TYPES = [
   'noauth',
   'inherit',

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { TEST_SERVER_URL } from '../test-server';
 
 /**
- * Local request history (PIGN-051): sends are recorded (credentials masked), survive a reload,
+ * Local request history: sends are recorded (credentials masked), survive a reload,
  * open read-only and re-open as a new request; history can be cleared.
  */
 test('records sends, keeps them across a reload, reopens and clears them', async ({ page }) => {

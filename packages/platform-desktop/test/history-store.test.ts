@@ -36,7 +36,7 @@ function fakeDisk() {
   return { invoke, calls };
 }
 
-describe('FileHistoryStore (PIGN-051)', () => {
+describe('FileHistoryStore', () => {
   it('sends summaries and entries as JSON text and parses them back', async () => {
     const disk = fakeDisk();
     const store = new FileHistoryStore({ invoke: disk.invoke });

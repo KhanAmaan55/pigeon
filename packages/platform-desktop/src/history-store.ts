@@ -1,5 +1,5 @@
 /**
- * `HistoryStore` on desktop (PIGN-051): append-only files in the app-data directory
+ * `HistoryStore` on desktop: append-only files in the app-data directory
  * (apps/desktop/src-tauri/src/history.rs). Summaries and entries cross IPC as JSON text.
  */
 

@@ -99,7 +99,7 @@ const PATH_KINDS: Readonly<Record<ProjectFileKind, Readonly<Record<string, keyof
     },
   };
 
-/** Key-order specifications for every JSON file PIGN-013 will write. */
+/** Key-order specifications for every JSON file Pigeon writes. */
 export const PROJECT_KEY_ORDERS: Readonly<Record<ProjectFileKind, KeyOrderSpec>> = {
   pigeon: createProjectKeyOrder('pigeon'),
   collection: createProjectKeyOrder('collection'),

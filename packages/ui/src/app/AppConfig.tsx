@@ -1,5 +1,5 @@
 /**
- * Build-time configuration the host app passes to `PigeonApp` (PIGN-039), e.g. the web build's
+ * Build-time configuration the host app passes to `PigeonApp`, e.g. the web build's
  * `PIGEON_DESKTOP_URL`.
  */
 

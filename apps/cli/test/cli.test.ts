@@ -1,5 +1,5 @@
 /**
- * `pigeon run` / `pigeon validate` end to end (PIGN-054): a project written to a temporary
+ * `pigeon run` / `pigeon validate` end to end: a project written to a temporary
  * folder with core, the test server, and the built CLI (`dist/cli.js`) spawned as CI would.
  */
 
@@ -161,7 +161,7 @@ function cli(
   });
 }
 
-describe('pigeon run (PIGN-054)', () => {
+describe('pigeon run', () => {
   it('runs a collection with an environment and secrets from PIGEON_VAR_*, exit 1 on failures', async () => {
     const { code, stdout, stderr } = await cli(
       ['run', '.', '--env', 'Local', '--reporter', 'json'],
@@ -355,7 +355,7 @@ describe('pigeon run (PIGN-054)', () => {
   });
 });
 
-describe('pigeon validate (PIGN-054)', () => {
+describe('pigeon validate', () => {
   it('passes a valid project and fails one with an unreadable file', async () => {
     const ok = await cli(['validate', '.']);
     expect(ok.code).toBe(0);

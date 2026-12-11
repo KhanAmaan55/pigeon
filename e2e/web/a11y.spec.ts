@@ -5,8 +5,8 @@ import { expect, test } from '@playwright/test';
 import { TEST_SERVER_URL } from '../test-server';
 
 /**
- * axe-core scans of the main screens (PIGN-042): no critical violations, and no colour contrast
- * failures since the PIGN-058 palette. Other serious ones are listed in the output.
+ * axe-core scans of the main screens: no critical violations, and no colour contrast
+ * failures with the current palette. Other serious ones are listed in the output.
  */
 async function scan(page: Page, screen: string) {
   const { violations } = await new AxeBuilder({ page }).analyze();

@@ -1,5 +1,5 @@
 /**
- * Settings → Secrets (PIGN-053): where this project's secret current values and OAuth tokens are
+ * Settings → Secrets: where this project's secret current values and OAuth tokens are
  * kept on this machine, the keychain fallback notice, and "Forget all secrets for this project".
  */
 

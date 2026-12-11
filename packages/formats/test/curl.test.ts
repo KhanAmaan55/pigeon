@@ -45,7 +45,7 @@ function parsed(text: string): CurlRequest {
 const header = (request: CurlRequest, name: string) =>
   request.headers.filter((h) => h.key.toLowerCase() === name).map((h) => h.value);
 
-describe('Chrome "Copy as cURL" fixtures (PIGN-050)', () => {
+describe('Chrome "Copy as cURL" fixtures', () => {
   const POST_JSON: Array<[string, Shell]> = [
     ['chrome-bash-post-json.txt', 'bash'],
     ['chrome-cmd-post-json.txt', 'cmd'],
@@ -270,7 +270,7 @@ const SNIPPET_FIXTURES: Record<string, SnippetRequest> = {
   },
 };
 
-describe('snippets (PIGN-050)', () => {
+describe('snippets', () => {
   for (const generator of SNIPPET_GENERATORS) {
     it(`${generator.label} snapshots`, () => {
       const out = Object.fromEntries(
@@ -400,7 +400,7 @@ const AWKWARD_FIXTURES: Record<string, SnippetRequest> = {
   },
 };
 
-describe('snippets in more languages (PIGN-050)', () => {
+describe('snippets in more languages', () => {
   for (const generator of SNIPPET_GENERATORS) {
     it(`${generator.label} quoting and repeated names`, () => {
       const out = Object.fromEntries(

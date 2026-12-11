@@ -1,5 +1,5 @@
 /**
- * Schema snapshot → JSON Schema (draft 2020-12), PIGN-056, docs/response-comparison.md §4.7.
+ * Schema snapshot → JSON Schema (draft 2020-12), docs/response-comparison.md §4.7.
  *
  * The schema accepts what schema-mode comparison does not fail: fields the baseline always had
  * are `required` (unless a rule makes them optional or ignores them), types are the baseline's

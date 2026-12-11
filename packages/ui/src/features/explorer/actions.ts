@@ -1,6 +1,6 @@
 /**
- * Explorer actions (PIGN-017) on top of `ProjectSession` edit commands. They only change the
- * working model in memory; Save / Save for Commit arrive with PIGN-018/019.
+ * Explorer actions on top of `ProjectSession` edit commands. They only change the
+ * working model in memory; Save and Save for Commit write it out.
  */
 
 import type { ProjectSession } from '@pigeon/core';
@@ -70,7 +70,7 @@ export function newRequest(
     type: 'createRequest',
     id,
     parentId: target,
-    // "New GraphQL request" (PIGN-032): POST with an empty GraphQL body.
+    // "New GraphQL request": POST with an empty GraphQL body.
     ...(kind === 'graphql'
       ? {
           name: 'New GraphQL Request',

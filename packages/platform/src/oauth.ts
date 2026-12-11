@@ -1,5 +1,5 @@
 /**
- * The browser step of OAuth 2.0 authorization-code flows (PIGN-047): open the provider's page and
+ * The browser step of OAuth 2.0 authorization-code flows: open the provider's page and
  * wait for the redirect back to Pigeon. Desktop: the system browser and a loopback listener
  * (`http://127.0.0.1:<port>/callback`, RFC 8252). Web: a popup and `oauth-callback.html` on the
  * Pigeon origin. Platforms without it can't run that grant.

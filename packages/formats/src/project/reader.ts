@@ -41,7 +41,7 @@ interface ReadContext {
 }
 
 export async function readProject(source: ProjectFileSystem): Promise<ProjectReadResult> {
-  // One listing and parallel reads up front (PIGN-042); the reader then works from memory.
+  // One listing and parallel reads up front; the reader then works from memory.
   const fs = await snapshotProject(source);
   const context: ReadContext = { fs, files: new Map(), problems: [] };
   const identity = await projectIdentity(source.root);
@@ -240,7 +240,7 @@ async function readCollection(
         continue;
       }
       for (const example of item.examples) taken.add(example.id);
-      // The comparison config lives in `_pigeon.compare` of the request item (PIGN-035).
+      // The comparison config lives in `_pigeon.compare` of the request item.
       const pigeon = { ...asObject(item.extra['_pigeon']) };
       if (isObject(pigeon['compare'])) {
         item.comparison = comparisonFromFile(pigeon['compare']).config;

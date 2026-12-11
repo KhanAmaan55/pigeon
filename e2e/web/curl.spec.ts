@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { TEST_SERVER_URL } from '../test-server';
 
 /**
- * cURL import and code snippets (PIGN-050): a cURL command pasted outside a text field opens the
+ * cURL import and code snippets: a cURL command pasted outside a text field opens the
  * import preview and becomes a request in the selected collection; the Code tab and the
  * explorer's "Copy as cURL" mask credentials.
  */

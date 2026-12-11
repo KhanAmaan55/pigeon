@@ -1,4 +1,4 @@
-/** Reporter output (snapshots) and `main` in process with a mock transport (PIGN-054). */
+/** Reporter output (snapshots) and `main` in process with a mock transport. */
 
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';

@@ -94,7 +94,7 @@ class CountingStore implements HistoryStore {
   }
 }
 
-describe('history entries (PIGN-051)', () => {
+describe('history entries', () => {
   it('masks secrets everywhere: URL, headers, bodies, the saved definition', async () => {
     const { result, secrets } = await send();
     const source = {

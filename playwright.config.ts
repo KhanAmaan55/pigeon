@@ -42,7 +42,7 @@ export default defineConfig({
       reuseExistingServer: !isCI,
     },
     {
-      // The optional self-hosted CORS proxy (PIGN-052); answers 403 without an Origin (ready).
+      // The optional self-hosted CORS proxy; answers 403 without an Origin (ready).
       command: 'pnpm --filter @pigeon/cors-proxy start',
       url: `${CORS_PROXY_URL}/v1/health`,
       env: {

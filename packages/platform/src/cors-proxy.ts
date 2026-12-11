@@ -1,5 +1,5 @@
 /**
- * Optional self-hosted CORS proxy for the web version (PIGN-052, docs/platform.md §6.2.1): the
+ * Optional self-hosted CORS proxy for the web version (docs/platform.md §6.2.1): the
  * browser sends each request to a proxy the user runs (`@pigeon/cors-proxy`, `127.0.0.1` by
  * default), which performs it natively and answers with everything it got. Never a hosted service.
  */

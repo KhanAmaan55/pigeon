@@ -58,13 +58,13 @@ export const BodySchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('formdata'), params: z.array(FormDataParamSchema), ...common }),
   /** Binary body; `src` is unset until a file is chosen. */
   z.object({ mode: z.literal('file'), src: z.string().optional(), ...common }),
-  /** GraphQL over HTTP (PIGN-032): `variables` is JSON text (empty = none). */
+  /** GraphQL over HTTP: `variables` is JSON text (empty = none). */
   z.object({
     mode: z.literal('graphql'),
     query: z.string(),
     variables: z.string(),
     operationName: z.string().optional(),
-    /** Project-relative SDL or introspection JSON for the editor (PIGN-055). */
+    /** Project-relative SDL or introspection JSON for the editor. */
     schemaFile: z.string().optional(),
     ...common,
   }),
@@ -92,7 +92,7 @@ export function emptyBody(mode: BodyMode): Body {
 
 // --- File sources ---------------------------------------------------------------------------
 //
-// `src` is a string, as in Postman: an absolute path (desktop), a project-relative path (PIGN-014)
+// `src` is a string, as in Postman: an absolute path (desktop), a project-relative path
 // or `picked:<id>/<file name>`, a file picked in this session and held in memory by
 // `Platform.pickedFiles`. Picked sources are only meaningful until the app is closed.
 

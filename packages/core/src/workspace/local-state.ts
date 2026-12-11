@@ -29,19 +29,19 @@ export interface LocalProjectState {
   tabs: { open: TabState[]; activeId: string | null };
   explorer: { expanded: string[] };
   layout: { responsePanel: 'bottom' | 'right' };
-  /** Selected environment (PIGN-022); `null` = No environment. */
+  /** Selected environment; `null` = No environment. */
   selectedEnvironmentId?: string | null;
   /** Variable current values by scope (`env:<id>`, `collection:<id>`, `globals`); never in files. */
   currentValues?: Record<string, Record<string, string>>;
-  /** Regression run reports, newest first (PIGN-038), at most 20; never in files. */
+  /** Regression run reports, newest first, at most 20; never in files. */
   runReports?: RunReport[];
-  /** The project's cookie jar (PIGN-045); never in project files. */
+  /** The project's cookie jar; never in project files. */
   cookies?: StoredCookie[];
-  /** Run pre-request scripts on send (PIGN-043); absent = on. */
+  /** Run pre-request scripts on send; absent = on. */
   scriptsEnabled?: boolean;
-  /** Latest comparison per request (PIGN-034), bounded; never in files. */
+  /** Latest comparison per request, bounded; never in files. */
   lastComparisons?: Record<string, ComparisonResult>;
-  /** Keys added by later stories, preserved as they are. */
+  /** Keys this version doesn't know, preserved as they are. */
   [key: string]: unknown;
 }
 

@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { TEST_SERVER_URL } from '../test-server';
 
 /**
- * OAuth 2.0 in the browser (PIGN-047) against the test server: client credentials on send, and
+ * OAuth 2.0 in the browser against the test server: client credentials on send, and
  * the authorization code + PKCE flow through a popup and `oauth-callback.html`.
  */
 test('client credentials on send; authorization code with PKCE in a popup', async ({ page }) => {
