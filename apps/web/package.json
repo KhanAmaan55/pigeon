@@ -1,6 +1,7 @@
 {
   "name": "@pigeon/web",
   "version": "0.9.0",
+  "license": "MIT",
   "private": true,
   "description": "Pigeon web app: static SPA wiring @pigeon/ui to browser platform adapters.",
   "type": "module",

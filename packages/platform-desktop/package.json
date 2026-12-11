@@ -1,6 +1,7 @@
 {
   "name": "@pigeon/platform-desktop",
   "version": "0.9.0",
+  "license": "MIT",
   "private": true,
   "description": "Tauri desktop implementations of the platform interfaces.",
   "type": "module",

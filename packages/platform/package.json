@@ -1,6 +1,7 @@
 {
   "name": "@pigeon/platform",
   "version": "0.9.0",
+  "license": "MIT",
   "private": true,
   "description": "Platform interfaces (filesystem, transport, app state, secrets, dialogs, capabilities) and memory implementations.",
   "type": "module",

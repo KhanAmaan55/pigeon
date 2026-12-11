@@ -1,8 +1,9 @@
 {
   "name": "@pigeon/cli",
   "version": "0.9.0",
+  "license": "MIT",
   "private": true,
-  "description": "pigeon run / pigeon validate: regression checks of a Pigeon project in CI (PIGN-054).",
+  "description": "pigeon run / pigeon validate: regression checks of a Pigeon project in CI.",
   "type": "module",
   "bin": {
     "pigeon": "./dist/cli.js"

@@ -49,7 +49,7 @@
     "active": true,
     "targets": ["app", "dmg", "nsis", "msi", "deb", "appimage"],
     "publisher": "Pigeon",
-    "copyright": "Copyright © 2026 Pigeon contributors",
+    "copyright": "Copyright © 2026 Amaan Khan",
     "category": "DeveloperTool",
     "shortDescription": "Git-friendly API client",
     "longDescription": "Pigeon is a local-first API client: requests live as Postman-compatible files in your Git repository, and responses are compared with saved examples to catch regressions.",

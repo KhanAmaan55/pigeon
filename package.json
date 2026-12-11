@@ -1,6 +1,26 @@
 {
   "name": "pigeon",
   "version": "0.9.0",
+  "description": "A lightweight, local-first API client that keeps collections as plain Postman files and catches API regressions.",
+  "license": "MIT",
+  "author": "Amaan Khan",
+  "homepage": "https://github.com/KhanAmaan55/pigeon#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KhanAmaan55/pigeon.git"
+  },
+  "bugs": {
+    "url": "https://github.com/KhanAmaan55/pigeon/issues"
+  },
+  "keywords": [
+    "api-client",
+    "postman",
+    "rest",
+    "graphql",
+    "regression-testing",
+    "local-first",
+    "tauri"
+  ],
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.5.2",

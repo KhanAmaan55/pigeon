@@ -1,8 +1,9 @@
 {
   "name": "@pigeon/cors-proxy",
   "version": "0.9.0",
+  "license": "MIT",
   "private": true,
-  "description": "Optional self-hosted CORS proxy for the Pigeon web app (PIGN-052). Never a hosted service.",
+  "description": "Optional self-hosted CORS proxy for the Pigeon web app. Never a hosted service.",
   "type": "module",
   "exports": {
     ".": "./src/index.ts"

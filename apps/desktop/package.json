@@ -1,6 +1,7 @@
 {
   "name": "@pigeon/desktop",
   "version": "0.9.0",
+  "license": "MIT",
   "private": true,
   "description": "Pigeon desktop app: Tauri 2 shell hosting the @pigeon/ui bundle.",
   "type": "module",

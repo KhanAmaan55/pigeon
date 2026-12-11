@@ -1,6 +1,7 @@
 {
   "name": "@pigeon/core",
   "version": "0.9.0",
+  "license": "MIT",
   "private": true,
   "description": "Domain model, variables, request execution, project sessions, runner.",
   "type": "module",

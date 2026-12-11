@@ -1,6 +1,7 @@
 {
   "name": "@pigeon/fixtures",
   "version": "0.9.0",
+  "license": "MIT",
   "private": true,
   "description": "Shared test fixtures: Postman samples, sample projects, golden files.",
   "type": "module",

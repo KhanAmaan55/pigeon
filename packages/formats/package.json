@@ -1,6 +1,7 @@
 {
   "name": "@pigeon/formats",
   "version": "0.9.0",
+  "license": "MIT",
   "private": true,
   "description": "Canonical JSON, Pigeon project format, Postman and environment import/export.",
   "type": "module",
