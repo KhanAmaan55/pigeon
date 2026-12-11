@@ -1,0 +1,54 @@
+name: Bug report
+description: Something in Pigeon doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please remove secrets (tokens, passwords, private URLs) from anything you paste.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a folder with …
+        2. Send the request …
+        3. …
+    validations:
+      required: true
+  - type: dropdown
+    id: app
+    attributes:
+      label: Where did it happen?
+      options:
+        - Desktop app
+        - Web app
+        - CLI
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pigeon version
+      placeholder: '0.9.0'
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and browser
+      placeholder: macOS 15, Windows 11, Ubuntu 24.04 / Chrome 140, Firefox 145, …
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, error messages, or a small collection file that shows the problem.
