@@ -10,7 +10,7 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 /*
- * Design tokens (ui-ux.md §8): a clean and soft look. Components use the Tailwind names
+ * Design tokens (ui-ux.md §8): a clean and soft look in the onyx / dust grey / brown red palette. Components use the Tailwind names
  * mapped in `@theme inline` below (e.g. `bg-surface`, `text-fg-muted`, `border-border`,
  * `text-method-get`), never raw colours. Text colours meet 4.5:1 on every surface in both themes
  * (test/contrast.test.ts).
@@ -18,41 +18,44 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces: the app chrome (surface) frames a white work panel (bg). */
-  --pg-bg: #fdfcff;
-  --pg-surface: #f3f2fa;
+  /*
+   * Palette: onyx #0a100d, ash grey #b9baa3, dust grey #d6d5c9, brown red #a22c29,
+   * chestnut #902923. Light: warm dust-grey chrome around an off-white work panel.
+   */
+  --pg-bg: #fbfaf6;
+  --pg-surface: #ecebe3;
   --pg-surface-raised: #ffffff;
-  --pg-sunken: #efeef7;
-  --pg-hover: #e8e6f4;
-  --pg-selected: #e3e0fc;
-  --pg-border: #e4e2f0;
-  --pg-border-strong: #cfcce2;
-  --pg-fg: #1b1a2c;
-  --pg-fg-muted: #5d5b72;
-  --pg-accent: #4b42e9;
-  --pg-accent-hover: #3f36d4;
+  --pg-sunken: #f1f0e8;
+  --pg-hover: #e4e3d8;
+  --pg-selected: #f2dfdb;
+  --pg-border: #dddbd0;
+  --pg-border-strong: #c3c3b0;
+  --pg-fg: #0a100d;
+  --pg-fg-muted: #4b4e46;
+  --pg-accent: #a22c29;
+  --pg-accent-hover: #902923;
   --pg-accent-fg: #ffffff;
-  --pg-accent-text: #4238d8;
-  --pg-focus: color-mix(in srgb, #4b42e9 40%, transparent);
-  --pg-overlay: rgb(20 20 28 / 0.28);
+  --pg-accent-text: #902923;
+  --pg-focus: color-mix(in srgb, #a22c29 40%, transparent);
+  --pg-overlay: rgb(10 16 13 / 0.32);
 
-  --pg-pass: #12733a;
-  --pg-warn: #954a05;
-  --pg-fail: #c42323;
-  --pg-info: #2157c6;
+  --pg-pass: #1b6636;
+  --pg-warn: #844506;
+  --pg-fail: #a8231c;
+  --pg-info: #24558f;
 
-  --pg-method-get: #12733a;
-  --pg-method-post: #954a05;
-  --pg-method-put: #2157c6;
-  --pg-method-patch: #7438d4;
-  --pg-method-delete: #c42323;
-  --pg-method-head: #0c675e;
-  --pg-method-options: #b8246a;
-  --pg-method-gql: #ad2470;
+  --pg-method-get: #1b6636;
+  --pg-method-post: #844506;
+  --pg-method-put: #24558f;
+  --pg-method-patch: #653ca6;
+  --pg-method-delete: #a8231c;
+  --pg-method-head: #0e5c53;
+  --pg-method-options: #962659;
+  --pg-method-gql: #962659;
 
-  --pg-shadow-sm: 0 1px 2px rgb(16 16 24 / 0.06);
-  --pg-shadow-md: 0 1px 2px rgb(16 16 24 / 0.04), 0 4px 16px -4px rgb(16 16 24 / 0.12);
-  --pg-shadow-lg: 0 2px 4px rgb(16 16 24 / 0.04), 0 16px 40px -8px rgb(16 16 24 / 0.22);
+  --pg-shadow-sm: 0 1px 2px rgb(10 16 13 / 0.06);
+  --pg-shadow-md: 0 1px 2px rgb(10 16 13 / 0.04), 0 4px 16px -4px rgb(10 16 13 / 0.14);
+  --pg-shadow-lg: 0 2px 4px rgb(10 16 13 / 0.04), 0 16px 40px -8px rgb(10 16 13 / 0.24);
 
   /* Google Sans Flex (OFL, bundled, rounded with the ROND axis), then the system UI font. */
   --pg-font-sans:
@@ -64,48 +67,49 @@
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --pg-bg: #1a1928;
-  --pg-surface: #121120;
-  --pg-surface-raised: #222133;
-  --pg-sunken: #161525;
-  --pg-hover: #29283d;
-  --pg-selected: #302c66;
-  --pg-border: #2c2b42;
-  --pg-border-strong: #3b3a55;
-  --pg-fg: #e9e7f7;
-  --pg-fg-muted: #a3a1ba;
-  --pg-accent: #5a51f0;
-  --pg-accent-hover: #4d44e3;
-  --pg-accent-fg: #ffffff;
-  --pg-accent-text: #b6b1ff;
-  --pg-focus: color-mix(in srgb, #8d86ff 55%, transparent);
-  --pg-overlay: rgb(0 0 0 / 0.5);
+  /* Dark: onyx chrome, dust-grey text, ash-grey secondary text, brown-red accent. */
+  --pg-bg: #111814;
+  --pg-surface: #0a100d;
+  --pg-surface-raised: #18201b;
+  --pg-sunken: #0d1310;
+  --pg-hover: #1e2823;
+  --pg-selected: #5c221f;
+  --pg-border: #222c27;
+  --pg-border-strong: #35413a;
+  --pg-fg: #d6d5c9;
+  --pg-fg-muted: #a2a391;
+  --pg-accent: #a22c29;
+  --pg-accent-hover: #902923;
+  --pg-accent-fg: #f7f6f0;
+  --pg-accent-text: #ec8a83;
+  --pg-focus: color-mix(in srgb, #ec8a83 50%, transparent);
+  --pg-overlay: rgb(0 0 0 / 0.55);
 
-  --pg-pass: #4ade80;
-  --pg-warn: #fbbf24;
-  --pg-fail: #fb7185;
-  --pg-info: #60a5fa;
+  --pg-pass: #74d394;
+  --pg-warn: #e8b354;
+  --pg-fail: #f2817a;
+  --pg-info: #83b5ec;
 
-  --pg-method-get: #4ade80;
-  --pg-method-post: #fbbf24;
-  --pg-method-put: #60a5fa;
-  --pg-method-patch: #b49bfd;
-  --pg-method-delete: #fb7185;
-  --pg-method-head: #2dd4bf;
-  --pg-method-options: #f472b6;
-  --pg-method-gql: #f472b6;
+  --pg-method-get: #74d394;
+  --pg-method-post: #e8b354;
+  --pg-method-put: #83b5ec;
+  --pg-method-patch: #bda6f6;
+  --pg-method-delete: #f2817a;
+  --pg-method-head: #63d2c2;
+  --pg-method-options: #f08fbc;
+  --pg-method-gql: #f08fbc;
 
-  --pg-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
-  --pg-shadow-md: 0 1px 2px rgb(0 0 0 / 0.3), 0 6px 20px -6px rgb(0 0 0 / 0.5);
-  --pg-shadow-lg: 0 0 0 1px rgb(255 255 255 / 0.04), 0 20px 48px -10px rgb(0 0 0 / 0.7);
+  --pg-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --pg-shadow-md: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 20px -6px rgb(0 0 0 / 0.55);
+  --pg-shadow-lg: 0 0 0 1px rgb(214 213 201 / 0.05), 0 20px 48px -10px rgb(0 0 0 / 0.75);
 }
 
 /* Before the app mounts (no data-theme yet), avoid a white flash for dark-mode users. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
     color-scheme: dark;
-    --pg-bg: #1a1928;
-    --pg-fg: #e9e7f7;
+    --pg-bg: #111814;
+    --pg-fg: #d6d5c9;
   }
 }
 

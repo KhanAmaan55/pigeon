@@ -32,7 +32,7 @@ export function EnvironmentSelector() {
   return (
     <DropdownMenu.Root open={open} onOpenChange={setOpen}>
       <DropdownMenu.Trigger asChild>
-        {/* A noticeable pill: lavender with a live dot when an environment is
+        {/* A noticeable pill: tinted red with a live dot when an environment is
             selected, a dashed outline inviting a choice when none is. */}
         <button
           type="button"

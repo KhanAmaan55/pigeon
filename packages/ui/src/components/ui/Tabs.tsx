@@ -23,7 +23,7 @@ export const TabsList = forwardRef<
 
 /** Classes of one pill tab, for tab rows that aren't Radix tabs. */
 export const tabTriggerClass =
-  'inline-flex h-7 shrink-0 cursor-default select-none items-center gap-1.5 rounded-full px-3 text-sm font-medium focus-visible:outline-offset-[-2px] text-fg-muted transition-colors hover:bg-hover hover:text-fg data-[state=active]:bg-selected data-[state=active]:font-semibold data-[state=active]:text-accent-text aria-selected:bg-selected aria-selected:font-semibold aria-selected:text-accent-text';
+  'inline-flex h-7 shrink-0 cursor-default select-none items-center gap-1.5 rounded-full px-3 text-sm font-medium focus-visible:outline-offset-[-2px] text-fg-muted transition-colors hover:bg-hover hover:text-fg data-[state=active]:bg-selected data-[state=active]:font-semibold data-[state=active]:text-fg aria-selected:bg-selected aria-selected:font-semibold aria-selected:text-fg';
 
 export const TabsTrigger = forwardRef<
   HTMLButtonElement,

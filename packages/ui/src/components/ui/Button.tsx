@@ -24,7 +24,7 @@ const sizes: Record<ButtonSize, string> = {
 
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-fg shadow-sm hover:bg-accent-hover hover:shadow-md',
-  /** A softer filled button in the lavender container colour (Material "filled tonal"). */
+  /** A softer filled button in the selected colour (Material "filled tonal"). */
   tonal: 'bg-selected text-accent-text hover:bg-selected/70',
   secondary: 'border border-border-strong bg-surface-raised text-fg hover:bg-hover',
   ghost: 'text-fg-muted hover:bg-hover hover:text-fg',

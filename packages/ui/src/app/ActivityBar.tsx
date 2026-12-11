@@ -31,7 +31,7 @@ const PRIMARY_VIEWS: Array<{ view: SidebarView; icon: ReactNode }> = [
 
 /**
  * Navigation rail: each view is an icon in a pill indicator with a short label below,
- * the active one filled with the lavender container colour (inspired by Material's rail).
+ * the active one filled with the selected (brown-red) colour (inspired by Material's rail).
  */
 export function ActivityBar({
   active,
@@ -57,7 +57,7 @@ export function ActivityBar({
           className={cx(
             'relative flex h-8 w-14 items-center justify-center rounded-full transition-colors duration-150 group-focus-visible:ring-2 group-focus-visible:ring-focus',
             selected
-              ? 'bg-selected text-accent-text'
+              ? 'bg-selected text-fg'
               : 'text-fg-muted group-hover:bg-hover group-hover:text-fg',
           )}
         >

@@ -15,8 +15,8 @@ export function TopBar() {
       data-testid="top-bar"
       className="flex h-topbar shrink-0 items-center gap-4 bg-surface pr-3 pl-4"
     >
-      <h1 className="font-round flex shrink-0 items-center gap-2 text-xl font-bold tracking-tight">
-        <img src={pigeonIcon} alt="" aria-hidden width={26} height={26} className="size-[26px]" />
+      <h1 className="font-round flex shrink-0 items-center gap-2.5 text-xl font-bold tracking-tight">
+        <img src={pigeonIcon} alt="" aria-hidden width={32} height={32} className="size-8" />
         Pigeon
       </h1>
       <ProjectTabs />

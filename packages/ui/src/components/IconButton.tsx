@@ -28,7 +28,7 @@ export function IconButton({
         aria-label={label}
         className={`inline-flex size-8 items-center justify-center rounded-full text-fg-muted transition-colors duration-100 hover:bg-hover hover:text-fg disabled:pointer-events-none disabled:opacity-50 ${
           active && indicator
-            ? 'bg-selected text-accent-text hover:bg-selected hover:text-accent-text'
+            ? 'bg-selected text-fg hover:bg-selected hover:text-fg'
             : active
               ? 'bg-hover text-fg'
               : ''
