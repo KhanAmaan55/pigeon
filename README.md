@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="apps/web/public/icon-512.png" alt="Pigeon logo" width="96" height="96">
+<img src="apps/desktop/app-icon.png" alt="Pigeon logo" width="120" height="120">
 
 # Pigeon
 

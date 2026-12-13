@@ -13,6 +13,16 @@
   // The project smoke.rs seeded as a granted recent project (it fills in a JSON string literal).
   // eslint-disable-next-line no-undef
   const PROJECT_ROOT = __SMOKE_PROJECT_ROOT__;
+  // History and secrets are keyed by the project id, which is derived from the folder
+  // (`projectIdentity` in @pigeon/formats): a UUID-shaped SHA-256 of `native:<path>`.
+  const projectKey = async () => {
+    const digest = await window.crypto.subtle.digest(
+      'SHA-256',
+      new TextEncoder().encode(`native:${PROJECT_ROOT}`),
+    );
+    const hex = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+  };
 
   const errors = [];
   window.addEventListener('error', (event) => errors.push(event.message));
@@ -193,8 +203,9 @@
     }
     // Local history: the sends above went to app data through the history commands,
     // with the OAuth token masked.
+    const PROJECT_KEY = await projectKey();
     const stored = await waitFor('history on disk', async () => {
-      const list = await invoke('history_list', { projectKey: 'smoke-project' });
+      const list = await invoke('history_list', { projectKey: PROJECT_KEY });
       return list.length >= 4 ? list : null;
     });
     if (!stored.some((summary) => summary.url === `${PROBE_URL}/oauth-check`)) {
@@ -231,7 +242,7 @@
     // in-memory credential store in smoke runs), and Settings → Secrets names the keychain.
     await invoke('keychain_status', {});
     const kept = await waitFor('token in keychain', async () => {
-      const all = await invoke('keychain_get_all', { projectId: 'smoke-project' });
+      const all = await invoke('keychain_get_all', { projectId: PROJECT_KEY });
       return Object.keys(all).some((account) => account.startsWith('oauth2/')) ? all : null;
     });
     if (!Object.values(kept).some((value) => value.includes('smoke-token'))) {
