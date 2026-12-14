@@ -1,6 +1,6 @@
 {
   "name": "pigeon",
-  "version": "0.9.0",
+  "version": "1.0.0",
   "description": "A lightweight, local-first API client that keeps collections as plain Postman files and catches API regressions.",
   "license": "MIT",
   "author": "Amaan Khan",
