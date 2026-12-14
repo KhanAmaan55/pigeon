@@ -172,14 +172,30 @@ jobs:
           xvfb-run --auto-servernum pigeon --smoke | tee smoke-deb.log
           grep -qx 'smoke-ok' smoke-deb.log
 
+      # Fixed, version-free names, so the README can link to
+      # releases/latest/download/<name> and the links never go stale.
       - name: Collect the artifacts
         run: |
           mkdir -p release
           shopt -s nullglob
-          for file in "$BUNDLE_DIR"/dmg/*.dmg "$BUNDLE_DIR"/nsis/*.exe "$BUNDLE_DIR"/msi/*.msi \
-                      "$BUNDLE_DIR"/deb/*.deb "$BUNDLE_DIR"/appimage/*.AppImage; do
-            cp "$file" release/
-          done
+          copy() { # copy <matches...> <name>: exactly one file must match
+            local name="${*: -1}" files=("${@:1:$#-1}")
+            if [ "${#files[@]}" -ne 1 ]; then
+              echo "::error::expected one file for $name, found ${#files[@]}: ${files[*]}"
+              exit 1
+            fi
+            cp "${files[0]}" "release/$name"
+          }
+          case "$RUNNER_OS" in
+            macOS)
+              copy "$BUNDLE_DIR"/dmg/*.dmg Pigeon-macOS-universal.dmg ;;
+            Windows)
+              copy "$BUNDLE_DIR"/nsis/*-setup.exe Pigeon-Windows-x64-setup.exe
+              copy "$BUNDLE_DIR"/msi/*.msi Pigeon-Windows-x64.msi ;;
+            Linux)
+              copy "$BUNDLE_DIR"/appimage/*.AppImage Pigeon-Linux-x86_64.AppImage
+              copy "$BUNDLE_DIR"/deb/*.deb Pigeon-Linux-amd64.deb ;;
+          esac
           ls -l release
       - uses: actions/upload-artifact@v7
         with:
@@ -221,6 +237,35 @@ jobs:
         run: |
           sha256sum -- * > SHA256SUMS
           cat SHA256SUMS
+      - name: Release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          # This version's section of CHANGELOG.md, without its heading.
+          awk -v v="$version" '
+            /^## \[/ { if (found) exit; if (index($0, "## [" v "]") == 1) { found = 1; next } }
+            /^\[[^]]+\]: / { if (found) exit }
+            found
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "::error::CHANGELOG.md has no section for $version"
+            exit 1
+          fi
+          base="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+          cat >> notes.md <<EOF
+
+          ## Download
+
+          | Platform | Installer |
+          | --- | --- |
+          | macOS 11+ (Apple Silicon and Intel) | [Pigeon-macOS-universal.dmg]($base/Pigeon-macOS-universal.dmg) |
+          | Windows 10/11 (x64) | [Pigeon-Windows-x64-setup.exe]($base/Pigeon-Windows-x64-setup.exe) or [.msi]($base/Pigeon-Windows-x64.msi) |
+          | Linux (x86_64) | [Pigeon-Linux-x86_64.AppImage]($base/Pigeon-Linux-x86_64.AppImage) or [.deb]($base/Pigeon-Linux-amd64.deb) |
+
+          The installers are not code-signed yet, so macOS and Windows warn on first launch: see
+          [Opening unsigned builds](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/release-checklist.md#opening-unsigned-builds).
+          Verify downloads with \`SHA256SUMS\`.
+          EOF
+          cat notes.md
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -229,6 +274,5 @@ jobs:
             gh release upload "$GITHUB_REF_NAME" release/* --clobber
           else
             gh release create "$GITHUB_REF_NAME" release/* --draft \
-              --title "Pigeon ${GITHUB_REF_NAME#v}" \
-              --notes "Installers for macOS (universal), Windows and Linux. Verify downloads with SHA256SUMS. Unsigned builds: see docs/release-checklist.md."
+              --title "Pigeon ${GITHUB_REF_NAME#v}" --notes-file notes.md
           fi
