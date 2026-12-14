@@ -148,9 +148,16 @@ jobs:
       - name: Smoke test the built artifacts (Windows)
         if: runner.os == 'Windows'
         run: |
-          installer=$(ls "$BUNDLE_DIR"/nsis/*-setup.exe)
-          cmd //c "\"$(cygpath -w "$installer")\" /S /D=C:\\pigeon-smoke"
-          exe=$(ls /c/pigeon-smoke/*.exe | grep -vi uninstall | head -n 1)
+          installer=$(cygpath -w "$(realpath "$(ls "$BUNDLE_DIR"/nsis/*-setup.exe)")")
+          # Silent install; NSIS wants /D last and unquoted. PowerShell waits for the
+          # installer and passes the arguments as they are (no cmd or MSYS quoting).
+          powershell -NoProfile -Command \
+            "Start-Process -Wait -FilePath '$installer' -ArgumentList '/S','/D=C:\pigeon-smoke'"
+          exe=''
+          for file in /c/pigeon-smoke/*.exe; do
+            case "${file,,}" in *uninstall*) ;; *) exe="$file" ;; esac
+          done
+          [ -f "$exe" ] || { echo "::error::the installer did not install into C:\\pigeon-smoke"; exit 1; }
           "$exe" --smoke > smoke.log
           cat smoke.log
           grep -qx 'smoke-ok' <(tr -d '\r' < smoke.log)
