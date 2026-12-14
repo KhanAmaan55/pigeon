@@ -33,15 +33,16 @@ The app identifier is `io.github.khanamaan55.pigeon` (final: changing it would m
 
 ### Opening unsigned builds
 
-- **macOS**: Gatekeeper says the app "can't be opened" or "is damaged". Right-click
-  `Pigeon.app` → **Open** → **Open** once, or run
+- **macOS**: Gatekeeper says the app "can't be opened" or "is damaged". Open it once, then
+  click **Open Anyway** in **System Settings → Privacy & Security** (macOS 15 and later no
+  longer offer right-click → Open), or run
   `xattr -dr com.apple.quarantine /Applications/Pigeon.app`.
 - **Windows**: SmartScreen shows "Windows protected your PC". Click **More info** → **Run
   anyway**. The installer installs for the current user (no admin prompt); WebView2 is
   downloaded by the installer if missing (Windows 10 before 2021 builds).
-- **Linux**: `chmod +x Pigeon_*.AppImage` and run it. Some distributions need FUSE 2
+- **Linux**: `chmod +x Pigeon-Linux-x86_64.AppImage` and run it. Some distributions need FUSE 2
   (`sudo apt install libfuse2` on Ubuntu 22.04+, `libfuse2t64` on 24.04); otherwise run it with
-  `--appimage-extract-and-run`. The `.deb` installs with `sudo apt install ./Pigeon_*.deb`.
+  `--appimage-extract-and-run`. The `.deb` installs with `sudo apt install ./Pigeon-Linux-amd64.deb`.
 
 Verify downloads: `sha256sum -c SHA256SUMS --ignore-missing` (`shasum -a 256 -c` on macOS).
 

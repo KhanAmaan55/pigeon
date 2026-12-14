@@ -7,8 +7,15 @@
 **A lightweight, local-first API client that keeps your collections as plain Postman files in
 your Git repository, and catches API regressions by comparing responses with saved examples.**
 
+[![Latest release](https://img.shields.io/github/v/release/KhanAmaan55/pigeon?label=release)](https://github.com/KhanAmaan55/pigeon/releases/latest)
 [![CI](https://github.com/KhanAmaan55/pigeon/actions/workflows/ci.yml/badge.svg)](https://github.com/KhanAmaan55/pigeon/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey)
+
+**[Download for macOS](https://github.com/KhanAmaan55/pigeon/releases/latest/download/Pigeon-macOS-universal.dmg)** ·
+**[Windows](https://github.com/KhanAmaan55/pigeon/releases/latest/download/Pigeon-Windows-x64-setup.exe)** ·
+**[Linux](https://github.com/KhanAmaan55/pigeon/releases/latest/download/Pigeon-Linux-x86_64.AppImage)** ·
+[All releases](https://github.com/KhanAmaan55/pigeon/releases)
 
 </div>
 
@@ -35,10 +42,29 @@ requests like any other code.
 - **Desktop and web.** A native desktop app for macOS, Windows and Linux, and a static web app
   that needs no server.
 
-## Getting started
+## Download
 
-Pigeon is built from source for now; prebuilt desktop installers will be published on the
-[Releases](https://github.com/KhanAmaan55/pigeon/releases) page.
+| Platform                            | Download                                                                                                                                                                                                                |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| macOS 11+ (Apple Silicon and Intel) | [Pigeon-macOS-universal.dmg](https://github.com/KhanAmaan55/pigeon/releases/latest/download/Pigeon-macOS-universal.dmg)                                                                                                 |
+| Windows 10/11 (x64)                 | [Installer (.exe)](https://github.com/KhanAmaan55/pigeon/releases/latest/download/Pigeon-Windows-x64-setup.exe) · [MSI](https://github.com/KhanAmaan55/pigeon/releases/latest/download/Pigeon-Windows-x64.msi)          |
+| Linux (x86_64)                      | [AppImage](https://github.com/KhanAmaan55/pigeon/releases/latest/download/Pigeon-Linux-x86_64.AppImage) · [Debian/Ubuntu (.deb)](https://github.com/KhanAmaan55/pigeon/releases/latest/download/Pigeon-Linux-amd64.deb) |
+
+These links always point to the
+[latest release](https://github.com/KhanAmaan55/pigeon/releases/latest), which also has
+`SHA256SUMS` to verify the downloads.
+
+**The installers are not code-signed yet**, so the first launch shows a warning:
+
+- **macOS**: open `Pigeon.app` once, then go to **System Settings → Privacy & Security** and
+  click **Open Anyway**. Or run `xattr -dr com.apple.quarantine /Applications/Pigeon.app`.
+- **Windows**: on "Windows protected your PC", click **More info → Run anyway**.
+- **Linux**: `chmod +x Pigeon-Linux-x86_64.AppImage` and run it (some distributions need
+  `libfuse2`), or install the `.deb` with `sudo apt install ./Pigeon-Linux-amd64.deb`.
+
+Then **Open folder** on a folder of Postman exports, or **Create project** to start a new one.
+
+## Building from source
 
 ```bash
 git clone https://github.com/KhanAmaan55/pigeon.git
@@ -48,8 +74,6 @@ pnpm install
 pnpm --filter @pigeon/web dev        # web app at http://localhost:5173
 pnpm --filter @pigeon/desktop dev    # desktop app (needs Rust and the Tauri prerequisites)
 ```
-
-Then **Open folder** on a folder of Postman exports, or **Create project** to start a new one.
 
 ### Run regression checks in CI
 
