@@ -29,8 +29,7 @@ a warning.
 | macOS | + `APPLE_ID`, `APPLE_PASSWORD` (app-specific password), `APPLE_TEAM_ID` | Notarized and stapled |
 | Windows | `WINDOWS_CERTIFICATE` (base64 `.pfx`), `WINDOWS_CERTIFICATE_PASSWORD` | Authenticode-signed `.exe`/`.msi` (SHA-256, DigiCert timestamp) |
 
-The app identifier is `dev.pigeon.desktop` (still to be confirmed under D-11: changing it later
-moves the app-data folder). Auto-update is not part of this release (D-11).
+The app identifier is `io.github.khanamaan55.pigeon` (final: changing it would move the app-data folder). Auto-update is not part of this release (D-11).
 
 ### Opening unsigned builds
 
@@ -70,8 +69,8 @@ Record the results (OS version, artifact, date, who) in the release notes.
 
 ## 4. Where things live
 
-- App data: macOS `~/Library/Application Support/dev.pigeon.desktop/`, Windows
-  `%APPDATA%\dev.pigeon.desktop\`, Linux `~/.local/share/dev.pigeon.desktop/` (`app.json`,
+- App data: macOS `~/Library/Application Support/io.github.khanamaan55.pigeon/`, Windows
+  `%APPDATA%\io.github.khanamaan55.pigeon\`, Linux `~/.local/share/io.github.khanamaan55.pigeon/` (`app.json`,
   `window-state.json`, `project-roots.json`, per-project state, history, `keychain.json` (secret
   names only) and, without a keychain, `secrets.json`). Secret values live in the OS credential
   store under `pigeon:<project id>`. Uninstalling keeps both;

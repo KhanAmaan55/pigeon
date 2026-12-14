@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Pigeon",
   "version": "../../../package.json",
-  "identifier": "dev.pigeon.desktop",
+  "identifier": "io.github.khanamaan55.pigeon",
   "build": {
     "beforeDevCommand": "pnpm dev:web",
     "devUrl": "http://localhost:1420",

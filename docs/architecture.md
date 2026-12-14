@@ -278,7 +278,7 @@ Status: **Decided** / **Accepted** = in place; **Changed** = revised later (the 
 | D-08 | Web filesystem | File System Access API (Chromium) for real folders; IndexedDB browser workspace + zip import/export elsewhere. | Proposed |
 | D-09 | Validation | zod for file/import validation | Proposed |
 | D-10 | Script sandbox | `quickjs-emscripten` in a Web Worker, identical on desktop and web | Decided |
-| D-11 | Distribution | App identifier (placeholder `dev.pigeon.desktop`; avoid a `.app` suffix, which clashes with the macOS bundle extension), code-signing certificates (Apple Developer ID, Windows Authenticode), auto-update policy | **Open** |
+| D-11 | Distribution | App identifier (decided: `io.github.khanamaan55.pigeon`; avoid a `.app` suffix, which clashes with the macOS bundle extension), code-signing certificates (Apple Developer ID, Windows Authenticode), auto-update policy | **Open** |
 | D-12 | Web hosting | Target host/domain for the static site | **Open** |
 | D-13 | License | MIT ([LICENSE](../LICENSE)) | Decided |
 | D-14 | Apidog / Echo API formats | Collect real export samples before implementing importers | **Accepted**: built from real Apidog environment/project exports and a real Echo API project export |
