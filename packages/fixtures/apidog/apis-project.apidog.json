@@ -1,0 +1,435 @@
+{
+  "apidogProject": "1.0.0",
+  "$schema": { "app": "apidog", "type": "project", "version": "1.2.0" },
+  "info": {
+    "name": "Example Team",
+    "description": "",
+    "mockRule": { "rules": [], "enableSystemRule": true }
+  },
+  "projectSetting": {
+    "id": "100",
+    "auth": {},
+    "securityScheme": {},
+    "servers": [{ "id": "default", "name": "Default Server" }]
+  },
+  "apiCollection": [
+    {
+      "name": "Root",
+      "id": 1,
+      "auth": { "type": "noauth" },
+      "parentId": 0,
+      "serverId": "",
+      "description": "",
+      "moduleId": 501,
+      "preProcessors": [{ "id": "inheritProcessors", "type": "inheritProcessors", "data": {} }],
+      "postProcessors": [{ "id": "inheritProcessors", "type": "inheritProcessors", "data": {} }],
+      "items": [
+        {
+          "name": "Pets",
+          "id": 2,
+          "auth": {},
+          "parentId": 0,
+          "serverId": "",
+          "description": "Everything about pets",
+          "moduleId": 501,
+          "preProcessors": [{ "id": "inheritProcessors", "type": "inheritProcessors", "data": {} }],
+          "postProcessors": [
+            { "id": "inheritProcessors", "type": "inheritProcessors", "data": {} }
+          ],
+          "items": [
+            {
+              "name": "List pets",
+              "api": {
+                "id": "1001",
+                "method": "get",
+                "path": "/pets",
+                "parameters": {
+                  "path": [],
+                  "query": [
+                    {
+                      "id": "q1",
+                      "name": "page",
+                      "required": true,
+                      "enable": true,
+                      "description": "Page number",
+                      "example": "{{page}}",
+                      "type": "string"
+                    },
+                    {
+                      "id": "q2",
+                      "name": "limit",
+                      "required": false,
+                      "enable": false,
+                      "description": "",
+                      "example": "20",
+                      "type": "integer"
+                    }
+                  ],
+                  "cookie": [],
+                  "header": [
+                    {
+                      "id": "h1",
+                      "name": "Accept",
+                      "required": true,
+                      "enable": true,
+                      "description": "",
+                      "example": "application/json",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "auth": {},
+                "securityScheme": {},
+                "commonParameters": {},
+                "responses": [
+                  {
+                    "id": "r1",
+                    "code": 200,
+                    "name": "OK",
+                    "jsonSchema": { "type": "object", "properties": {} },
+                    "contentType": "json"
+                  }
+                ],
+                "responseExamples": [
+                  {
+                    "id": "e1",
+                    "name": "Two pets",
+                    "responseId": "r1",
+                    "data": "{\n  \"pets\": [{ \"id\": 1, \"name\": \"Rex\" }]\n}"
+                  }
+                ],
+                "requestBody": { "type": "none", "parameters": [], "oasExtensions": "" },
+                "description": "Returns pets, 20 per page.",
+                "status": "released",
+                "serverId": "",
+                "cases": [
+                  {
+                    "id": 9001,
+                    "type": "DEBUG_CASE",
+                    "name": "Success",
+                    "responseId": "r1",
+                    "parameters": { "path": [], "query": [], "cookie": [], "header": [] },
+                    "requestBody": { "type": "none", "parameters": [] }
+                  },
+                  {
+                    "id": 9002,
+                    "type": "TEST_CASE",
+                    "name": "Smoke",
+                    "parameters": {},
+                    "requestBody": {}
+                  }
+                ],
+                "mocks": [],
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": [
+                  {
+                    "executionTiming": "prerequest",
+                    "defaultEnable": true,
+                    "enable": true,
+                    "data": "pm.test('status is 200', function () {\n  pm.response.to.have.status(200);\n});",
+                    "type": "customScript",
+                    "id": "s1"
+                  },
+                  { "type": "extractor", "id": "s2", "enable": true, "data": {} }
+                ]
+              }
+            },
+            {
+              "name": "Get a pet",
+              "api": {
+                "id": "1002",
+                "method": "get",
+                "path": "/pets/{pet_id}/owners/{owner_id}",
+                "parameters": {
+                  "path": [
+                    {
+                      "id": "p1",
+                      "name": "owner_id",
+                      "required": true,
+                      "enable": true,
+                      "description": "The owner",
+                      "example": "7",
+                      "type": "string"
+                    }
+                  ],
+                  "query": [],
+                  "cookie": [
+                    {
+                      "id": "c1",
+                      "name": "session",
+                      "required": false,
+                      "enable": true,
+                      "description": "",
+                      "example": "",
+                      "type": "string"
+                    }
+                  ],
+                  "header": []
+                },
+                "auth": {
+                  "type": "basic",
+                  "basic": { "username": "{{user}}", "password": "{{password}}" }
+                },
+                "responses": [],
+                "responseExamples": [],
+                "requestBody": { "type": "none", "parameters": [] },
+                "description": "",
+                "serverId": "",
+                "cases": [
+                  {
+                    "id": 9003,
+                    "type": "DEBUG_CASE",
+                    "parameters": {
+                      "path": [],
+                      "query": [],
+                      "cookie": [{ "name": "session", "value": "abc", "enable": true }],
+                      "header": []
+                    },
+                    "requestBody": { "type": "none", "parameters": [] }
+                  }
+                ],
+                "mocks": [],
+                "type": "http",
+                "preProcessors": [
+                  {
+                    "type": "customScript",
+                    "id": "s3",
+                    "enable": true,
+                    "data": "pm.variables.set('started', Date.now());"
+                  },
+                  {
+                    "type": "customScript",
+                    "id": "s4",
+                    "enable": false,
+                    "data": "console.log('disabled');"
+                  }
+                ],
+                "postProcessors": []
+              }
+            },
+            {
+              "name": "Admin",
+              "id": 3,
+              "auth": {
+                "type": "bearer",
+                "bearer": [{ "key": "token", "value": "{{admin_token}}", "type": "string" }]
+              },
+              "parentId": 2,
+              "serverId": "",
+              "description": "",
+              "moduleId": 501,
+              "preProcessors": [],
+              "postProcessors": [],
+              "items": [
+                {
+                  "name": "Create pet",
+                  "api": {
+                    "id": "1003",
+                    "method": "post",
+                    "path": "/pets",
+                    "parameters": { "path": [], "query": [], "cookie": [], "header": [] },
+                    "auth": {},
+                    "responses": [],
+                    "responseExamples": [],
+                    "requestBody": {
+                      "type": "application/json",
+                      "parameters": [],
+                      "example": "{\n  \"name\": \"{{pet_name}}\"\n}",
+                      "jsonSchema": { "type": "object" }
+                    },
+                    "description": "",
+                    "serverId": "",
+                    "cases": [],
+                    "mocks": [{ "id": "m1" }],
+                    "type": "http",
+                    "preProcessors": [],
+                    "postProcessors": []
+                  }
+                },
+                {
+                  "name": "Upload photo",
+                  "api": {
+                    "id": "1004",
+                    "method": "post",
+                    "path": "/pets/{{pet_id}}/photo",
+                    "parameters": { "path": [], "query": [], "cookie": [], "header": [] },
+                    "auth": {},
+                    "responses": [],
+                    "responseExamples": [],
+                    "requestBody": {
+                      "type": "multipart/form-data",
+                      "parameters": [
+                        {
+                          "id": "f1",
+                          "name": "caption",
+                          "enable": true,
+                          "example": "Rex at the park",
+                          "type": "string"
+                        },
+                        {
+                          "id": "f2",
+                          "name": "photo",
+                          "enable": true,
+                          "example": "",
+                          "type": "file"
+                        }
+                      ]
+                    },
+                    "description": "",
+                    "serverId": "",
+                    "cases": [],
+                    "mocks": [],
+                    "type": "http",
+                    "preProcessors": [],
+                    "postProcessors": []
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "Auth",
+          "id": 4,
+          "auth": {},
+          "parentId": 0,
+          "serverId": "",
+          "description": "",
+          "moduleId": 501,
+          "preProcessors": [],
+          "postProcessors": [],
+          "items": [
+            {
+              "name": "Get token",
+              "api": {
+                "id": "1005",
+                "method": "post",
+                "path": "/tokens",
+                "parameters": { "path": [], "query": [], "cookie": [], "header": [] },
+                "auth": {},
+                "responses": [],
+                "responseExamples": [],
+                "requestBody": {
+                  "type": "application/x-www-form-urlencoded",
+                  "parameters": [
+                    {
+                      "id": "u1",
+                      "name": "email",
+                      "required": true,
+                      "enable": true,
+                      "description": "Account email",
+                      "example": "{{email}}",
+                      "type": "string"
+                    },
+                    {
+                      "id": "u2",
+                      "name": "password",
+                      "required": true,
+                      "enable": true,
+                      "description": "",
+                      "example": "",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "description": "",
+                "serverId": "",
+                "cases": [
+                  {
+                    "id": 9004,
+                    "type": "DEBUG_CASE",
+                    "parameters": { "path": [], "query": [], "cookie": [], "header": [] },
+                    "requestBody": {
+                      "type": "application/x-www-form-urlencoded",
+                      "parameters": [{ "name": "password", "value": "{{password}}" }]
+                    }
+                  }
+                ],
+                "mocks": [],
+                "type": "http",
+                "preProcessors": [],
+                "postProcessors": []
+              }
+            },
+            {
+              "name": "Live updates",
+              "api": { "id": "1006", "method": "get", "path": "/live", "type": "websocket" }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Root",
+      "id": 10,
+      "auth": {},
+      "parentId": 0,
+      "serverId": "",
+      "description": "",
+      "moduleId": 502,
+      "preProcessors": [],
+      "postProcessors": [],
+      "items": [
+        {
+          "name": "Health",
+          "api": {
+            "id": "2001",
+            "method": "head",
+            "path": "https://status.example.com/health",
+            "parameters": { "path": [], "query": [], "cookie": [], "header": [] },
+            "auth": {},
+            "responses": [],
+            "responseExamples": [],
+            "requestBody": { "type": "none", "parameters": [] },
+            "description": "",
+            "serverId": "",
+            "cases": [],
+            "mocks": [],
+            "type": "http",
+            "preProcessors": [],
+            "postProcessors": []
+          }
+        }
+      ]
+    }
+  ],
+  "socketCollection": [],
+  "docCollection": [],
+  "webSocketCollection": [],
+  "socketIOCollection": [],
+  "mcpClientCollection": [],
+  "responseCollection": [],
+  "schemaCollection": [],
+  "requestCollection": [{ "name": "Root", "children": [], "ordering": [], "items": [] }],
+  "environments": [],
+  "commonScripts": [],
+  "globalVariables": [{ "id": "200", "variables": [] }],
+  "commonParameters": {},
+  "customFunctions": [],
+  "moduleSettings": [
+    {
+      "id": "501",
+      "name": "Pet Store API",
+      "description": "Pets and their owners",
+      "moduleVariables": [
+        {
+          "name": "base_url",
+          "value": "https://api.example.com/v1",
+          "initialValue": "https://api.example.com/v1"
+        },
+        { "name": "page", "value": "2", "initialValue": "1" },
+        { "name": "pet_id", "value": "", "initialValue": "" },
+        { "name": "admin_token", "value": "local-secret", "initialValue": "shared-secret" }
+      ],
+      "openApiInfo": {}
+    },
+    {
+      "id": "502",
+      "name": "Status API",
+      "description": "",
+      "moduleVariables": [],
+      "openApiInfo": {}
+    }
+  ]
+}

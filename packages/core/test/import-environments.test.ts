@@ -150,12 +150,13 @@ describe('importing Apidog environments', () => {
       [apidogFile('project-export.apidog.json')],
       importContext(session.getWorkingModel()),
     );
+    // Its API tree has no APIs: no collection, and nothing reported as left out.
     expect(previewed).toHaveLength(1);
     expect(previewed[0]).toMatchObject({
       kind: 'environment',
       format: 'Apidog project export (format 1.2.0)',
-      fileWarnings: [expect.stringContaining('its APIs are not')],
     });
+    expect(previewed[0]).not.toHaveProperty('fileWarnings');
     const items = withBaseUrlVariable(previewed, 'host');
     const ids = applyImport(session, items, { useAsCurrentValues: true });
     await session.saveForCommit(ids);

@@ -7,6 +7,13 @@ export { beautifyJson } from './json-format';
 export type { DetectedFormat } from './detect';
 export type { ApidogImport, ApidogVariant } from './apidog/environments';
 export { APIDOG_FALLBACK_MESSAGE, importApidog } from './apidog/environments';
+export type { ApidogCollection, ApidogCollectionsOptions } from './apidog/project';
+export {
+  apidogBaseUrlVariableName,
+  apidogCollections,
+  apidogVariableNames,
+  countApidogApis,
+} from './apidog/project';
 export type { EchoApiImport } from './echoapi/environments';
 export { ECHOAPI_FALLBACK_MESSAGE, importEchoApi } from './echoapi/environments';
 export type {

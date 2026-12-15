@@ -114,9 +114,9 @@ describe('importing Apidog environments', () => {
       environment.environments.map((e) => e.environment.values),
     );
     expect(project.globals).toBeUndefined();
-    expect(project.warnings).toEqual([
-      'Only environments and global variables are imported from an Apidog project; its APIs are not. Export the APIs from Apidog as OpenAPI or Postman to bring them in.',
-    ]);
+    // Its API tree is an empty folder: APIs are imported as collections (apidog-project.test.ts),
+    // so nothing is left out.
+    expect(project.warnings).toEqual([]);
     expect(project).toMatchSnapshot();
   });
 

@@ -14,7 +14,10 @@ import type {
   VariablesImportReport,
 } from '@pigeon/formats';
 import {
+  apidogBaseUrlVariableName,
+  apidogCollections,
   buildImportedEnvironment,
+  DEFAULT_BASE_URL_VARIABLE,
   detectFormat,
   importApidog,
   importEchoApi,
@@ -143,7 +146,15 @@ export function planEntityIds(plan: CollectionImportPlan): string[] {
 // --- Several files at once ---------------------------------------------------------
 
 export type ImportItem =
-  | ({ kind: 'collection'; fileName: string } & Omit<CollectionImportPlan, 'kind'>)
+  | ({
+      kind: 'collection';
+      fileName: string;
+      /**
+       * Apidog: the request URLs start with `{{<this>}}`, the base URL variable of the file's
+       * environments, so renaming that variable (`withBaseUrlVariable`) renames it here too.
+       */
+      baseUrlVariable?: string;
+    } & Omit<CollectionImportPlan, 'kind'>)
   | {
       kind: 'environment';
       fileName: string;
@@ -275,6 +286,41 @@ export function previewImportFiles(
             ? importApidog(detected, { newId })
             : importEchoApi(detected.data, { newId });
         const first = items.length;
+        if (detected.kind === 'apidog' && detected.variant === 'project') {
+          // Requests start with the base URL variable of the file's environments when they
+          // have base URLs, else with a variable named like one (`base_url`), else `baseUrl`.
+          const envBaseUrls = imported.environments.some((env) => env.baseUrls.length > 0);
+          const named = apidogBaseUrlVariableName(detected.data);
+          const baseUrlVariable = envBaseUrls
+            ? DEFAULT_BASE_URL_VARIABLE
+            : (named ?? DEFAULT_BASE_URL_VARIABLE);
+          for (const converted of apidogCollections(detected.data, { baseUrlVariable })) {
+            const { collection, report } = importPostmanCollection(converted.postman, '2.1', {
+              existingIds: taken,
+              ...(options.newId ? { newId: options.newId } : {}),
+            });
+            for (const id of planEntityIds({ kind: 'collection', format: '', collection, report }))
+              taken.add(id);
+            const warnings = [...converted.warnings];
+            if (!envBaseUrls && !named) {
+              warnings.push(
+                `Requests start with {{${baseUrlVariable}}}: set it in an environment to your API's base URL.`,
+              );
+            }
+            items.push({
+              kind: 'collection',
+              fileName: file.name,
+              format: imported.format,
+              collection,
+              report: {
+                ...report,
+                format: imported.format,
+                warnings: [...warnings, ...report.warnings],
+              },
+              ...(envBaseUrls ? { baseUrlVariable } : {}),
+            });
+          }
+        }
         for (const env of imported.environments) {
           const name = env.environment.name.toLowerCase();
           const collidesWith =
@@ -307,11 +353,15 @@ export function previewImportFiles(
           });
         }
         const head = items[first];
-        if (
-          imported.warnings.length > 0 &&
-          (head?.kind === 'environment' || head?.kind === 'globals')
-        ) {
-          head.fileWarnings = imported.warnings;
+        if (imported.warnings.length > 0 && head) {
+          if (head.kind === 'environment' || head.kind === 'globals') {
+            head.fileWarnings = imported.warnings;
+          } else if (head.kind === 'collection') {
+            head.report = {
+              ...head.report,
+              warnings: [...imported.warnings, ...head.report.warnings],
+            };
+          }
         }
         break;
       }
@@ -357,6 +407,13 @@ export function isValidVariableName(name: string): boolean {
  */
 export function withBaseUrlVariable(items: readonly ImportItem[], name: string): ImportItem[] {
   return items.map((item) => {
+    if (item.kind === 'collection' && item.baseUrlVariable && item.baseUrlVariable !== name) {
+      return {
+        ...item,
+        baseUrlVariable: name,
+        collection: renameUrlPrefix(item.collection, item.baseUrlVariable, name),
+      };
+    }
     if (item.kind !== 'environment' || !item.source) return item;
     const built = buildImportedEnvironment(item.source, name);
     return {
@@ -367,6 +424,23 @@ export function withBaseUrlVariable(items: readonly ImportItem[], name: string):
       baseUrls: built.baseUrls,
     };
   });
+}
+
+/** Request URLs of `collection` that start with `{{from}}` start with `{{to}}` instead. */
+function renameUrlPrefix(collection: Collection, from: string, to: string): Collection {
+  const prefix = `{{${from}}}`;
+  const walk = (children: Collection['children']): Collection['children'] =>
+    children.map((child) =>
+      child.kind === 'folder'
+        ? { ...child, children: walk(child.children) }
+        : child.url.raw.startsWith(prefix)
+          ? {
+              ...child,
+              url: { ...child.url, raw: `{{${to}}}${child.url.raw.slice(prefix.length)}` },
+            }
+          : child,
+    );
+  return { ...collection, children: walk(collection.children) };
 }
 
 export interface ApplyImportOptions {

@@ -941,8 +941,6 @@ exports[`importing Apidog environments > maps the project export the same way an
     },
   ],
   "format": "Apidog project export (format 1.2.0)",
-  "warnings": [
-    "Only environments and global variables are imported from an Apidog project; its APIs are not. Export the APIs from Apidog as OpenAPI or Postman to bring them in.",
-  ],
+  "warnings": [],
 }
 `;

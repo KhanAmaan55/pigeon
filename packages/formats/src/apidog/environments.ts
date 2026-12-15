@@ -304,8 +304,8 @@ export interface ApidogImport {
   warnings: string[];
 }
 
+// The HTTP APIs of `apiCollection` are imported as collections (./project.ts).
 const PROJECT_CONTENT = [
-  ['apiCollection', 'APIs'],
   ['docCollection', 'docs'],
   ['schemaCollection', 'schemas'],
   ['socketCollection', 'socket APIs'],
@@ -368,9 +368,7 @@ export function importApidog(
       ([, label]) => label,
     );
     if (other.length > 0) {
-      warnings.push(
-        `Only environments and global variables are imported from an Apidog project; its ${other.join(', ')} are not. Export the APIs from Apidog as OpenAPI or Postman to bring them in.`,
-      );
+      warnings.push(`An Apidog project's ${other.join(', ')} are not imported.`);
     }
     if (hasContent(data['commonParameters'])) {
       warnings.push('Common parameters are not imported.');

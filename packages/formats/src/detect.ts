@@ -6,6 +6,7 @@
 
 import type { ApidogVariant } from './apidog/environments';
 import { APIDOG_FALLBACK_MESSAGE, apidogFormatName, detectApidog } from './apidog/environments';
+import { countApidogApis } from './apidog/project';
 import type { CurlRequest } from './curl/parse';
 import {
   detectEchoApi,
@@ -95,12 +96,11 @@ export function detectFormat(input: string | Uint8Array | unknown): DetectedForm
           data['globalVariables'].some(
             (g) => isObject(g) && Array.isArray(g['variables']) && g['variables'].length > 0,
           );
-    if (!hasAny) {
+    if (!hasAny && countApidogApis(data) === 0) {
       return {
         kind: 'rejected',
         format: apidogFormatName(apidog.variant, apidog.version),
-        message:
-          'This Apidog export has no environments or global variables. Export the APIs from Apidog as OpenAPI or Postman to import them.',
+        message: 'This Apidog export has no APIs, environments or global variables to import.',
       };
     }
     return apidog;
