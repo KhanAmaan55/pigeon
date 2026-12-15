@@ -1,6 +1,7 @@
 /**
  * `normalizePostman` (compatibility.md §A.4): what round-trip comparisons ignore — key order,
- * URL derived parts, generated ids, header strings, empty/default values, v2.0 vs v2.1.
+ * URL derived parts, generated ids, header strings, empty/default values, v2.0 vs v2.1, and the
+ * Postman account keys an import leaves out (`_exporter_id`, `_collection_link`).
  */
 
 import { convertCollectionV20 } from '../src/postman/collection-v20';
@@ -87,9 +88,14 @@ export function normalizePostman(collection: Record<string, Json>): Json {
   const info = isObject(collection['info']) ? collection['info'] : {};
   const schema = typeof info['schema'] === 'string' ? info['schema'] : '';
   const v21 = schema.includes('v2.0') ? convertCollectionV20(collection) : collection;
+  const {
+    _exporter_id: _exporter,
+    _collection_link: _link,
+    ...rest
+  } = isObject(v21['info']) ? v21['info'] : {};
   return clean({
     ...v21,
-    info: { ...(isObject(v21['info']) ? v21['info'] : {}), schema: COLLECTION_SCHEMA },
+    info: { ...rest, schema: COLLECTION_SCHEMA },
     item: normalizeItems(v21['item']),
   });
 }

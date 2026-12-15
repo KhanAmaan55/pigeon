@@ -98,28 +98,26 @@ describe('Postman environments and globals', () => {
     expect(report.secrets).toBe(1);
   });
 
-  it('exports shared values with Postman export keys, and re-imports to the same thing', () => {
+  it('exports shared values without export bookkeeping, and re-imports to the same thing', () => {
     const { environment } = importPostmanEnvironment(load('staging.postman_environment.json').data);
-    const exported = exportEnvironment(environment, {
-      version: '0.1.0',
-      exportedAt: new Date('2026-11-20T10:00:00.000Z'),
-    });
+    const exported = exportEnvironment(environment);
     expect(exported.fileName).toBe('Staging.postman_environment.json');
     expect(exported.data).toMatchObject({
       id: '5c1a6f3e-staging',
       name: 'Staging',
       color: '#ff0000',
       _postman_variable_scope: 'environment',
-      _postman_exported_at: '2026-11-20T10:00:00.000Z',
-      _postman_exported_using: 'Pigeon/0.1.0',
     });
+    expect(exported.data).not.toHaveProperty('_postman_exported_at');
+    expect(exported.data).not.toHaveProperty('_postman_exported_using');
     expect(JSON.stringify(exported.data)).not.toContain('staging-secret-token');
     const again = importPostmanEnvironment(exported.data);
     expect(again.environment).toEqual(environment);
 
     const { globals } = importPostmanGlobals(load('workspace.postman_globals.json').data);
-    const exportedGlobals = exportGlobals(globals, { version: '0.1.0' });
+    const exportedGlobals = exportGlobals(globals);
     expect(exportedGlobals.data).toMatchObject({ _postman_variable_scope: 'globals' });
+    expect(JSON.stringify(exportedGlobals.data)).not.toContain('_postman_exported');
     expect(importPostmanGlobals(exportedGlobals.data).globals).toEqual(globals);
   });
 });

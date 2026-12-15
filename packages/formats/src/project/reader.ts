@@ -229,6 +229,7 @@ async function readCollection(
     {
       existingIds: taken,
       newId: () => stableId(`${fileKey}#duplicate#${++duplicates}`),
+      inPlace: true,
     },
   );
   collection.fileKey = fileKey;

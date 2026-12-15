@@ -29,11 +29,7 @@ export { importPostmanCollection } from './postman/import';
 export { convertCollectionV20 } from './postman/collection-v20';
 export type { ExportOptions, ExportResult } from './postman/export';
 export { exportCollection, exportCollectionText, exportFileName } from './postman/export';
-export type {
-  ImportedVariables,
-  VariablesExportOptions,
-  VariablesImportReport,
-} from './postman/environment-io';
+export type { ImportedVariables, VariablesImportReport } from './postman/environment-io';
 export {
   exportEnvironment,
   exportGlobals,

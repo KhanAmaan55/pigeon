@@ -93,35 +93,20 @@ export function importPostmanGlobals(
   return { ...split, globals: { ...parsed, values: split.values } };
 }
 
-export interface VariablesExportOptions {
-  /** `_postman_exported_at`; now by default. */
-  exportedAt?: Date;
-  /** Pigeon's version, for `_postman_exported_using: "Pigeon/<version>"`. */
-  version: string;
-}
-
-/** A Postman environment file: shared values only (current values and secrets never leave). */
-export function exportEnvironment(
-  environment: ProjectEnvironment,
-  options: VariablesExportOptions,
-) {
+/**
+ * A Postman environment file: shared values only (current values and secrets never leave). No
+ * `_postman_exported_at` / `_postman_exported_using`: Postman doesn't need them to import it.
+ */
+export function exportEnvironment(environment: ProjectEnvironment) {
   return {
-    data: {
-      ...environmentToPostman(environment),
-      _postman_exported_at: (options.exportedAt ?? new Date()).toISOString(),
-      _postman_exported_using: `Pigeon/${options.version}`,
-    } as JsonObject,
+    data: environmentToPostman(environment) as JsonObject,
     fileName: `${environment.name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'environment'}.postman_environment.json`,
   };
 }
 
-export function exportGlobals(globals: ProjectGlobals, options: VariablesExportOptions) {
+export function exportGlobals(globals: ProjectGlobals) {
   return {
-    data: {
-      ...globalsToPostman(globals),
-      _postman_exported_at: (options.exportedAt ?? new Date()).toISOString(),
-      _postman_exported_using: `Pigeon/${options.version}`,
-    } as JsonObject,
+    data: globalsToPostman(globals) as JsonObject,
     fileName: 'globals.postman_globals.json',
   };
 }

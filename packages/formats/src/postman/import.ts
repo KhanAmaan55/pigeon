@@ -17,7 +17,15 @@ import { collectionFromPostman, folderFromPostman } from './collection';
 import { convertCollectionV20, headersFromString } from './collection-v20';
 import { exampleFromPostman } from './example';
 import { requestFromPostmanItem } from './item';
-import { asArray, asObject, asString, compareStrings, isObject, type JsonObject } from './json';
+import {
+  asArray,
+  asObject,
+  asString,
+  compareStrings,
+  isObject,
+  type JsonObject,
+  without,
+} from './json';
 
 export interface ImportReport {
   /** Source format, e.g. `Postman Collection v2.1`. */
@@ -38,7 +46,15 @@ export interface ImportOptions {
   existingIds?: ReadonlySet<string>;
   /** Fresh ids (tests make them deterministic). */
   newId?: () => string;
+  /**
+   * The file is read in place from an opened folder (project/reader.ts): it stays the user's, so
+   * Postman's account keys are kept. An import (the default) leaves them out.
+   */
+  inPlace?: boolean;
 }
+
+/** Postman account bookkeeping in `info`: who exported it, its workspace link. */
+const POSTMAN_ACCOUNT_KEYS = ['_exporter_id', '_collection_link'];
 
 const ABSOLUTE_PATH = /^(?:\/|[A-Za-z]:[\\/]|\\\\)/;
 const TEXT_FORMATS: Record<string, ExampleBodyFormat> = {
@@ -217,7 +233,11 @@ export function importPostmanCollection(
     } else urlMismatches.push(label);
   };
 
-  const info = asObject(raw['info']);
+  // Postman account bookkeeping: nothing Pigeon or a re-import into Postman needs, so an
+  // imported collection doesn't carry it. A file read in place keeps it.
+  const info = options.inPlace
+    ? asObject(raw['info'])
+    : without(asObject(raw['info']), POSTMAN_ACCOUNT_KEYS);
   const name = asString(info['name']) || 'Imported collection';
   noteAuth(raw['auth']);
   noteEvents(raw['event'], 'the collection');

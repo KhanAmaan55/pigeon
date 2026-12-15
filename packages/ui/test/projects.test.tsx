@@ -2293,8 +2293,8 @@ describe('Postman environments import/export', () => {
     expect(data).toMatchObject({
       name: 'Staging',
       _postman_variable_scope: 'environment',
-      _postman_exported_using: expect.stringMatching(/^Pigeon\//),
     });
+    expect(JSON.stringify(data)).not.toContain('_postman_exported');
     expect(JSON.stringify(data)).not.toContain('staging-secret-token');
   });
 });

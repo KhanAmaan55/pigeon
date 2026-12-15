@@ -1,4 +1,4 @@
-import { GLOBALS_ENTITY_ID, PIGEON_VERSION } from '@pigeon/core';
+import { GLOBALS_ENTITY_ID } from '@pigeon/core';
 import { exportEnvironment, exportGlobals } from '@pigeon/formats';
 import { Download, FileInput, Globe, Plus, Variable } from 'lucide-react';
 import { ContextMenu } from 'radix-ui';
@@ -117,7 +117,7 @@ function ProjectEnvironments({ project }: { project: OpenProject }) {
               title="Export as a Postman globals file"
               onClick={(event) => {
                 event.stopPropagation();
-                saveExport(exportGlobals(globals, { version: PIGEON_VERSION }));
+                saveExport(exportGlobals(globals));
               }}
               className="flex size-5 items-center justify-center rounded text-fg-muted opacity-0 transition-opacity group-hover:opacity-100 hover:bg-border hover:text-fg focus-visible:opacity-100"
             >
@@ -212,7 +212,7 @@ function ProjectEnvironments({ project }: { project: OpenProject }) {
                     [
                       'Export as Postman environment…',
                       'env-menu-export',
-                      () => saveExport(exportEnvironment(environment, { version: PIGEON_VERSION })),
+                      () => saveExport(exportEnvironment(environment)),
                     ],
                     [
                       'Duplicate',

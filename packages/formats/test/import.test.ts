@@ -104,7 +104,6 @@ describe('importPostmanCollection', () => {
     for (const key of [
       'x-root',
       'x-info',
-      '_exporter_id',
       'x-auth',
       'x-var',
       'x-folder',
@@ -124,6 +123,25 @@ describe('importPostmanCollection', () => {
     const r1 = request(collection, 'r1');
     expect(r1.url.extra).toEqual({ hash: 'frag' });
     expect(r1.settings).toMatchObject({ disableBodyPruning: true, followRedirects: false });
+  });
+
+  it('drops Postman account keys on import, but keeps them in a file read in place', async () => {
+    const { collection } = importFixture('unknown-fields.v2.1.json');
+    expect(collection.extra).not.toHaveProperty(['info', '_exporter_id']);
+    const { files } = await roundTrip(collection);
+    expect([...files.values()].join('\n')).not.toContain('_exporter_id');
+
+    // An opened folder's file is the user's: it is read and written back with the key.
+    const fs = new MemoryFs();
+    await fs.writeFileAtomic(
+      'api.postman_collection.json',
+      readFileSync(join(fixtures, 'unknown-fields.v2.1.json')),
+    );
+    const read = await readProject(fs);
+    const written = [...serializeProject(read.model).values()].map((bytes) =>
+      new TextDecoder().decode(bytes),
+    );
+    expect(written.join('\n')).toContain('"_exporter_id"');
   });
 
   it('maps v2.0 auth objects and header strings to their v2.1 equivalents', () => {
