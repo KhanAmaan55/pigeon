@@ -1,6 +1,6 @@
 {
   "name": "@pigeon/ui",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "private": true,
   "description": "Pigeon React UI shared by the desktop and web apps.",

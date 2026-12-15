@@ -1,6 +1,6 @@
 {
   "name": "@pigeon/cors-proxy",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "private": true,
   "description": "Optional self-hosted CORS proxy for the Pigeon web app. Never a hosted service.",

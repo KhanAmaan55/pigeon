@@ -6,6 +6,8 @@ All notable changes to Pigeon are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-15
+
 ### Added
 
 - Apidog project exports bring their APIs in: each module becomes a collection, with its
@@ -67,5 +69,6 @@ First public release.
 - Desktop app for macOS, Windows and Linux (Tauri 2), and a static web app with an optional
   self-hosted CORS proxy.
 
-[Unreleased]: https://github.com/KhanAmaan55/pigeon/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/KhanAmaan55/pigeon/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/KhanAmaan55/pigeon/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/KhanAmaan55/pigeon/releases/tag/v1.0.0

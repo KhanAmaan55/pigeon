@@ -1,6 +1,6 @@
 {
   "name": "@pigeon/compare",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "private": true,
   "description": "Response comparison engine: schema inference, structural diff, field rules.",

@@ -1,6 +1,6 @@
 {
   "name": "@pigeon/test-server",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "MIT",
   "private": true,
   "description": "Deterministic local HTTP server for unit, integration, E2E and Rust tests.",
