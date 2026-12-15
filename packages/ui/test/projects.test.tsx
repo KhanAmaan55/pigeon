@@ -1962,6 +1962,7 @@ describe('Postman collection import', () => {
     const user = userEvent.setup();
     await user.click(screen.getByTestId('import-file'));
     const dialog = await screen.findByTestId('import-dialog');
+    await within(dialog).findAllByTestId('import-item');
     // Named after the Apidog project; no starter collection: its modules are the collections.
     expect(screen.getByTestId('project-tab').textContent).toContain('Example Team');
     expect(
@@ -1996,6 +1997,7 @@ describe('Postman collection import', () => {
     const user = userEvent.setup();
     await user.click(screen.getByTestId('open-folder'));
     const dialog = await screen.findByTestId('import-dialog');
+    await within(dialog).findAllByTestId('import-item');
     // One row per environment or globals, each naming its file's format.
     expect([
       ...new Set(
@@ -2053,6 +2055,7 @@ describe('Postman collection import', () => {
     );
     await user.click(within(init).getByTestId('init-project-confirm'));
     const dialog = await screen.findByTestId('import-dialog');
+    await within(dialog).findAllByTestId('import-item');
     await user.click(within(dialog).getByTestId('import-write'));
     await waitFor(() => expect(screen.queryByTestId('import-dialog')).toBeNull());
     expect((await environmentFiles(fs)).length).toBeGreaterThan(0);
