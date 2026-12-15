@@ -255,6 +255,8 @@ export {
   LocalStateStore,
   UI_STATE_DEBOUNCE_MS,
 } from './workspace/local-state';
+export type { ForeignImportContext, ForeignImportFile } from './workspace/foreign-files';
+export { findForeignImports } from './workspace/foreign-files';
 export type { ProjectZipContents } from './workspace/project-zip';
 export {
   collectProjectFiles,

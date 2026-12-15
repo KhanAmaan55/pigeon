@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import type { ImportItem } from '../src/index';
 import {
   applyImport,
+  findForeignImports,
   importContext,
   initializeProject,
   previewImportFiles,
@@ -136,5 +137,25 @@ describe('importing an Apidog project with APIs', () => {
     expect(pets!.report.warnings).toContain(
       "Requests start with {{baseUrl}}: set it in an environment to your API's base URL.",
     );
+  });
+});
+
+describe('Apidog projects in an opened folder', () => {
+  it('are offered while their collections are not in the project', async () => {
+    const fs = new MemoryFs({ id: 'folder' });
+    await fs.writeFileAtomic('pets.apidog.json', encode(project));
+    const [found] = await findForeignImports(fs, { environmentNames: [], hasGlobals: false });
+    expect(found).toMatchObject({
+      path: 'pets.apidog.json',
+      newCollections: ['Pet Store API', 'Status API'],
+      newEnvironments: [],
+    });
+    expect(
+      await findForeignImports(fs, {
+        collectionNames: ['pet store api', 'Status API '],
+        environmentNames: [],
+        hasGlobals: false,
+      }),
+    ).toEqual([]);
   });
 });

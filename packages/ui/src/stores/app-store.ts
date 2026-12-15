@@ -5,12 +5,13 @@
 
 import {
   exportProjectZip,
+  findForeignImports,
   initializeProject,
   isPigeonProject,
   ProjectSession,
   readProjectZip,
 } from '@pigeon/core';
-import { detectFormat, slugify } from '@pigeon/formats';
+import { countApidogApis, detectFormat, slugify } from '@pigeon/formats';
 import type { PickedFile, Platform, ProjectFileSystem, ProjectLocation } from '@pigeon/platform';
 import { createStore } from 'zustand';
 
@@ -23,6 +24,11 @@ export const RECENT_PROJECTS_KEY = 'recentProjects';
 export const OPEN_PROJECTS_KEY = 'openProjects';
 export const ACTIVE_PROJECT_KEY = 'activeProject';
 export const MAX_RECENT_PROJECTS = 10;
+/**
+ * `project:<localKey>` key: the Apidog / Echo API exports in the folder already offered for
+ * import, as path → content hash, so each version of a file is offered once.
+ */
+export const FOREIGN_IMPORTS_OFFERED_KEY = 'foreignImportsOffered';
 /**
  * Create project makes a folder with this name (or `pigeon-2`, …) where the user chooses, and
  * names the project the same; Rename project changes the name later.
@@ -53,6 +59,8 @@ export interface PendingInit {
   location: ProjectLocation;
   fs: ProjectFileSystem;
   suggestedName: string;
+  /** Formats of the other tools' exports in the folder (Apidog, Echo API), offered next. */
+  foreignFormats: string[];
 }
 
 export interface AppState {
@@ -88,8 +96,11 @@ export interface AppState {
   /** Picks a file to import into the active project (the import dialog opens). */
   pickImportFile: () => Promise<void>;
   /**
-   * Welcome → "Import Postman file": picks a collection, creates a project named after it
-   * (asking where on desktop; a browser workspace on the web), then opens the import dialog.
+   * Welcome → "Import collection/env file": picks any file the import dialog reads (Postman,
+   * Apidog, Echo API, cURL), creates a project named after it (asking where on desktop; a
+   * browser workspace on the web), then opens the import dialog. Collections (a Postman
+   * collection, an Apidog project's APIs) become the project's collections; anything else gets
+   * the starter collection next to it.
    */
   importIntoNewProject: () => Promise<void>;
   /** Downloads / saves the open project's files as a zip. */
@@ -110,6 +121,14 @@ export interface AppState {
 }
 
 export type AppStore = ReturnType<typeof createAppStore>;
+
+/** `Orders API.postman_environment.json` → `Orders API`. */
+function fileStem(fileName: string): string {
+  return fileName
+    .replace(/\.(json|txt|sh|curl)$/i, '')
+    .replace(/\.(postman_(collection|environment|globals)|postman|apidog|echoapi)$/i, '')
+    .trim();
+}
 
 /** What the import file picker offers. */
 const IMPORT_ACCEPT = ['.json', 'application/json', '.txt', '.sh', '.curl', 'text/plain'];
@@ -207,6 +226,42 @@ export function createAppStore(platform: AppPlatform) {
         ...(platform.history ? { history: platform.history } : {}),
       });
       await show(session);
+      return session;
+    };
+
+    /**
+     * Apidog and Echo API exports in an opened folder: their APIs, environments and globals open in
+     * the import preview, like Postman files are read in place. Each version of a file is
+     * offered once; what the project already has is not offered again.
+     */
+    const offerForeignImports = async (session: ProjectSession) => {
+      if (!session.localKey || get().pendingImport) return;
+      const namespace = `project:${session.localKey}` as const;
+      const offered =
+        (await platform.appState.get<Record<string, string>>(
+          namespace,
+          FOREIGN_IMPORTS_OFFERED_KEY,
+        )) ?? {};
+      const model = session.getWorkingModel();
+      const found = (
+        await findForeignImports(session.fs, {
+          collectionNames: model.collections.map((collection) => collection.name),
+          environmentNames: model.environments.map((environment) => environment.name),
+          hasGlobals: model.globals !== undefined,
+        })
+      ).filter((file) => offered[file.path] !== file.hash);
+      if (found.length === 0) return;
+      await platform.appState.set(namespace, FOREIGN_IMPORTS_OFFERED_KEY, {
+        ...offered,
+        ...Object.fromEntries(found.map((file) => [file.path, file.hash])),
+      });
+      set({
+        pendingImport: found.map((file) => ({
+          name: file.path,
+          bytes: file.bytes,
+          mime: 'application/json',
+        })),
+      });
     };
 
     /** Runs `job` with `busy` set; failures become `error`. */
@@ -223,10 +278,18 @@ export function createAppStore(platform: AppPlatform) {
 
     const openFs = async (location: ProjectLocation, fs: ProjectFileSystem) => {
       if (!(await isPigeonProject(fs))) {
-        set({ pendingInit: { location, fs, suggestedName: locationFolderName(location) } });
+        const foreign = await findForeignImports(fs, { environmentNames: [], hasGlobals: false });
+        set({
+          pendingInit: {
+            location,
+            fs,
+            suggestedName: locationFolderName(location),
+            foreignFormats: [...new Set(foreign.map((file) => file.format))],
+          },
+        });
         return;
       }
-      await openSession(fs);
+      await offerForeignImports(await openSession(fs));
     };
 
     /** Opens a location unless it is already open (then it is just activated). */
@@ -334,21 +397,23 @@ export function createAppStore(platform: AppPlatform) {
           const [picked] = await platform.files.pickFiles({ accept: IMPORT_ACCEPT });
           if (!picked) return;
           const detected = detectFormat(picked.bytes);
-          if (detected.kind !== 'postman-collection') {
-            throw new Error(
-              detected.kind === 'rejected' || detected.kind === 'unknown'
-                ? detected.message
-                : 'Choose a Postman collection (v2.1 or v2.0).',
-            );
+          if (detected.kind === 'rejected' || detected.kind === 'unknown') {
+            throw new Error(detected.message);
           }
-          const info = detected.data['info'];
+          // An Apidog project's APIs are imported as collections, so they count as one.
+          const isCollection =
+            detected.kind === 'postman-collection' ||
+            (detected.kind === 'apidog' &&
+              detected.variant === 'project' &&
+              countApidogApis(detected.data) > 0);
+          const info = isCollection ? detected.data['info'] : undefined;
           const name =
             (typeof info === 'object' &&
             info !== null &&
             typeof (info as { name?: unknown }).name === 'string'
-              ? (info as { name: string }).name
+              ? (info as { name: string }).name.trim()
               : '') ||
-            picked.name.replace(/\.(postman_collection\.)?json$/i, '') ||
+            fileStem(picked.name) ||
             'Imported project';
           let location: ProjectLocation | null;
           if (platform.capabilities?.projectFolders !== 'none') {
@@ -359,8 +424,10 @@ export function createAppStore(platform: AppPlatform) {
             throw new Error('This browser cannot store projects.');
           }
           if (!location) return;
-          // No starter collection: the import itself becomes the project's only collection.
+          // Collections (a Postman collection, an Apidog project's APIs) become the project's
+          // collections; environments, globals and cURL requests need one to sit next to (or in).
           const fs = await platform.openProjectFs(location);
+          if (!isCollection && !(await isPigeonProject(fs))) await initializeProject(fs, name);
           await openSession(fs);
           set({ pendingImport: [picked] });
         }),
@@ -418,7 +485,7 @@ export function createAppStore(platform: AppPlatform) {
           if (!pending) return;
           const trimmed = name.trim() || pending.suggestedName || 'Untitled project';
           await initializeProject(pending.fs, trimmed);
-          await openSession(pending.fs);
+          await offerForeignImports(await openSession(pending.fs));
         }),
 
       cancelInit: () => set({ pendingInit: null }),

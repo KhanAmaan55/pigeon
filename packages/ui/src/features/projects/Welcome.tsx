@@ -125,13 +125,14 @@ export function Welcome() {
             </Button>
           )}
           <Button
-            data-testid="import-postman-file"
+            data-testid="import-file"
+            title="A Postman collection, environment or globals file, Apidog or Echo API environments, or a cURL command, in a new project"
             disabled={busy}
             onClick={() => void importIntoNewProject()}
             icon={<FileInput aria-hidden />}
             className="w-full"
           >
-            Import Postman file…
+            Import collection/env file…
           </Button>
           {canUseWorkspaces && (
             <Button

@@ -27,6 +27,13 @@ export function InitProjectDialog() {
           {pending ? locationLabel(pending.location) : ''} has no Postman collection or environment
           files. Pigeon will add one collection file,{' '}
           <code>&lt;name&gt;.postman_collection.json</code>. Other files are left alone.
+          {pending && pending.foreignFormats.length > 0 && (
+            <span data-testid="init-project-foreign">
+              {' '}
+              It also has {listFormats(pending.foreignFormats)}: what Pigeon can import from them
+              (APIs, environments) is offered next, as Postman files.
+            </span>
+          )}
         </DialogDescription>
         {pending && (
           // Keyed by the folder, so the name starts from its suggestion for each new folder.
@@ -40,6 +47,14 @@ export function InitProjectDialog() {
       </DialogContent>
     </Dialog>
   );
+}
+
+/** "an Apidog environment export and an Echo API project export". */
+function listFormats(formats: readonly string[]): string {
+  const named = formats.map((format) => `${/^[aeiou]/i.test(format) ? 'an' : 'a'} ${format}`);
+  return named.length > 1
+    ? `${named.slice(0, -1).join(', ')} and ${named[named.length - 1]}`
+    : (named[0] ?? '');
 }
 
 function InitForm({

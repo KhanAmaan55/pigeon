@@ -1891,7 +1891,7 @@ describe('Postman collection import', () => {
     expect(await fs.exists('auth-types.postman_collection.json')).toBe(false);
   });
 
-  it('Welcome → Import Postman file creates a project named after the collection', async () => {
+  it('Welcome → Import collection/env file creates a project named after the collection', async () => {
     const platform = createMemoryPlatform({ os: 'macos' });
     namedFolders(platform);
     platform.files.queuePick([
@@ -1899,7 +1899,7 @@ describe('Postman collection import', () => {
     ]);
     render(<PigeonApp platform={platform} />);
     const user = userEvent.setup();
-    await user.click(screen.getByTestId('import-postman-file'));
+    await user.click(screen.getByTestId('import-file'));
     const dialog = await screen.findByTestId('import-dialog');
     expect(screen.getByTestId('project-tab').textContent).toContain('Legacy v2.0');
     expect((await within(dialog).findByTestId('import-format')).textContent).toBe(
@@ -1913,6 +1913,149 @@ describe('Postman collection import', () => {
       'legacy-v2-0.postman_collection.json',
     ]);
     expect(names().filter((name) => name === 'Legacy v2.0')).toHaveLength(1);
+  });
+
+  const fixture = (path: string) =>
+    readFile(join(import.meta.dirname, '../../fixtures', path)).then(
+      (buffer) => new Uint8Array(buffer),
+    );
+  const environmentFiles = async (fs: MemoryFs) =>
+    (await fs.list(''))
+      .map((entry) => entry.path)
+      .filter((path) => path.endsWith('.postman_environment.json'));
+
+  it('Welcome → Import collection/env file takes Apidog environments too', async () => {
+    const platform = createMemoryPlatform({ os: 'macos' });
+    namedFolders(platform);
+    platform.files.queuePick([
+      {
+        name: 'Staging.apidog.json',
+        bytes: await fixture('apidog/environment-export.apidog.json'),
+      },
+    ]);
+    render(<PigeonApp platform={platform} />);
+    const user = userEvent.setup();
+    expect(screen.getByTestId('import-file').textContent).toBe('Import collection/env file…');
+    await user.click(screen.getByTestId('import-file'));
+    const dialog = await screen.findByTestId('import-dialog');
+    // Named after the file; environments need a collection beside them: the starter one.
+    expect(screen.getByTestId('project-tab').textContent).toContain('Staging');
+    expect((await within(dialog).findByTestId('import-format')).textContent).toBe(
+      'Detected: Apidog environment export',
+    );
+    await user.click(within(dialog).getByTestId('import-write'));
+    await waitFor(() => expect(screen.queryByTestId('import-dialog')).toBeNull());
+    const fs = (await platform.openProjectFs({ kind: 'memory', id: 'Staging' })) as MemoryFs;
+    expect((await fs.list('')).map((entry) => entry.path)).toContain(
+      'staging.postman_collection.json',
+    );
+    expect((await environmentFiles(fs)).length).toBeGreaterThan(0);
+  });
+
+  it('Welcome → Import collection/env file brings an Apidog project’s APIs in as collections', async () => {
+    const platform = createMemoryPlatform({ os: 'macos' });
+    namedFolders(platform);
+    platform.files.queuePick([
+      { name: 'pets-apidog.json', bytes: await fixture('apidog/apis-project.apidog.json') },
+    ]);
+    render(<PigeonApp platform={platform} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('import-file'));
+    const dialog = await screen.findByTestId('import-dialog');
+    // Named after the Apidog project; no starter collection: its modules are the collections.
+    expect(screen.getByTestId('project-tab').textContent).toContain('Example Team');
+    expect(
+      within(dialog)
+        .getAllByTestId('import-format')
+        .map((format) => format.textContent),
+    ).toEqual([
+      'Detected: Apidog project export (format 1.2.0)',
+      'Detected: Apidog project export (format 1.2.0)',
+    ]);
+    await user.click(within(dialog).getByTestId('import-write'));
+    await waitFor(() => expect(screen.queryByTestId('import-dialog')).toBeNull());
+    const fs = (await platform.openProjectFs({ kind: 'memory', id: 'Example Team' })) as MemoryFs;
+    expect(
+      (await fs.list(''))
+        .map((entry) => entry.path)
+        .filter((path) => path.endsWith('.postman_collection.json'))
+        .sort(),
+    ).toEqual(['pet-store-api.postman_collection.json', 'status-api.postman_collection.json']);
+    expect(await screen.findByText('Pet Store API')).toBeTruthy();
+  });
+
+  it('offers the Apidog and Echo API exports of an opened folder for import, once', async () => {
+    const { platform, fs } = await fixturePlatform();
+    await fs.writeFileAtomic(
+      'apidog-environments.json',
+      await fixture('apidog/environment-export.apidog.json'),
+    );
+    await fs.writeFileAtomic('echo.json', await fixture('echoapi/airport-gap.echoapi.json'));
+    const before = await environmentFiles(fs);
+    const first = render(<PigeonApp platform={platform} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('open-folder'));
+    const dialog = await screen.findByTestId('import-dialog');
+    // One row per environment or globals, each naming its file's format.
+    expect([
+      ...new Set(
+        within(dialog)
+          .getAllByTestId('import-format')
+          .map((format) => format.textContent),
+      ),
+    ]).toEqual(['Detected: Apidog environment export', 'Detected: Echo API project export']);
+    await user.click(within(dialog).getByTestId('import-write'));
+    await waitFor(() => expect(screen.queryByTestId('import-dialog')).toBeNull());
+    // Written as Postman environment files next to the exports, which stay as they were.
+    expect((await environmentFiles(fs)).length).toBeGreaterThan(before.length);
+    expect(await fs.exists('apidog-environments.json')).toBe(true);
+
+    // Opening the folder again offers nothing: the environments are in the project now.
+    first.unmount();
+    render(<PigeonApp platform={platform} />);
+    await waitFor(() => expect(screen.getByTestId('explorer')).toBeTruthy());
+    await user.click(screen.getByTestId('close-project'));
+    await user.click(await screen.findByTestId('open-folder'));
+    await screen.findByTestId('explorer');
+    expect(screen.queryByTestId('import-dialog')).toBeNull();
+  });
+
+  it('does not offer an export again after the import was cancelled', async () => {
+    const { platform, fs } = await fixturePlatform();
+    await fs.writeFileAtomic('envs.json', await fixture('apidog/environment-export.apidog.json'));
+    const first = render(<PigeonApp platform={platform} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('open-folder'));
+    await screen.findByTestId('import-dialog');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('import-dialog')).toBeNull());
+    first.unmount();
+
+    render(<PigeonApp platform={platform} />);
+    await waitFor(() => expect(screen.getByTestId('explorer')).toBeTruthy());
+    await user.click(screen.getByTestId('close-project'));
+    await user.click(await screen.findByTestId('open-folder'));
+    await screen.findByTestId('explorer');
+    expect(screen.queryByTestId('import-dialog')).toBeNull();
+  });
+
+  it('starts a project in a folder holding only an Apidog export, then offers it', async () => {
+    const platform = createMemoryPlatform({ os: 'macos' });
+    const fs = new MemoryFs({ id: 'apidog-only' });
+    await fs.writeFileAtomic('envs.json', await fixture('apidog/environment-export.apidog.json'));
+    platform.projects.pickResult = platform.projects.add(fs);
+    render(<PigeonApp platform={platform} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('open-folder'));
+    const init = await screen.findByTestId('init-project-dialog');
+    expect(within(init).getByTestId('init-project-foreign').textContent).toContain(
+      'an Apidog environment export',
+    );
+    await user.click(within(init).getByTestId('init-project-confirm'));
+    const dialog = await screen.findByTestId('import-dialog');
+    await user.click(within(dialog).getByTestId('import-write'));
+    await waitFor(() => expect(screen.queryByTestId('import-dialog')).toBeNull());
+    expect((await environmentFiles(fs)).length).toBeGreaterThan(0);
   });
 });
 
