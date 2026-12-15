@@ -6,7 +6,7 @@ Pigeon is a lightweight, **local-first** API client, and an alternative to Postm
 
 - No sign-in, no cloud account, no Pigeon backend.
 - A project is a folder of plain **Postman files** (one `*.postman_collection.json` per collection, plus environment and globals files) that you version with your own Git tooling. A folder exported from Postman opens as it is.
-- Postman Collection v2.1 and v2.0, Postman environments and globals; Apidog and Echo API environment import; cURL import and code snippets.
+- Postman Collection v2.1 and v2.0, Postman environments and globals; Apidog project (APIs and environments) and Echo API environment import; cURL import and code snippets.
 - Two save levels: **Save** (local app state only) and **Save for Commit** (write project files; you review the diff and commit yourself).
 
 Details: [product.md](product.md).

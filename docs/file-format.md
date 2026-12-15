@@ -26,6 +26,8 @@ Pigeon reads and writes only files at the **top level** of the project folder en
 
 Postman files saved under **other names** (`TravelVIP.original.postman.json`, `Api Staging Env.postman.json`) are found by content: any other top-level, non-hidden `.json` file is read and counts when it carries Postman's own markers, a `getpostman.com` collection schema in `info.schema`, or `"_postman_variable_scope": "environment"` / `"globals"`. Such a file keeps its name: edits and renames are written back to it (its file key is the whole file name, §1.2). Top-level JSON files without those markers (`package.json`, …) are only read (and hashed, to notice changes), never modified or deleted, and never reported as problems.
 
+**Exports of other API tools** (Apidog environment and project exports, Echo API project exports) at the top level are recognised by content too, but Pigeon can't keep them in their own format. Opening the folder offers what can be imported from them in the import preview (an Apidog project's APIs as collections; environments and globals), which writes them as Postman collection, environment and globals files next to them; the exports themselves are never modified. Each version of a file is offered once (its content hash is remembered per project in local state), and collections and environments the project already has, by name, are not offered again. A folder holding only such exports gets the "start a project here?" prompt first, which names them.
+
 Anything else (subfolders, hidden files, READMEs, `.gitignore`) is ignored, never modified, never deleted.
 
 ### 1.2 Identity
@@ -122,7 +124,7 @@ A Postman Collection v2.1, produced by `exportCollection(collection, { projectFi
 	"_postman_variable_scope": "environment"
 }
 ```
-Volatile Postman keys `_postman_exported_at` and `_postman_exported_using` are not written to project files (re-added on export). Globals use the same shape with `"_postman_variable_scope": "globals"`; Pigeon creates `globals.postman_globals.json` and keeps the name of a globals file it found.
+Volatile Postman keys `_postman_exported_at` and `_postman_exported_using` are not written, to project files or exports. Globals use the same shape with `"_postman_variable_scope": "globals"`; Pigeon creates `globals.postman_globals.json` and keeps the name of a globals file it found.
 
 ### 2.3 Comparison config (`_pigeon.compare`)
 ```json

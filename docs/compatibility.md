@@ -32,6 +32,7 @@ The official v2.1 JSON Schema is vendored in `packages/fixtures/postman/schema/c
 | `info._postman_id` | `Collection.id` | `info._postman_id` | Full |
 | `info.name`, `description`, `version` | `name`, `description`, `version` | `info` | Full |
 | `info.schema` | — (fixed) | written as v2.1 URL | Full |
+| `info._exporter_id`, `info._collection_link` (Postman account bookkeeping) | — | left out on import; kept in a file read in place from an opened folder | Dropped (import) |
 | `item[]` with `item` (item-group) | `Folder` | item group in `item[]` | Full (any depth) |
 | `item[]` with `request` | `Request` | item in `item[]` | Full |
 | `item.id` | `id` | `id` | Full (generated when missing) |
@@ -82,6 +83,9 @@ Round-trip `import → Save for Commit → export` must be **semantically equal*
 7. Form-data/binary absolute file paths inside the project folder rewritten to project-relative on import (warning listed).
 8. Examples come back in file-key order: a project stores no example order (`response[]` is compared as a set).
 9. File form-data rows: an empty `value` is the same as none (exports omit it, like Postman).
+10. Postman account keys (`info._exporter_id`, `info._collection_link`) are left out of imported collections: neither Pigeon nor a re-import into Postman needs them. A collection read in place from an opened folder keeps them.
+
+Pigeon adds no Postman key a file doesn't need: `info.schema` (what makes the file a Postman collection), `info._postman_id` and item / example `id`s (the identities Pigeon keys drafts, history and baselines on, and that Postman matches on re-import), and `_postman_variable_scope` (what tells an environment from globals) are the only ones it writes itself.
 
 The compatibility test suite asserts `normalize(export(import(x))) deepEquals normalize(x)` for every fixture.
 
@@ -157,7 +161,7 @@ Postman environment export:
 | `values[].enabled` | `enabled` | missing → `true` |
 | `values[].description` | `description` | if present |
 | `_postman_variable_scope` | — | `environment` / `globals` used for detection |
-| `_postman_exported_*` | dropped in project files | regenerated on export (`_postman_exported_using: "Pigeon/<version>"`) |
+| `_postman_exported_*` | dropped | not written, in project files or exports (Postman doesn't need them) |
 | unknown keys | `extra` | preserved |
 
 Globals (`*.postman_globals.json`, `_postman_variable_scope: "globals"`) map to project `globals`. Pigeon has **no cross-project globals** (project isolation); importing globals targets the current project.
@@ -189,9 +193,29 @@ Mapping (`formats/src/apidog/environments.ts`):
 | `globalVariables[].variables` (only empty lists observed) | project globals, same variable mapping |
 | `parameters` (non-empty), WebSocket/Socket.IO base URLs, registration centers, non-default proxy settings, unknown `type`, unknown environment or variable fields | not imported; listed in the import report |
 | `id`, `visibility`, `ordering`, `tags`, `projectType`, `servers`, `moduleSettings` | used for naming only or ignored (Apidog bookkeeping) |
-| project APIs, docs, schemas, scripts (`apiCollection`, …) | not imported; the report says to export them as OpenAPI or Postman |
+| project HTTP APIs (`apiCollection`) | collections: see the API mapping below |
+| docs, schemas, socket / WebSocket / Socket.IO APIs, MCP clients, common scripts, custom functions | not imported; listed in the import report |
 
-A base URL variable whose name is already used by an exported variable is not added (reported). Detection is structural: `$schema.app === "apidog"` or `apidogProject` (project export), or `environments` whose entries have `variables` plus `baseUrl`/`baseUrls` next to a `servers` list (environment export). Project exports without environments or global variables are rejected with a hint to export the APIs as OpenAPI or Postman.
+A base URL variable whose name is already used by an exported variable is not added (reported). Detection is structural: `$schema.app === "apidog"` or `apidogProject` (project export), or `environments` whose entries have `variables` plus `baseUrl`/`baseUrls` next to a `servers` list (environment export). Project exports with no HTTP APIs, environments or global variables are rejected.
+
+**APIs** (`formats/src/apidog/project.ts`). Observed from a real project export with 15 HTTP APIs in 5 groups (sanitized structure in `apis-project.apidog.json`, extended with the body, auth and example kinds Apidog writes). `apiCollection` holds one `Root` group per module (`moduleId`); groups hold `{ name, id, auth, description, preProcessors, postProcessors, items }`, APIs are `{ name, api: { method, path, parameters: { path, query, header, cookie }, auth, requestBody: { type, parameters, example? }, responses, responseExamples, cases, preProcessors, postProcessors, description, type: "http" } }`. Each module becomes a Postman v2.1 collection that the Postman importer then reads (§B.1), so everything Pigeon does with Postman collections applies:
+
+| Apidog | Pigeon |
+|---|---|
+| module (`moduleSettings[]` `name`, `description`) with at least one HTTP API | a collection with that name (else the project's `info.name`) |
+| group | folder (description, auth and scripts kept) |
+| API `method` + `path` | request; URL `{{<base URL variable>}}/path`. Paths that are already absolute or start with `{{…}}` are kept |
+| `{name}` path parameter | `:name`; value from the parameter's `example`, else `{{name}}` when a variable has that name |
+| `query` / `header` parameters | query / headers; `enable: false` → disabled; value from `example`, else the API's debug case (`cases[]` `DEBUG_CASE`) |
+| `cookie` parameters | one `Cookie` header |
+| `requestBody.type` `none` / `application/x-www-form-urlencoded` / `multipart/form-data` / `application/json`, XML, text / binary | none / URL-encoded / form-data (file fields kept, files not) / raw with its language / file (reported) |
+| `auth` `{}` / `noauth` / Postman-shaped (`bearer`, `basic`, `apikey`, …) | inherit / no auth / the same auth; other kinds reported |
+| enabled `customScript` pre- / post-processors | pre-request / test scripts (Apidog runs the same `pm` API) |
+| other processors (extractors, assertions, database operations, …), test cases, mocks, security schemes, non-HTTP APIs | not imported; listed in the import report |
+| `responseExamples` | saved examples, with the code of the response they belong to |
+| module `moduleVariables` (`initialValue`) | collection variables; values of names that look like secrets are left out (reported) |
+
+The base URL variable: `baseUrl` when the file's environments have base URLs (renaming it in the import dialog renames it in the request URLs too); else a variable named like one (`base_url`, `baseUrl`) when the export has it; else `baseUrl`, with a report line asking to set it.
 
 Fallback: an Apidog-looking file that does not match shows "Unrecognized Apidog export. Export environments from Apidog in Postman format, or share a sample to add support."
 
@@ -232,7 +256,7 @@ Detection is structural: `global.envs` whose entries have `env_id` and `env_var_
 |---|---|---|---|---|
 | Postman v2.1 | import + export | import + export | import + export | MVP, Confirmed/Observed |
 | Postman v2.0 | import | — | — | MVP |
-| Apidog | via Postman/OpenAPI export (not Pigeon's concern) | import (environment and project exports) | import (project export) | Observed (format 1.2.0) |
+| Apidog | import (project export: HTTP APIs) | import (environment and project exports) | import (project export) | Observed (format 1.2.0) |
 | Echo API | via Postman export | import (project export; or via Postman export) | import (project export) | Observed |
 | cURL command | one request (import); snippet out | — | — | Later, Observed |
 

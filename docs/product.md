@@ -100,7 +100,7 @@ Pigeon runs as a desktop app (macOS, Windows, Linux) and as a static web app. Bo
 - Script execution sandbox (pre-request and test scripts, `pm.*` subset) and test results.
 - Cookie jar and cookie manager (desktop full; web limited).
 - More auth: Digest, AWS SigV4, OAuth 2.0.
-- Apidog and Echo API environment importers (fixture-driven).
+- Apidog and Echo API environment importers, and Apidog project APIs (fixture-driven).
 - cURL import, code snippet generation.
 - Local request history.
 - Optional self-hostable CORS proxy for the web version.

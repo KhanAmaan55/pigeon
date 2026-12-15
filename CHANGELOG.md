@@ -6,6 +6,22 @@ All notable changes to Pigeon are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Apidog project exports bring their APIs in: each module becomes a collection, with its
+  folders, requests (URL, query, headers, path parameters, body, auth), test scripts, saved
+  examples and module variables. Not imported parts are listed in the import preview.
+- Welcome → **Import collection/env file…** (was "Import Postman file…") also takes Apidog and
+  Echo API exports and cURL commands.
+- Opening a folder that holds Apidog or Echo API exports offers their APIs and environments for
+  import, once per version of the file.
+
+### Changed
+
+- Imported collections leave out Postman's account keys (`_exporter_id`, `_collection_link`);
+  files in an opened folder keep them. Environment and globals exports no longer carry
+  `_postman_exported_at` / `_postman_exported_using`.
+
 ## [1.0.0] - 2026-12-14
 
 First public release.
