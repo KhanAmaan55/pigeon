@@ -545,7 +545,9 @@ The desktop app data folder:
 
 Uninstalling Pigeon leaves this folder, your keychain entries and your project folders in
 place; delete the folder (and **Settings → Project → Forget all secrets** first) for a clean
-start. Pigeon has no telemetry and makes no network requests other than the ones you send.
+start. Pigeon has no telemetry. Besides the requests you send, the only network request is the
+desktop app's update check: at most once a day it asks GitHub for the latest release, and
+nothing about you or your projects is sent. Turn it off in Settings → About → Updates.
 
 ## What Pigeon does not do (yet)
 
