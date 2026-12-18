@@ -86,7 +86,11 @@ export function SettingsView() {
   const [active, setActive] = useState(shownCategory);
   const idPrefix = useId();
   useEffect(() => {
-    const show = (event: Event) => setActive((event as CustomEvent<string>).detail);
+    // Asked for a category (a command, a link): show it, not the results of an old search.
+    const show = (event: Event) => {
+      setActive((event as CustomEvent<string>).detail);
+      setQuery('');
+    };
     window.addEventListener(CATEGORY_EVENT, show);
     return () => window.removeEventListener(CATEGORY_EVENT, show);
   }, []);
@@ -284,7 +288,7 @@ export function SettingsView() {
           : category.settings.filter((setting) =>
               setting.matches
                 ? setting.matches(needle)
-                : `${category.title} ${searchText(setting)}`.includes(needle),
+                : `${category.title.toLowerCase()} ${searchText(setting)}`.includes(needle),
             ),
     }))
     .filter((category) => category.settings.length > 0);
