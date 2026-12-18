@@ -2,7 +2,7 @@ import type { KeyValue } from '@pigeon/core';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import type { KeyValueTableProps } from '../src/components/KeyValueTable';
 import { KeyValueTable, parseBulkText, rowsToBulkText } from '../src/components/KeyValueTable';
@@ -219,5 +219,63 @@ describe('bulk text', () => {
       { key: 'a', value: 'y', description: 'second' },
       { key: 'b', value: 'z' },
     ]);
+  });
+});
+
+describe('column widths', () => {
+  // jsdom has no layout: the table is 1000px, with enabled 48 + Key 400 + Value 520 + actions 32.
+  const widths: Record<string, number> = { key: 400, value: 520 };
+  let restore: (() => void) | undefined;
+  beforeEach(() => {
+    localStorage.clear();
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
+    Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
+      configurable: true,
+      get(this: HTMLElement) {
+        if (this.tagName === 'TABLE') return 1000;
+        const id = this.dataset['col'] ?? '';
+        // A resized column is as wide as its <col>; the last takes what's left.
+        const sized = document.querySelector<HTMLElement>(`col[data-col="${id}"]`)?.style.width;
+        const key = document.querySelector<HTMLElement>('col[data-col="key"]')?.style.width;
+        if (sized) return Number.parseFloat(sized) * 10;
+        if (id === 'value' && key) return 920 - Number.parseFloat(key) * 10;
+        return widths[id] ?? 0;
+      },
+    });
+    restore = () => {
+      if (original) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', original);
+    };
+  });
+  afterEach(() => restore?.());
+
+  const keyCol = () => document.querySelector<HTMLElement>('col[data-col="key"]')!;
+  const resizer = () => screen.getByRole('separator', { name: 'Resize Key column' });
+
+  it('resizes from the header edge, remembers it per table, and resets on double-click', () => {
+    renderTable([{ key: 'a', value: 'b' }]);
+    // The last column takes what's left: only Key has an edge to drag.
+    expect(screen.getAllByTestId('kv-column-resizer')).toHaveLength(1);
+    expect(keyCol().style.width).toBe('');
+
+    fireEvent.keyDown(resizer(), { key: 'ArrowRight' });
+    expect(keyCol().style.width).toBe('42.4%');
+    cleanup();
+    renderTable([]);
+    expect(keyCol().style.width).toBe('42.4%');
+
+    fireEvent.doubleClick(resizer());
+    expect(keyCol().style.width).toBe('');
+    cleanup();
+    renderTable([]);
+    expect(keyCol().style.width).toBe('');
+  });
+
+  it('keeps the last column at least its minimum width', () => {
+    renderTable([]);
+    for (let i = 0; i < 30; i++) fireEvent.keyDown(resizer(), { key: 'ArrowRight' });
+    // 100% − 8% for the fixed columns − 8% (80px) left for Value.
+    expect(Number.parseFloat(keyCol().style.width)).toBeCloseTo(84);
+    for (let i = 0; i < 60; i++) fireEvent.keyDown(resizer(), { key: 'ArrowLeft' });
+    expect(Number.parseFloat(keyCol().style.width)).toBeCloseTo(8);
   });
 });

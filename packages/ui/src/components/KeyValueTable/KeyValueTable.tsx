@@ -1,6 +1,6 @@
 import type { KeyValue } from '@pigeon/core';
 import { GripVertical, ListTree, Text, Trash2 } from 'lucide-react';
-import type { ClipboardEvent, DragEvent, KeyboardEvent, ReactNode } from 'react';
+import type { ClipboardEvent, DragEvent, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 import { Checkbox, Textarea } from '../ui';
@@ -14,6 +14,7 @@ import {
   withDescription,
   withValue,
 } from './bulk';
+import { useColumnWidths } from './columns';
 
 /** A column after Value, e.g. form-data's part content type. */
 export interface KeyValueColumn<T extends KeyValue> {
@@ -97,6 +98,35 @@ export function KeyValueTable<T extends KeyValue = KeyValue>({
   const [dropAt, setDropAt] = useState<number | null>(null);
   const tableRef = useRef<HTMLTableElement>(null);
   const focusHandle = useRef<number | null>(null);
+  // Resizable columns, in order; the last takes what the others leave.
+  const columnIds = [
+    'key',
+    'value',
+    ...extraColumns.map((column) => `extra:${column.id}`),
+    ...(showDescription ? ['description'] : []),
+  ];
+  const columns = useColumnWidths(label, columnIds);
+  const columnNames: Record<string, string> = {
+    key: 'Key',
+    value: valueHeader,
+    description: 'Description',
+    ...Object.fromEntries(extraColumns.map((column) => [`extra:${column.id}`, column.header])),
+  };
+  /** The drag handle on a column's right edge (all but the last resizable column). */
+  const resizer = (id: string) => {
+    const index = columnIds.indexOf(id);
+    if (index < 0 || index >= columnIds.length - 1) return null;
+    return (
+      <ColumnResizer
+        name={columnNames[id] ?? id}
+        onBegin={() => tableRef.current && columns.begin(tableRef.current)}
+        onMove={(deltaPx) => columns.move(index, deltaPx)}
+        onEnd={columns.end}
+        onReset={columns.reset}
+      />
+    );
+  };
+  const thClass = 'relative pb-1.5 pl-2.5 font-medium';
 
   useEffect(() => {
     if (focusHandle.current === null) return;
@@ -219,6 +249,19 @@ export function KeyValueTable<T extends KeyValue = KeyValue>({
     <div data-testid={testId} className="flex min-h-0 flex-col">
       {toolbar}
       <table ref={tableRef} aria-label={label} className="w-full table-fixed border-collapse">
+        <colgroup>
+          {!fixedKeys && <col />}
+          {columnIds.map((id) => (
+            <col
+              key={id}
+              data-col={id}
+              style={
+                columns.widths?.[id] !== undefined ? { width: `${columns.widths[id]}%` } : undefined
+              }
+            />
+          ))}
+          {!fixedKeys && <col />}
+        </colgroup>
         <thead>
           <tr className="border-b border-border text-left text-xs font-medium text-fg-muted">
             {!fixedKeys && (
@@ -226,20 +269,32 @@ export function KeyValueTable<T extends KeyValue = KeyValue>({
                 <span className="sr-only">Enabled</span>
               </th>
             )}
-            <th className="pb-1.5 pl-2.5 font-medium">Key</th>
-            <th className="pb-1.5 pl-2.5 font-medium" title={valueHeaderTitle}>
+            <th data-col="key" className={thClass}>
+              Key
+              {resizer('key')}
+            </th>
+            <th data-col="value" className={thClass} title={valueHeaderTitle}>
               {valueHeader}
+              {resizer('value')}
             </th>
             {extraColumns.map((column) => (
               <th
                 key={column.id}
-                className="w-40 pb-1.5 pl-2.5 font-medium"
+                data-col={`extra:${column.id}`}
+                // Until resized, extra columns keep a fixed width.
+                className={`${thClass} ${columns.widths ? '' : 'w-40'}`}
                 title={column.headerTitle}
               >
                 {column.header}
+                {resizer(`extra:${column.id}`)}
               </th>
             ))}
-            {showDescription && <th className="pb-1.5 pl-2.5 font-medium">Description</th>}
+            {showDescription && (
+              <th data-col="description" className={thClass}>
+                Description
+                {resizer('description')}
+              </th>
+            )}
             {!fixedKeys && (
               <th className="w-8 pb-1.5">
                 <span className="sr-only">Actions</span>
@@ -387,6 +442,78 @@ export function KeyValueTable<T extends KeyValue = KeyValue>({
           })}
         </tbody>
       </table>
+    </div>
+  );
+}
+
+/** Keyboard steps of a column resize. */
+const RESIZE_STEP_PX = 24;
+
+/**
+ * The edge between two column headers: drag (or ←/→ when focused) to resize, double-click to
+ * reset every column.
+ */
+function ColumnResizer({
+  name,
+  onBegin,
+  onMove,
+  onEnd,
+  onReset,
+}: {
+  name: string;
+  onBegin: () => void;
+  onMove: (deltaPx: number) => void;
+  onEnd: () => void;
+  onReset: () => void;
+}) {
+  const startX = useRef<number | null>(null);
+  const stop = (event: PointerEvent<HTMLDivElement>) => {
+    if (startX.current === null) return;
+    startX.current = null;
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    document.body.style.removeProperty('cursor');
+    onEnd();
+  };
+  return (
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={`Resize ${name} column`}
+      tabIndex={0}
+      data-testid="kv-column-resizer"
+      title="Drag to resize · double-click to reset"
+      onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        startX.current = event.clientX;
+        document.body.style.cursor = 'col-resize';
+        onBegin();
+      }}
+      onPointerMove={(event) => {
+        if (startX.current !== null) onMove(event.clientX - startX.current);
+      }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onDoubleClick={onReset}
+      onKeyDown={(event) => {
+        const step =
+          event.key === 'ArrowLeft'
+            ? -RESIZE_STEP_PX
+            : event.key === 'ArrowRight'
+              ? RESIZE_STEP_PX
+              : 0;
+        if (step === 0) return;
+        event.preventDefault();
+        onBegin();
+        onMove(step);
+        onEnd();
+      }}
+      className="group/resizer absolute top-0 -right-1.5 bottom-0 z-10 flex w-3 cursor-col-resize justify-center outline-none"
+    >
+      <span className="h-full w-px bg-border opacity-0 transition-opacity group-hover/resizer:bg-accent group-hover/resizer:opacity-100 group-focus-visible/resizer:bg-accent group-focus-visible/resizer:opacity-100 group-active/resizer:bg-accent group-active/resizer:opacity-100" />
     </div>
   );
 }
