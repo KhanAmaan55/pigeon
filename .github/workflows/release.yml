@@ -127,12 +127,45 @@ jobs:
           Set-Content -Path (Join-Path $env:RUNNER_TEMP 'tauri.signing.json') -Value $config
           "SIGNING_ARGS=--config $env:RUNNER_TEMP\tauri.signing.json" | Out-File -Append $env:GITHUB_ENV
 
+      # In-app updates: with the update key (a Tauri updater key, not a code-signing
+      # certificate), the build signs an update file per platform and carries the public key and
+      # feed URL, so installed apps can verify and install later releases. Without it the build
+      # works as before but can't update itself (docs/release-checklist.md §2).
+      - name: Updater key
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_UPDATER_PUBKEY: ${{ vars.TAURI_UPDATER_PUBKEY }}
+        run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] || [ -z "$TAURI_UPDATER_PUBKEY" ]; then
+            echo "::warning::The update key is not set (secret TAURI_SIGNING_PRIVATE_KEY, variable TAURI_UPDATER_PUBKEY): this build can't update itself."
+            exit 0
+          fi
+          config=$(node -e '
+            const { join } = require("node:path");
+            const file = join(process.env.RUNNER_TEMP, "tauri.updater.json");
+            require("node:fs").writeFileSync(file, JSON.stringify({
+              bundle: { createUpdaterArtifacts: true },
+              plugins: {
+                updater: {
+                  pubkey: process.env.TAURI_UPDATER_PUBKEY.trim(),
+                  endpoints: [`https://github.com/${process.env.GITHUB_REPOSITORY}/releases/latest/download/latest.json`],
+                  windows: { installMode: "passive" },
+                },
+              },
+            }));
+            console.log(file);
+          ')
+          echo "UPDATER_ARGS=--config $config" >> "$GITHUB_ENV"
+
       - name: tauri build
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           args=()
           if [ -n "${{ matrix.target }}" ]; then args+=(--target "${{ matrix.target }}"); fi
           # shellcheck disable=SC2086
-          pnpm --filter @pigeon/desktop tauri build "${args[@]}" ${SIGNING_ARGS:-}
+          pnpm --filter @pigeon/desktop tauri build "${args[@]}" ${SIGNING_ARGS:-} ${UPDATER_ARGS:-}
 
       # The smoke run (src/smoke.rs) on what users install, not only the build output.
       - name: Smoke test the built artifacts (macOS)
@@ -186,15 +219,26 @@ jobs:
             fi
             cp "${files[0]}" "release/$name"
           }
+          # Update files and their signatures, when the build had the update key.
+          updates() { # updates <matches...> <name>: copied when exactly one file matches
+            local name="${*: -1}" files=("${@:1:$#-1}")
+            if [ "${#files[@]}" -eq 1 ]; then cp "${files[0]}" "release/$name"; fi
+          }
           case "$RUNNER_OS" in
             macOS)
-              copy "$BUNDLE_DIR"/dmg/*.dmg Pigeon-macOS-universal.dmg ;;
+              copy "$BUNDLE_DIR"/dmg/*.dmg Pigeon-macOS-universal.dmg
+              updates "$BUNDLE_DIR"/macos/*.app.tar.gz Pigeon-macOS-universal.app.tar.gz
+              updates "$BUNDLE_DIR"/macos/*.app.tar.gz.sig Pigeon-macOS-universal.app.tar.gz.sig ;;
             Windows)
               copy "$BUNDLE_DIR"/nsis/*-setup.exe Pigeon-Windows-x64-setup.exe
-              copy "$BUNDLE_DIR"/msi/*.msi Pigeon-Windows-x64.msi ;;
+              copy "$BUNDLE_DIR"/msi/*.msi Pigeon-Windows-x64.msi
+              updates "$BUNDLE_DIR"/nsis/*-setup.exe.sig Pigeon-Windows-x64-setup.exe.sig
+              updates "$BUNDLE_DIR"/msi/*.msi.sig Pigeon-Windows-x64.msi.sig ;;
             Linux)
               copy "$BUNDLE_DIR"/appimage/*.AppImage Pigeon-Linux-x86_64.AppImage
-              copy "$BUNDLE_DIR"/deb/*.deb Pigeon-Linux-amd64.deb ;;
+              copy "$BUNDLE_DIR"/deb/*.deb Pigeon-Linux-amd64.deb
+              updates "$BUNDLE_DIR"/appimage/*.AppImage.sig Pigeon-Linux-x86_64.AppImage.sig
+              updates "$BUNDLE_DIR"/deb/*.deb.sig Pigeon-Linux-amd64.deb.sig ;;
           esac
           ls -l release
       - uses: actions/upload-artifact@v7
@@ -250,6 +294,8 @@ jobs:
             echo "::error::CHANGELOG.md has no section for $version"
             exit 1
           fi
+          # What's new, without the download table: the updater shows it before restarting.
+          cp notes.md changes.md
           base="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
           cat >> notes.md <<EOF
 
@@ -266,6 +312,8 @@ jobs:
           Verify downloads with \`SHA256SUMS\`.
           EOF
           cat notes.md
+      - name: Update feed
+        run: node scripts/updater-manifest.mjs release "${GITHUB_REF_NAME#v}" "$GITHUB_REF_NAME" changes.md
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
