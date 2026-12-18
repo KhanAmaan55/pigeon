@@ -4,13 +4,7 @@ import { HistoryView } from '../features/history/HistoryView';
 import { PendingChanges } from '../features/pending-changes/PendingChanges';
 import { RunnerSidebar } from '../features/runner/Runner';
 import { Welcome } from '../features/projects/Welcome';
-import { CorsProxySettings } from '../features/settings/CorsProxySettings';
-import { Diagnostics } from '../features/settings/Diagnostics';
-import { ExampleSettings } from '../features/settings/ExampleSettings';
-import { KeyboardSettings } from '../features/settings/Keyboard';
-import { RequestDefaults } from '../features/settings/RequestDefaults';
-import { ScriptSettings } from '../features/settings/ScriptSettings';
-import { SecretsSettings } from '../features/settings/SecretsSettings';
+import { SettingsView } from '../features/settings/SettingsView';
 import { useAppStore } from '../stores/AppStoreProvider';
 import type { SidebarView } from './views';
 import { SIDEBAR_VIEW_TITLES } from './views';
@@ -25,18 +19,10 @@ export function Sidebar({ view }: { view: SidebarView }) {
       className="flex h-full min-w-0 flex-col bg-surface"
     >
       <header className="font-round flex h-tabbar shrink-0 items-center px-4 text-xl font-semibold tracking-tight text-fg">
-        {SIDEBAR_VIEW_TITLES[view]}
+        <span className="truncate">{SIDEBAR_VIEW_TITLES[view]}</span>
       </header>
       {view === 'settings' ? (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <RequestDefaults />
-          <CorsProxySettings />
-          <ExampleSettings />
-          <SecretsSettings />
-          <ScriptSettings />
-          <KeyboardSettings />
-          <Diagnostics />
-        </div>
+        <SettingsView />
       ) : view === 'environments' ? (
         <EnvironmentsView />
       ) : view === 'history' ? (

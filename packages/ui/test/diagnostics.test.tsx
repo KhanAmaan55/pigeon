@@ -7,6 +7,7 @@ import { PreferencesProvider } from '../src/app/preferences';
 import { Sidebar } from '../src/app/Sidebar';
 import { StatusBar } from '../src/app/StatusBar';
 import { Diagnostics } from '../src/features/settings/Diagnostics';
+import { openSettingsCategory } from '../src/features/settings/SettingsView';
 
 afterEach(cleanup);
 
@@ -51,6 +52,7 @@ describe('Diagnostics', () => {
   });
 
   it('is the Settings sidebar view, and the status bar names the platform', () => {
+    openSettingsCategory('about');
     const platform = createMemoryPlatform({ os: 'macos' });
     render(
       <PlatformProvider platform={platform}>

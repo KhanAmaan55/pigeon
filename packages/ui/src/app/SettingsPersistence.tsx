@@ -3,7 +3,8 @@ import { DEFAULT_VOLATILE_HEADERS } from '@pigeon/core';
 import { useEffect, useRef } from 'react';
 
 import { usePlatform } from './PlatformProvider';
-import { usePreferencesStore } from './preferences';
+import type { TextSize } from './preferences';
+import { TEXT_SIZES, usePreferencesStore } from './preferences';
 import type { ThemePreference } from './theme';
 import { useTheme } from './theme';
 
@@ -17,6 +18,8 @@ export interface StoredPreferences {
   volatileHeaders?: string[];
   autoCompare?: boolean;
   recordHistory?: boolean;
+  checkForUpdates?: boolean;
+  textSize?: TextSize;
 }
 
 const THEMES: readonly ThemePreference[] = ['system', 'light', 'dark'];
@@ -46,12 +49,19 @@ export function SettingsPersistence() {
         if (typeof stored?.recordHistory === 'boolean' && preferences) {
           preferences.getState().setRecordHistory(stored.recordHistory);
         }
+        if (stored?.textSize && TEXT_SIZES.includes(stored.textSize) && preferences) {
+          preferences.getState().setTextSize(stored.textSize);
+        }
+        if (typeof stored?.checkForUpdates === 'boolean' && preferences) {
+          preferences.getState().setCheckForUpdates(stored.checkForUpdates);
+        }
         if (Array.isArray(stored?.volatileHeaders) && preferences) {
           preferences
             .getState()
             .setVolatileHeaders(stored.volatileHeaders.filter((h) => typeof h === 'string'));
         }
         loaded.current = true;
+        preferences?.getState().markLoaded();
       });
     return () => {
       cancelled = true;
@@ -68,12 +78,16 @@ export function SettingsPersistence() {
       const volatileHeaders = preferences?.getState().volatileHeaders;
       const autoCompare = preferences?.getState().autoCompare;
       const recordHistory = preferences?.getState().recordHistory;
+      const checkForUpdates = preferences?.getState().checkForUpdates;
+      const textSize = preferences?.getState().textSize;
       void appState
         .set<StoredPreferences>('app', PREFERENCES_KEY, {
           theme: preference,
           ...(execution ? { execution } : {}),
           ...(autoCompare === false ? { autoCompare } : {}),
           ...(recordHistory === false ? { recordHistory } : {}),
+          ...(checkForUpdates === false ? { checkForUpdates } : {}),
+          ...(textSize && textSize !== 'medium' ? { textSize } : {}),
           ...(volatileHeaders && volatileHeaders !== DEFAULT_VOLATILE_HEADERS
             ? { volatileHeaders: [...volatileHeaders] }
             : {}),
@@ -83,6 +97,17 @@ export function SettingsPersistence() {
     write();
     return preferences?.subscribe(write);
   }, [appState, preference, preferences]);
+
+  // The text size applies to the whole page: styles/index.css scales the type for it.
+  useEffect(() => {
+    const apply = () => {
+      const size = preferences?.getState().textSize ?? 'medium';
+      if (size === 'medium') delete document.documentElement.dataset['textSize'];
+      else document.documentElement.dataset['textSize'] = size;
+    };
+    apply();
+    return preferences?.subscribe(apply);
+  }, [preferences]);
 
   return null;
 }

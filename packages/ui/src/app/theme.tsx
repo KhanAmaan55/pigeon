@@ -77,3 +77,8 @@ export function useTheme(): ThemeContextValue {
   if (!value) throw new Error('useTheme must be used inside <ThemeProvider>');
   return value;
 }
+
+/** The theme, or null outside a `ThemeProvider` (feature tests). */
+export function useOptionalTheme(): ThemeContextValue | null {
+  return useContext(ThemeContext);
+}

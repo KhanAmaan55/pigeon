@@ -98,6 +98,7 @@ test('sidebar and response panel are resizable', async ({ page }) => {
 test('diagnostics panel shows web capabilities for this browser', async ({ page, browserName }) => {
   await page.goto('/');
   await page.getByTestId('activity-settings').click();
+  await page.getByRole('tab', { name: 'About' }).click();
 
   const panel = page.getByTestId('diagnostics-panel');
   await expect(panel).toBeVisible();

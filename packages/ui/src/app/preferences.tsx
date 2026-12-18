@@ -8,6 +8,16 @@ import { createStore, useStore } from 'zustand';
  * App preferences. Request defaults only for now (docs/api-execution.md §8: default timeout
  * 30 s, `0` = none); persisted by `SettingsPersistence`.
  */
+/** Settings → Appearance → Text size, smallest first; `medium` is the default scale. */
+export type TextSize = 'very-small' | 'small' | 'medium' | 'large' | 'very-large';
+export const TEXT_SIZES: readonly TextSize[] = [
+  'very-small',
+  'small',
+  'medium',
+  'large',
+  'very-large',
+];
+
 export interface PreferencesState {
   execution: ExecutionPreferences;
   setExecution: (patch: Partial<ExecutionPreferences>) => void;
@@ -20,6 +30,14 @@ export interface PreferencesState {
   /** Keep a local history of sends per project. */
   recordHistory: boolean;
   setRecordHistory: (recordHistory: boolean) => void;
+  textSize: TextSize;
+  setTextSize: (textSize: TextSize) => void;
+  /** Desktop: look for a new release at most once a day (Settings → About → Updates). */
+  checkForUpdates: boolean;
+  setCheckForUpdates: (checkForUpdates: boolean) => void;
+  /** The stored preferences have been applied (`SettingsPersistence`); false in feature tests. */
+  loaded: boolean;
+  markLoaded: () => void;
 }
 
 export type PreferencesStore = ReturnType<typeof createPreferencesStore>;
@@ -34,6 +52,12 @@ export function createPreferencesStore(initial: Partial<ExecutionPreferences> = 
     setAutoCompare: (autoCompare) => set({ autoCompare }),
     recordHistory: true,
     setRecordHistory: (recordHistory) => set({ recordHistory }),
+    textSize: 'medium',
+    setTextSize: (textSize) => set({ textSize }),
+    checkForUpdates: true,
+    setCheckForUpdates: (checkForUpdates) => set({ checkForUpdates }),
+    loaded: false,
+    markLoaded: () => set({ loaded: true }),
   }));
 }
 
