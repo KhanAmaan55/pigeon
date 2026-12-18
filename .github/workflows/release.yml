@@ -318,14 +318,21 @@ jobs:
           # Without the update key there is no new feed. Installed apps read the feed of the latest
           # published release, so this one carries the previous feed forward (it points at the
           # previous release's files): they then see no update instead of a failed check.
+          # A 404 means there is no earlier feed yet (nothing to keep); any other failure stops the
+          # release rather than publish one that would break update checks.
           if [ ! -f release/latest.json ]; then
-            if curl -fsSL -o release/latest.json \
-              "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json"; then
-              echo "::warning::No update key: carried the previous latest.json forward."
-            else
-              rm -f release/latest.json
-              echo "No earlier latest.json to carry forward."
-            fi
+            status=$(curl -sSL --retry 3 --retry-all-errors -o previous.json -w '%{http_code}' \
+              "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" || true)
+            case "$status" in
+              200)
+                mv previous.json release/latest.json
+                echo "::warning::No update key: carried the previous latest.json forward." ;;
+              404)
+                echo "No earlier latest.json to carry forward." ;;
+              *)
+                echo "::error::Could not read the previous latest.json (HTTP ${status:-none}); not publishing without it."
+                exit 1 ;;
+            esac
           fi
       - name: Create the draft release
         env:
