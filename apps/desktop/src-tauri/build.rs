@@ -32,6 +32,8 @@ fn main() {
             "keychain_clear",
             "oauth_begin",
             "oauth_complete",
+            "open_link",
+            "updates_enabled",
             "history_append",
             "history_list",
             "history_get",

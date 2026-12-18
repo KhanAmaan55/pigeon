@@ -209,6 +209,26 @@ pub fn handle<R: Runtime>(app: &AppHandle<R>, event: MenuEvent) {
     }
 }
 
+/// Pigeon's own pages, by the names the webview asks for (packages/platform/src/links.ts).
+fn pigeon_link(link: &str) -> Option<&'static str> {
+    match link {
+        "repository" => Some("https://github.com/KhanAmaan55/pigeon"),
+        "issues" => Some("https://github.com/KhanAmaan55/pigeon/issues"),
+        "releases" => Some("https://github.com/KhanAmaan55/pigeon/releases"),
+        "license" => Some("https://github.com/KhanAmaan55/pigeon/blob/main/LICENSE"),
+        "contributors" => Some("https://github.com/KhanAmaan55/pigeon/graphs/contributors"),
+        _ => None,
+    }
+}
+
+/// Opens one of Pigeon's own pages (Settings → About) by name: never a URL from the webview.
+#[tauri::command]
+pub fn open_link(link: String) -> Result<(), String> {
+    let url = pigeon_link(&link).ok_or_else(|| format!("Unknown link: {link}"))?;
+    open_in_browser(url);
+    Ok(())
+}
+
 /// Opens `url` in the default browser (no shell plugin: a fixed URL, never user input).
 pub fn open_in_browser(url: &str) {
     #[cfg(target_os = "macos")]
@@ -227,6 +247,16 @@ pub fn open_in_browser(url: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opens_only_pigeons_own_pages() {
+        assert_eq!(
+            pigeon_link("issues"),
+            Some("https://github.com/KhanAmaan55/pigeon/issues")
+        );
+        assert_eq!(pigeon_link("https://example.test"), None);
+        assert!(open_link("javascript:alert(1)".into()).is_err());
+    }
 
     #[test]
     fn zoom_steps_are_clamped_and_rounded() {

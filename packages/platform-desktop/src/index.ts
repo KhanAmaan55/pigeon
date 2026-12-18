@@ -1,5 +1,6 @@
 import type { OperatingSystem, Platform } from '@pigeon/platform';
 import { createMemoryServices, PickedFileStore } from '@pigeon/platform';
+import { invoke } from '@tauri-apps/api/core';
 import { platform as osPlatform } from '@tauri-apps/plugin-os';
 
 import { FileAppState } from './app-state';
@@ -11,11 +12,13 @@ import { DesktopProjectLocator } from './project-locator';
 import { FileHistoryStore } from './history-store';
 import { KeychainSecretStore } from './secrets';
 import { createDesktopOAuth } from './oauth';
+import { DesktopUpdater } from './updater';
 
 export { FileAppState } from './app-state';
 export { DESKTOP_CAPABILITIES } from './capabilities';
 export { DesktopFileExchange, encodeSaveFrame } from './files';
 export { DesktopGitStatus } from './git';
+export { DesktopUpdater } from './updater';
 export type { Invoke, NativeTransportOptions, WireBody, WireFileRef } from './native-transport';
 export { decodeResponseFrame, encodeRequestFrame, NativeTransport } from './native-transport';
 export { fromNativePath, isWindowsPath, nativeBaseName, toNativePath } from './paths';
@@ -72,6 +75,10 @@ export function createDesktopPlatform(os: OperatingSystem = detectDesktopOs()): 
     files: new DesktopFileExchange(),
     oauth: createDesktopOAuth(),
     git: new DesktopGitStatus(),
+    updater: new DesktopUpdater(),
+    openLink: (link) => {
+      void invoke('open_link', { link }).catch(() => undefined);
+    },
   };
 }
 export { onMenuCommand } from './menu';

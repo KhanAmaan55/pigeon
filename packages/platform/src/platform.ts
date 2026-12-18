@@ -5,6 +5,8 @@ import type { CorsProxyControl } from './cors-proxy';
 import type { FileExchange } from './files';
 import type { GitStatusReader } from './git';
 import type { HistoryStore } from './history';
+import type { PigeonLink } from './links';
+import type { Updater } from './updates';
 import type { OAuthBrowser } from './oauth';
 import type { ProjectFileSystem, ProjectLocation } from './fs';
 import type { ProjectLocator } from './projects';
@@ -41,4 +43,11 @@ export interface Platform {
   readonly corsProxy?: CorsProxyControl;
   /** Desktop only: read-only Git status of a project folder. */
   readonly git?: GitStatusReader;
+  /**
+   * Desktop only: opens one of Pigeon's own pages in the default browser (the webview can't open
+   * links itself). Elsewhere, pages are plain links.
+   */
+  openLink?(link: PigeonLink): void;
+  /** Desktop only: in-app updates from Pigeon's releases. */
+  readonly updater?: Updater;
 }
