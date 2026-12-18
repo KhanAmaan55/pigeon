@@ -544,7 +544,7 @@ The desktop app data folder:
 - Linux: `~/.local/share/io.github.khanamaan55.pigeon/`
 
 Uninstalling Pigeon leaves this folder, your keychain entries and your project folders in
-place; delete the folder (and **Settings → Secrets → Forget all secrets** first) for a clean
+place; delete the folder (and **Settings → Project → Forget all secrets** first) for a clean
 start. Pigeon has no telemetry and makes no network requests other than the ones you send.
 
 ## What Pigeon does not do (yet)

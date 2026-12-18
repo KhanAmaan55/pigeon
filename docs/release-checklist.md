@@ -94,11 +94,21 @@ network** for items 3–8: Pigeon must work fully offline.
 | 8 | Menus: File (New Request, Open Project, Import, Export Project, Close Project), View (Toggle Sidebar, Toggle Response Layout), Help (Documentation, Web Limitations, About) | ☐ | ☐ | ☐ |
 | 9 | Dark mode follows the OS and the theme toggle | ☐ | ☐ | ☐ |
 | 10 | Window size and position are restored after a restart (and maximized stays maximized) | ☐ | ☐ | ☐ |
-| 11 | Secrets: set a secret variable's current value, quit, start again — the value is back; it is in the native store (macOS Keychain Access / Windows Credential Manager → Generic credentials / Linux `secret-tool search service pigeon:<project id>` or Seahorse) under `pigeon:<project id>`, and no `secrets.json` exists in the app data. Settings → Secrets → Forget all secrets removes the entries. Linux without a Secret Service: Settings → Secrets shows the fallback notice and values still survive a restart. `cargo test keychain::tests::os_store_round_trip -- --ignored` passes | ☐ | ☐ | ☐ |
-| 12 | Updates (with the update key): install the previous release, publish this one, then Settings → About → **Check for updates** offers it; **Restart to update** installs it and Pigeon reopens on the new version with its projects | ☐ | ☐ | ☐ |
-| 13 | Uninstall (drag to Trash / Apps & features / `apt remove pigeon` or delete the AppImage) removes the app; the project folders are untouched | ☐ | ☐ | ☐ |
+| 11 | Secrets: set a secret variable's current value, quit, start again — the value is back; it is in the native store (macOS Keychain Access / Windows Credential Manager → Generic credentials / Linux `secret-tool search service pigeon:<project id>` or Seahorse) under `pigeon:<project id>`, and no `secrets.json` exists in the app data. Settings → Project → Forget all secrets removes the entries. Linux without a Secret Service: Settings → Project shows the fallback notice and values still survive a restart. `cargo test keychain::tests::os_store_round_trip -- --ignored` passes | ☐ | ☐ | ☐ |
+| 12 | Uninstall (drag to Trash / Apps & features / `apt remove pigeon` or delete the AppImage) removes the app; the project folders are untouched | ☐ | ☐ | ☐ |
 
 Record the results (OS version, artifact, date, who) in the release notes.
+
+### After publishing
+
+The update feed only follows published releases, so this check comes once the draft is
+published (with the update key):
+
+| # | Check | macOS | Windows | Linux |
+|---|---|---|---|---|
+| 1 | With the previous release installed, Settings → About → **Check for updates** offers this one; **Restart to update** installs it and Pigeon reopens on the new version with its projects | ☐ | ☐ | ☐ |
+
+If it fails, fix it in a patch release: the published release stays installable by hand.
 
 ## 4. Where things live
 
