@@ -6,6 +6,7 @@ import { useCapabilities, usePlatform } from '../../app/PlatformProvider';
 import { PROXY_START_COMMAND } from '../settings/CorsProxySettings';
 import type { HelpSectionId } from '../help/WebLimitations';
 import { HelpLink } from '../help/WebLimitations';
+import { openSettingsCategory } from '../settings/SettingsView';
 
 /** Web: the Web limitations sections that explain an error kind. */
 const WEB_ERROR_SECTIONS: Partial<
@@ -79,9 +80,11 @@ export function ErrorCard({ error }: { error: ExecutionError }) {
               <button
                 type="button"
                 data-testid="response-error-proxy-settings"
-                onClick={() =>
-                  window.dispatchEvent(new CustomEvent('pigeon:open-view', { detail: 'settings' }))
-                }
+                onClick={() => {
+                  // The CORS proxy is a setting of the project.
+                  openSettingsCategory('project');
+                  window.dispatchEvent(new CustomEvent('pigeon:open-view', { detail: 'settings' }));
+                }}
                 className="text-accent-text underline underline-offset-2 hover:no-underline"
               >
                 enter its URL and token in Settings

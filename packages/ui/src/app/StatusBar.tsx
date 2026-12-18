@@ -4,6 +4,7 @@ import { OS_LABELS, PLATFORM_KIND_LABELS } from './platformLabels';
 import { GitStatusItem } from '../features/git/git-status';
 import { UpdateStatusItem } from '../features/updates/UpdateUi';
 import { useCapabilities, usePlatform } from './PlatformProvider';
+import { openSettingsCategory } from '../features/settings/SettingsView';
 
 const DETECTION_LABELS = {
   watching: {
@@ -43,9 +44,11 @@ export function StatusBar() {
           type="button"
           data-testid="status-proxy-mode"
           title="Requests go through your self-hosted CORS proxy. Click to change it."
-          onClick={() =>
-            window.dispatchEvent(new CustomEvent('pigeon:open-view', { detail: 'settings' }))
-          }
+          onClick={() => {
+            // The CORS proxy is a setting of the project.
+            openSettingsCategory('project');
+            window.dispatchEvent(new CustomEvent('pigeon:open-view', { detail: 'settings' }));
+          }}
           className="cursor-pointer hover:text-fg"
         >
           Proxy mode — via your CORS proxy
