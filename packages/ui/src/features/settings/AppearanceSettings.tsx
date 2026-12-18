@@ -1,7 +1,37 @@
+import type { KeyboardEvent } from 'react';
+
 import type { TextSize } from '../../app/preferences';
 import { TEXT_SIZES, usePreferences } from '../../app/preferences';
 import type { ThemePreference } from '../../app/theme';
 import { useOptionalTheme } from '../../app/theme';
+
+/**
+ * Radio-group keys (WAI-ARIA): ←/↑ and →/↓ pick the previous or next option (wrapping), Home and
+ * End the first and last, and focus follows. With `tabIndex` on the checked option only, the
+ * group is one Tab stop.
+ */
+function radioKeys<T extends string>(
+  event: KeyboardEvent<HTMLElement>,
+  values: readonly T[],
+  value: T,
+  onChange: (value: T) => void,
+) {
+  const index = values.indexOf(value);
+  const next =
+    event.key === 'ArrowRight' || event.key === 'ArrowDown'
+      ? values[(index + 1) % values.length]
+      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+        ? values[(index - 1 + values.length) % values.length]
+        : event.key === 'Home'
+          ? values[0]
+          : event.key === 'End'
+            ? values.at(-1)
+            : undefined;
+  if (next === undefined) return;
+  event.preventDefault();
+  onChange(next);
+  event.currentTarget.querySelector<HTMLElement>(`[data-value="${next}"]`)?.focus();
+}
 
 const pill =
   'h-7 flex-1 cursor-default whitespace-nowrap rounded-full px-3 text-xs text-fg-muted transition-colors hover:text-fg aria-checked:bg-surface-raised aria-checked:font-medium aria-checked:text-fg aria-checked:shadow-sm';
@@ -24,6 +54,14 @@ function Choice<T extends string>({
       role="radiogroup"
       aria-label={label}
       data-testid={testId}
+      onKeyDown={(event) =>
+        radioKeys(
+          event,
+          options.map((option) => option.value),
+          value,
+          onChange,
+        )
+      }
       className="flex max-w-sm flex-wrap items-center gap-0.5 rounded-2xl bg-sunken p-0.5"
     >
       {options.map((option) => (
@@ -32,6 +70,7 @@ function Choice<T extends string>({
           type="button"
           role="radio"
           aria-checked={value === option.value}
+          tabIndex={value === option.value ? 0 : -1}
           data-value={option.value}
           onClick={() => onChange(option.value)}
           className={pill}
@@ -66,6 +105,7 @@ export function TextSizeControl() {
         role="radiogroup"
         aria-label="Text size"
         data-testid="preference-text-size"
+        onKeyDown={(event) => radioKeys(event, TEXT_SIZES, textSize, setTextSize)}
         className="flex max-w-full min-w-0 items-center gap-0.5 rounded-full bg-sunken p-0.5"
       >
         {TEXT_SIZES.map((size) => {
@@ -76,6 +116,7 @@ export function TextSizeControl() {
               type="button"
               role="radio"
               aria-checked={textSize === size}
+              tabIndex={textSize === size ? 0 : -1}
               aria-label={label}
               title={label}
               data-value={size}

@@ -3343,6 +3343,26 @@ describe('settings', () => {
     }
     await user.click(within(sizes).getByRole('radio', { name: 'Medium' }));
     expect(document.documentElement.dataset['textSize']).toBeUndefined();
+
+    // A radio group: one Tab stop, arrows (and Home/End) move the choice and the focus.
+    const tabStops = () =>
+      within(sizes)
+        .getAllByRole('radio')
+        .filter((radio) => radio.tabIndex === 0)
+        .map((radio) => radio.getAttribute('aria-label'));
+    expect(tabStops()).toEqual(['Medium']);
+    act(() => within(sizes).getByRole('radio', { checked: true }).focus());
+    await user.keyboard('{ArrowRight}');
+    expect(document.documentElement.dataset['textSize']).toBe('large');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Large');
+    expect(tabStops()).toEqual(['Large']);
+    await user.keyboard('{End}');
+    expect(document.documentElement.dataset['textSize']).toBe('very-large');
+    await user.keyboard('{ArrowRight}');
+    expect(document.documentElement.dataset['textSize']).toBe('very-small');
+    await user.keyboard('{Home}{ArrowLeft}');
+    expect(document.documentElement.dataset['textSize']).toBe('very-large');
+    await user.click(within(sizes).getByRole('radio', { name: 'Medium' }));
   });
 
   it('finds settings and shortcuts by search', async () => {
@@ -3367,9 +3387,19 @@ describe('settings', () => {
     expect(groupTitles()).toEqual(['About']);
     expect(screen.getByTestId('about-credits')).toBeTruthy();
 
+    // A category's name finds all of its settings, whatever the case.
+    await type('appearance');
+    expect(groupTitles()).toEqual(['Appearance']);
+
     await type('zzz');
     expect(screen.getByTestId('settings-no-match').textContent).toBe('No settings match “zzz”.');
     await user.keyboard('{Escape}');
     expect(groupTitles()).toHaveLength(1);
+
+    // Asking for a category (the Keyboard shortcuts command) shows it, not an old search.
+    await type('timeout');
+    act(() => openSettingsCategory('keyboard'));
+    expect(groupTitles()).toEqual(['Keyboard shortcuts']);
+    expect((search as HTMLInputElement).value).toBe('');
   });
 });
