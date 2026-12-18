@@ -109,6 +109,22 @@ describe('updates', () => {
     render(<PigeonApp platform={relaunched} />);
     expect((await screen.findByTestId('status-update')).textContent).toBe('Update to 9.9.9');
     expect(offered.checks).toBe(0);
+    // Installing reads the feed first; a newer release than the one shown is offered instead.
+    offered.next = { ...NEXT, version: '9.9.10', notes: 'Newer notes.' };
+    await user.click(screen.getByTestId('status-update'));
+    await user.click(
+      within(await screen.findByTestId('update-dialog')).getByTestId('update-restart'),
+    );
+    await waitFor(() =>
+      expect(within(screen.getByTestId('update-dialog')).getByRole('heading').textContent).toBe(
+        'Pigeon 9.9.10 is available',
+      ),
+    );
+    expect(offered.checks).toBe(1);
+    expect(offered.installed).toEqual([]);
+    await user.click(within(screen.getByTestId('update-dialog')).getByTestId('update-restart'));
+    await waitFor(() => expect(offered.installed).toEqual(['9.9.10']));
+    expect(offered.checks).toBe(1);
     cleanup();
 
     // An offer stored by another version (Pigeon was updated since) is dropped.
@@ -147,7 +163,7 @@ describe('updates', () => {
     expect(screen.queryByTestId('status-update')).toBeNull();
   });
 
-  it('does not write default preferences over stored ones when reading them failed', async () => {
+  it('neither writes preferences nor checks on its own when reading them failed', async () => {
     const updater = new MemoryUpdater();
     const platform = platformWith(updater);
     const get = platform.appState.get.bind(platform.appState);
@@ -157,7 +173,16 @@ describe('updates', () => {
         : get(scope as 'app', key)) as typeof platform.appState.get;
     const set = vi.spyOn(platform.appState, 'set');
     render(<PigeonApp platform={platform} />);
-    // The automatic check waits for the preferences, so it running means they were "loaded".
+    const user = userEvent.setup();
+    // The stored preferences may turn the automatic check off; checking by hand still works.
+    const row = await openAbout(user);
+    await waitFor(() =>
+      expect(
+        (within(row).getByTestId('preference-check-updates') as HTMLInputElement).checked,
+      ).toBe(false),
+    );
+    expect(updater.checks).toBe(0);
+    await user.click(within(row).getByTestId('updates-check'));
     await waitFor(() => expect(updater.checks).toBe(1));
     expect(set.mock.calls.filter(([, key]) => key === PREFERENCES_KEY)).toEqual([]);
   });
