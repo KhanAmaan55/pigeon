@@ -313,7 +313,20 @@ jobs:
           EOF
           cat notes.md
       - name: Update feed
-        run: node scripts/updater-manifest.mjs release "${GITHUB_REF_NAME#v}" "$GITHUB_REF_NAME" changes.md
+        run: |
+          node scripts/updater-manifest.mjs release "${GITHUB_REF_NAME#v}" "$GITHUB_REF_NAME" changes.md
+          # Without the update key there is no new feed. Installed apps read the feed of the latest
+          # published release, so this one carries the previous feed forward (it points at the
+          # previous release's files): they then see no update instead of a failed check.
+          if [ ! -f release/latest.json ]; then
+            if curl -fsSL -o release/latest.json \
+              "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json"; then
+              echo "::warning::No update key: carried the previous latest.json forward."
+            else
+              rm -f release/latest.json
+              echo "No earlier latest.json to carry forward."
+            fi
+          fi
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
