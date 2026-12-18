@@ -37,6 +37,8 @@ test('a CORS-less API works through the local proxy', async ({ page }) => {
   await expect(settings.getByTestId('cors-proxy-status')).toHaveText('The proxy answers.');
   await settings.getByTestId('cors-proxy-enabled').check();
   await expect(settings.getByTestId('cors-proxy-mode')).toHaveText('Proxy mode is on.');
+  // The capabilities are listed under Settings → About.
+  await page.getByRole('tab', { name: 'About' }).click();
   await expect(page.getByTestId('capability-transport')).toHaveText('proxy');
   await expect(page.getByTestId('capability-bypassesCors')).toHaveText('true');
   await expect(page.getByTestId('status-proxy-mode')).toBeVisible();

@@ -23,11 +23,11 @@ test('query params and the URL stay in sync both ways', async ({ page }) => {
   await url.fill(`${TEST_SERVER_URL}/echo?a=1&b=2`);
 
   await expect(queryRows(page)).toHaveCount(2);
-  await expect(queryRows(page).nth(0).getByLabel('Key')).toHaveValue('a');
-  await expect(queryRows(page).nth(1).getByLabel('Value')).toHaveValue('2');
+  await expect(queryRows(page).nth(0).getByLabel('Key', { exact: true })).toHaveValue('a');
+  await expect(queryRows(page).nth(1).getByLabel('Value', { exact: true })).toHaveValue('2');
   await expect(page.getByTestId('params-tab-count')).toHaveText('2');
 
-  await queryRows(page).nth(1).getByLabel('Value').fill('two');
+  await queryRows(page).nth(1).getByLabel('Value', { exact: true }).fill('two');
   await expect(url).toHaveValue(`${TEST_SERVER_URL}/echo?a=1&b=two`);
 
   await queryRows(page).nth(0).getByLabel('Enable row 1').uncheck();
@@ -41,8 +41,8 @@ test('query params and the URL stay in sync both ways', async ({ page }) => {
 test('a path variable value is sent in place of :name', async ({ page }) => {
   await page.getByTestId('url-input').fill(`${TEST_SERVER_URL}/echo/users/:id?expand=:id`);
   const row = page.getByTestId('path-variables-table').getByTestId('kv-row');
-  await expect(row.getByLabel('Key')).toHaveValue('id');
-  await row.getByLabel('Value').fill('42');
+  await expect(row.getByLabel('Key', { exact: true })).toHaveValue('id');
+  await row.getByLabel('Value', { exact: true }).fill('42');
   const echo = await sendAndEcho<Echo>(page);
 
   expect(echo.path).toBe('/echo/users/42');
@@ -52,7 +52,7 @@ test('a path variable value is sent in place of :name', async ({ page }) => {
 test('spaces and unicode are percent-encoded on send, not in the editor', async ({ page }) => {
   const url = page.getByTestId('url-input');
   await url.fill(`${TEST_SERVER_URL}/echo/a b?q=hello world&name=Zoë&kept=%2F`);
-  await expect(queryRows(page).nth(1).getByLabel('Value')).toHaveValue('Zoë');
+  await expect(queryRows(page).nth(1).getByLabel('Value', { exact: true })).toHaveValue('Zoë');
   const echo = await sendAndEcho<Echo>(page);
 
   expect(echo.url).toBe('/echo/a%20b?q=hello%20world&name=Zo%C3%AB&kept=%2F');
@@ -80,9 +80,9 @@ test('a Cookie header shows the forbidden-header warning and is reported as drop
   await page.getByTestId('url-input').fill(`${TEST_SERVER_URL}/echo`);
   await page.getByTestId('headers-tab').click();
   const draft = page.getByTestId('headers-table').getByTestId('kv-draft-row');
-  await draft.getByLabel('Key').fill('Cookie');
+  await draft.getByLabel('Key', { exact: true }).fill('Cookie');
   const row = page.getByTestId('headers-table').getByTestId('kv-row');
-  await row.getByLabel('Value').fill('session=abc');
+  await row.getByLabel('Value', { exact: true }).fill('session=abc');
   await expect(row.getByTestId('forbidden-header-warning')).toBeVisible();
 
   const echo = await sendAndEcho<Echo>(page);
