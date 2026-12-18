@@ -14,6 +14,7 @@ import { flattenTree, methodLabel } from '../src/features/explorer/tree';
 import { setEditorText } from './code-editor';
 import { createAppStore } from '../src/stores/app-store';
 import { locationFolderName, locationKey, locationLabel } from '../src/stores/locations';
+import { openSettingsCategory } from '../src/features/settings/SettingsView';
 
 beforeEach(() => {
   // react-resizable-panels measures with ResizeObserver; ThemeProvider reads matchMedia (jsdom has neither).
@@ -1079,6 +1080,35 @@ describe('external changes & conflicts', () => {
     expect(screen.getByTestId('request-tab-name').textContent).toBe('Pay theirs');
   });
 
+  it('lists a saved edit whose request is gone from the files, and discards it', async () => {
+    const { fs, user } = await openFixture();
+    await user.dblClick(screen.getByText('Pay invoice'));
+    await act(async () => urlInput().focus());
+    await user.keyboard('?mine=1');
+    await user.keyboard('{Meta>}s{/Meta}');
+    fireEvent.click(screen.getByTestId('request-tab-close'));
+    // Another tool renames the file and gives its items new ids: the edit's request is gone.
+    const text = (await fs.readText(PAY)).replaceAll('"pay-invoice"', '"pay-invoice-new"');
+    await fs.writeFileAtomic('billing-renamed.postman_collection.json', text);
+    await fs.remove(PAY);
+    await waitFor(() => expect(screen.queryByText('Pay invoice')).toBeTruthy(), { timeout: 2000 });
+    await waitFor(() => expect(screen.getByTestId('pending-count').textContent).toBe('1'), {
+      timeout: 2000,
+    });
+
+    await user.click(screen.getByTestId('activity-pending'));
+    const item = await screen.findByTestId('pending-changes-item');
+    expect(item.textContent).toContain('Pay invoice');
+    expect(within(item).getByTestId('pending-missing')).toBeTruthy();
+    // It can't be written: the list says so by name.
+    expect(screen.getByTestId('pending-missing-note').textContent).toContain(
+      'Pay invoice is not in the project’s files any more',
+    );
+    await user.click(screen.getByTestId('discard-selected'));
+    await screen.findByTestId('pending-empty');
+    expect(screen.queryByTestId('pending-count')).toBeNull();
+  });
+
   it('asks to reload unsaved edits whose file changed', async () => {
     const { fs, user } = await openFixture();
     await user.dblClick(screen.getByText('Pay invoice'));
@@ -1284,6 +1314,56 @@ describe('environments', () => {
     const file = await fs.readText('local.postman_environment.json');
     expect(file).toContain('"value": "http://localhost:3000"');
     expect(file).not.toContain('4010');
+  });
+
+  async function withStaging() {
+    const opened = await openFixture();
+    await opened.fs.writeFileAtomic(
+      'staging.postman_environment.json',
+      '{"id":"stg","name":"Staging","values":[]}',
+    );
+    await act(async () => window.dispatchEvent(new Event('focus')));
+    const item = await screen.findByText('Staging', {}, { timeout: 2000 });
+    return { ...opened, item };
+  }
+  const stagingBadge = () =>
+    screen
+      .getAllByTestId('environment-item')
+      .find((e) => e.textContent?.includes('Prod') || e.textContent?.includes('Staging'))
+      ?.querySelector('[data-testid="environment-badge"]')?.textContent;
+
+  it('renames an environment from its title and saves it when the field loses focus', async () => {
+    const { user, item } = await withStaging();
+    await user.click(item);
+    expect((await screen.findByTestId('env-title')).textContent).toBe('Staging');
+    await user.click(screen.getByTestId('env-rename'));
+    const input = screen.getByTestId('env-title-input') as HTMLInputElement;
+    expect(input.value).toBe('Staging');
+    await user.keyboard('{Control>}a{/Control}Prod');
+    // Clicking elsewhere renames and saves: no Save needed, nothing left unsaved.
+    await user.click(screen.getByTestId('env-variables'));
+    await waitFor(() => expect(screen.getByTestId('env-title').textContent).toBe('Prod'));
+    expect(screen.getByTestId('request-tab-name').textContent).toBe('Prod');
+    await waitFor(() => expect(stagingBadge()).toBe('M'));
+    expect(screen.queryByTestId('request-tab-unsaved')).toBeNull();
+
+    // Escape cancels; double-clicking the title edits it too.
+    await user.dblClick(screen.getByTestId('env-title'));
+    await user.keyboard('{Control>}a{/Control}Nope{Escape}');
+    expect(screen.getByTestId('env-title').textContent).toBe('Prod');
+  });
+
+  it('saves a rename from the environments list right away', async () => {
+    const { user, item } = await withStaging();
+    fireEvent.contextMenu(item);
+    fireEvent.click(await screen.findByTestId('env-menu-rename'));
+    await typeInto(
+      user,
+      await screen.findByTestId('environment-rename-input'),
+      '{Control>}a{/Control}Prod{Enter}',
+    );
+    await waitFor(() => expect(stagingBadge()).toBe('M'));
+    expect(screen.getAllByTestId('environment-item').map((e) => e.textContent)).toContain('ProdM');
   });
 
   it('selects an environment from the top bar, remembered per project', async () => {
@@ -1793,7 +1873,9 @@ describe('response examples', () => {
 
   it('keeps the volatile header list editable in Settings', async () => {
     const { user } = await openFixture();
+    openSettingsCategory('responses');
     fireEvent.click(screen.getByTestId('activity-settings'));
+    await userEvent.setup().click(await screen.findByTestId('edit-volatile-headers'));
     const list = (await screen.findByTestId('preference-volatile-headers')) as HTMLTextAreaElement;
     expect(list.value.split('\n')).toContain('ETag');
     await act(async () => list.focus());
@@ -2503,6 +2585,7 @@ describe('comparison with the baseline', () => {
     const user = userEvent.setup();
     await user.click(screen.getByTestId('open-folder'));
     await screen.findByTestId('explorer');
+    openSettingsCategory('responses');
     fireEvent.click(screen.getByTestId('activity-settings'));
     fireEvent.click(await screen.findByTestId('preference-auto-compare'));
     fireEvent.click(screen.getByTestId('activity-collections'));
@@ -2958,6 +3041,7 @@ describe('command palette and quick open', () => {
     expect(screen.getByTestId('request-response-split').getAttribute('data-dock')).toBe('right');
 
     // Settings → Keyboard lists the bindings for this platform (macOS here).
+    openSettingsCategory('keyboard');
     await user.click(screen.getByTestId('activity-settings'));
     const rows = await screen.findAllByTestId('keyboard-binding');
     const save = rows.find((row) => row.getAttribute('data-command') === 'file.saveForCommit');
@@ -3023,6 +3107,7 @@ describe('pre-request scripts', () => {
     expect(error.textContent).toContain('Pre-request script error in this request: boom');
     expect(transport.requests).toHaveLength(1);
 
+    openSettingsCategory('project');
     await user.click(screen.getByTestId('activity-settings'));
     await user.click(await screen.findByTestId('preference-run-scripts'));
     await user.click(screen.getByTestId('send-button'));
@@ -3163,5 +3248,128 @@ describe('Digest and AWS Signature auth', () => {
       /^AWS4-HMAC-SHA256 Credential=AKID\/\d{8}\/eu-west-1\/execute-api\/aws4_request, SignedHeaders=host;x-amz-date, Signature=[0-9a-f]{64}$/,
     );
     expect(headers.some(([n]) => n === 'X-Amz-Date')).toBe(true);
+  });
+});
+
+describe('settings', () => {
+  async function openSettings() {
+    const { platform } = await fixturePlatform();
+    render(<PigeonApp platform={platform} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('open-folder'));
+    await screen.findByTestId('explorer');
+    await user.click(screen.getByTestId('activity-settings'));
+    await screen.findByTestId('settings-view');
+    return { user };
+  }
+  const groupTitles = () =>
+    screen
+      .queryAllByRole('region')
+      .filter((section) => section.hasAttribute('data-settings-group'))
+      .map((section) => within(section).getByRole('heading').textContent);
+
+  it('shows one category at a time, saying who it applies to, picked from tabs', async () => {
+    openSettingsCategory('appearance');
+    const { user } = await openSettings();
+    const tablist = screen.getByRole('tablist', { name: 'Settings categories' });
+    const tabs = within(tablist).getAllByRole('tab');
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Appearance',
+      'Requests',
+      'Responses',
+      'Project',
+      'Keyboard',
+      'About',
+    ]);
+    expect(groupTitles()).toEqual(['Appearance']);
+    expect(tabs[0]!.getAttribute('aria-selected')).toBe('true');
+    expect(
+      within(screen.getByTestId('settings-group-appearance')).getByTestId('settings-scope')
+        .textContent,
+    ).toBe('All projects on this machine');
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Project' }));
+    expect(groupTitles()).toEqual(['This project']);
+    expect(
+      within(tablist).getByRole('tab', { name: 'Project' }).getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(
+      within(screen.getByTestId('settings-group-project')).getByTestId('settings-scope')
+        .textContent,
+    ).toBe('Only “basic”, on this machine');
+    // A setting's name is its control's label.
+    expect(screen.getByLabelText('Run pre-request scripts')).toBe(
+      screen.getByTestId('preference-run-scripts'),
+    );
+
+    await user.click(within(tablist).getByRole('tab', { name: 'Responses' }));
+    expect(screen.getByRole('switch', { name: 'Compare with the baseline example' })).toBeTruthy();
+    // The long header list is folded to a summary until edited.
+    expect(screen.getByTestId('volatile-headers-summary').textContent).toMatch(/^\d+ headers · /);
+    expect(screen.queryByTestId('preference-volatile-headers')).toBeNull();
+    await user.click(screen.getByLabelText('Headers left out of saved examples'));
+    expect(screen.getByTestId('preference-volatile-headers')).toBeTruthy();
+    await user.click(screen.getByTestId('done-volatile-headers'));
+    expect(screen.queryByTestId('preference-volatile-headers')).toBeNull();
+
+    // The Keyboard shortcuts command opens its category.
+    act(() => openSettingsCategory('keyboard'));
+    expect(groupTitles()).toEqual(['Keyboard shortcuts']);
+  });
+
+  it('changes the text size of the whole app in five steps', async () => {
+    openSettingsCategory('appearance');
+    const { user } = await openSettings();
+    const sizes = screen.getByTestId('preference-text-size');
+    expect(
+      within(sizes)
+        .getAllByRole('radio')
+        .map((radio) => radio.getAttribute('aria-label')),
+    ).toEqual(['Very small', 'Small', 'Medium', 'Large', 'Very large']);
+    expect(within(sizes).getByRole('radio', { checked: true }).getAttribute('aria-label')).toBe(
+      'Medium',
+    );
+    expect(screen.getByTestId('text-size-name').textContent).toBe('Medium (default)');
+    expect(document.documentElement.dataset['textSize']).toBeUndefined();
+    for (const [name, value] of [
+      ['Very small', 'very-small'],
+      ['Small', 'small'],
+      ['Large', 'large'],
+      ['Very large', 'very-large'],
+    ] as const) {
+      await user.click(within(sizes).getByRole('radio', { name }));
+      expect(document.documentElement.dataset['textSize']).toBe(value);
+      expect(screen.getByTestId('text-size-name').textContent).toBe(name);
+    }
+    await user.click(within(sizes).getByRole('radio', { name: 'Medium' }));
+    expect(document.documentElement.dataset['textSize']).toBeUndefined();
+  });
+
+  it('finds settings and shortcuts by search', async () => {
+    const { user } = await openSettings();
+    const search = screen.getByTestId('settings-search');
+    const type = async (text: string) => {
+      await act(async () => search.focus());
+      await user.keyboard(`{Control>}a{/Control}{Backspace}${text}`);
+    };
+    await type('cookie');
+    expect(groupTitles()).toEqual(['Responses & examples']);
+    expect(screen.getByTestId('settings-row-volatile-headers')).toBeTruthy();
+    expect(screen.queryByTestId('settings-row-auto-compare')).toBeNull();
+
+    await type('save for commit');
+    expect(groupTitles()).toEqual(['Keyboard shortcuts']);
+    expect(
+      screen.getAllByTestId('keyboard-binding').map((row) => row.getAttribute('data-command')),
+    ).toContain('file.saveForCommit');
+
+    await type('credits');
+    expect(groupTitles()).toEqual(['About']);
+    expect(screen.getByTestId('about-credits')).toBeTruthy();
+
+    await type('zzz');
+    expect(screen.getByTestId('settings-no-match').textContent).toBe('No settings match “zzz”.');
+    await user.keyboard('{Escape}');
+    expect(groupTitles()).toHaveLength(1);
   });
 });
