@@ -278,4 +278,17 @@ describe('column widths', () => {
     for (let i = 0; i < 60; i++) fireEvent.keyDown(resizer(), { key: 'ArrowLeft' });
     expect(Number.parseFloat(keyCol().style.width)).toBeCloseTo(8);
   });
+
+  it('never gives a column zero width when saved widths came from a wider table', () => {
+    // Key and Value saved at 3% each (fine at 2000px+), now 30px each: less than two minimums.
+    localStorage.setItem(
+      'pigeon.kv-columns:Things:key,value,description',
+      JSON.stringify({ key: 3, value: 3 }),
+    );
+    renderTable([{ key: 'a', value: 'b', description: 'c' }]);
+    fireEvent.keyDown(resizer(), { key: 'ArrowRight' });
+    const valueCol = document.querySelector<HTMLElement>('col[data-col="value"]')!;
+    expect(Number.parseFloat(keyCol().style.width)).toBeCloseTo(3);
+    expect(Number.parseFloat(valueCol.style.width)).toBeCloseTo(3);
+  });
 });

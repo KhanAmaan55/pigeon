@@ -33,6 +33,8 @@ function write(key: string, widths: ColumnWidths | null): void {
   }
 }
 
+const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
+
 interface Drag {
   /** Table width (px) and widths when the drag started. */
   total: number;
@@ -85,11 +87,14 @@ export function useColumnWidths(name: string, ids: readonly string[]) {
         .slice(0, -1)
         .filter((id) => id !== left)
         .reduce((sum, id) => sum + current.start[id]!, 0);
-      const most = 100 - current.fixed - others - min;
-      next[left] = Math.max(min, Math.min(most, from + delta));
+      const most = Math.max(0, 100 - current.fixed - others - min);
+      next[left] = clamp(from + delta, Math.min(min, most), most);
     } else {
+      // Saved widths from a wider table can leave the pair narrower than two minimums: then
+      // each keeps at least half, never zero.
       const pair = from + current.start[right]!;
-      next[left] = Math.max(min, Math.min(pair - min, from + delta));
+      const least = Math.min(min, pair / 2);
+      next[left] = clamp(from + delta, least, pair - least);
       next[right] = pair - next[left];
     }
     latest.current = next;
