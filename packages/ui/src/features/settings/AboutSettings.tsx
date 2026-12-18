@@ -128,7 +128,7 @@ export function AboutLinks() {
         Release notes
       </PigeonPage>
       <PigeonPage link="license" icon={<Scale aria-hidden />}>
-        MIT License
+        Apache License 2.0
       </PigeonPage>
     </nav>
   );
@@ -159,7 +159,7 @@ export function AboutCredits({
           See all contributors on GitHub
         </PigeonPage>
       </div>
-      <p className="mt-2">Free and open source under the MIT License: © 2026 Amaan Khan.</p>
+      <p className="mt-2">Free and open source under the Apache License 2.0: © 2026 Amaan Khan.</p>
       <p className="mt-2.5">
         Pigeon reads and writes the Postman Collection v2.1 format; it is not affiliated with or
         endorsed by Postman, Inc.

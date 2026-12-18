@@ -74,7 +74,7 @@ describe('Settings → About', () => {
     );
     const credits = screen.getByTestId('about-credits').textContent;
     expect(credits).toContain('Contributors (2)');
-    expect(credits).toContain('MIT License');
+    expect(credits).toContain('Apache License 2.0');
     expect(credits).not.toContain('Built with');
     expect(credits).toContain('not affiliated with or endorsed by Postman');
   });

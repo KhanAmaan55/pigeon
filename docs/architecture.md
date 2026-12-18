@@ -280,7 +280,7 @@ Status: **Decided** / **Accepted** = in place; **Changed** = revised later (the 
 | D-10 | Script sandbox | `quickjs-emscripten` in a Web Worker, identical on desktop and web | Decided |
 | D-11 | Distribution | App identifier (decided: `io.github.khanamaan55.pigeon`; avoid a `.app` suffix, which clashes with the macOS bundle extension), code-signing certificates (Apple Developer ID, Windows Authenticode), auto-update policy (decided: Tauri updater with its own key; the app reads `latest.json` from the latest published release at most once a day, on by default with a setting to turn it off, and installs only on **Restart to update**) | **Open** (certificates) |
 | D-12 | Web hosting | Target host/domain for the static site | **Open** |
-| D-13 | License | MIT ([LICENSE](../LICENSE)) | Decided |
+| D-13 | License | Apache 2.0 ([LICENSE](../LICENSE)) | Decided |
 | D-14 | Apidog / Echo API formats | Collect real export samples before implementing importers | **Accepted**: built from real Apidog environment/project exports and a real Echo API project export |
 | D-15 | Desktop project filesystem | App commands (`project_fs_*`) with a Rust-side scope of user-picked roots persisted in app data, instead of plugin-fs + persisted-scope: same model as `save_file`, no general fs permission in the webview, paths validated twice. | **Accepted** |
 | D-16 | Request history storage | No SQLite (D-07 stands): desktop keeps an append-only `history/index.jsonl` of summaries plus one JSON file per entry under the project's app-data dir (Rust `history_*` commands); web uses two IndexedDB stores. Limits and eviction live in core (`ProjectHistory`), so every platform behaves alike. | **Accepted** |
