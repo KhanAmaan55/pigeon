@@ -199,6 +199,8 @@ function ProjectPendingChanges({ project }: { project: OpenProject }) {
     setBusy(true);
     try {
       for (const id of effective) await session.discard(id);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setBusy(false);
     }
