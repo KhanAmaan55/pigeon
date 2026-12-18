@@ -1,7 +1,10 @@
-import type { ProjectSession } from '@pigeon/core';
+import type { ProjectEnvironment, ProjectSession } from '@pigeon/core';
 
-/** Environments whose rename could not be saved: the same name again retries the save. */
-const unsavedRenames = new WeakMap<ProjectSession, Set<string>>();
+/**
+ * Environments whose rename could not be saved, as the rename left them: the same name again
+ * retries the save. The mark lapses once the environment is saved, discarded or edited since.
+ */
+const unsavedRenames = new WeakMap<ProjectSession, Map<string, ProjectEnvironment>>();
 
 /**
  * Renames an environment and saves it (as a draft, like Save) right away, so a rename needs no
@@ -16,7 +19,10 @@ export async function renameEnvironment(
 ): Promise<void> {
   const environment = session.findEnvironment(id);
   const next = name.trim();
-  const failed = unsavedRenames.get(session)?.has(id) === true;
+  const marks = unsavedRenames.get(session);
+  const failed =
+    environment !== undefined && marks?.get(id) === environment && session.isUnsaved(id);
+  if (!failed) marks?.delete(id);
   if (!environment || next === '' || (next === environment.name && !failed)) return;
   const hadUnsaved = session.isUnsaved(id) && !failed;
   if (next !== environment.name) session.apply({ type: 'renameEnvironment', id, name: next });
@@ -25,8 +31,9 @@ export async function renameEnvironment(
     await session.save([id]);
     unsavedRenames.get(session)?.delete(id);
   } catch (error) {
-    const ids = unsavedRenames.get(session) ?? new Set<string>();
-    unsavedRenames.set(session, ids.add(id));
+    const renamed = session.findEnvironment(id);
+    const ids = unsavedRenames.get(session) ?? new Map<string, ProjectEnvironment>();
+    if (renamed) unsavedRenames.set(session, ids.set(id, renamed));
     throw error;
   }
 }
