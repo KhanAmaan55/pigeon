@@ -11,6 +11,11 @@ describe('cx', () => {
     expect(cx('h-8 w-full px-2.5 text-base', 'w-32')).toBe('h-8 px-2.5 text-base w-32');
     expect(cx('text-sm text-fg', 'text-xs')).toBe('text-fg text-xs');
     expect(cx('text-sm text-fg', 'text-fail')).toBe('text-sm text-fail');
+    // Every step of the type scale is a size, not a colour, so a colour class keeps it.
+    for (const size of ['text-2xs', 'text-xs', 'text-base', 'text-3xl', 'text-[13px]']) {
+      expect(cx(`${size} font-medium`, 'text-fg-muted')).toBe(`${size} font-medium text-fg-muted`);
+    }
+    expect(cx('text-2xs text-fg', 'text-sm')).toBe('text-fg text-sm');
     expect(cx('rounded px-3', 'rounded-r-none')).toBe('rounded px-3 rounded-r-none');
     expect(cx('top-1/2 max-h-[85vh]', 'top-[12vh] max-h-[70vh]')).toBe('top-[12vh] max-h-[70vh]');
     expect(cx('mt-5 justify-end', 'mt-3')).toBe('justify-end mt-3');

@@ -109,7 +109,7 @@ export function StatusLine({
         data-transport={transport}
         title={badge.description}
         aria-label={`Transport: ${badge.label}. ${badge.description}`}
-        className="ml-auto inline-flex h-5 shrink-0 items-center rounded-full border border-border px-2 text-[11px] font-medium text-fg-muted"
+        className="ml-auto inline-flex h-5 shrink-0 items-center rounded-full border border-border px-2 text-xs font-medium text-fg-muted"
       >
         {badge.label}
       </span>

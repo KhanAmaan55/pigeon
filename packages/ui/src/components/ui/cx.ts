@@ -21,7 +21,7 @@ export function cx(...classes: Array<string | false | null | undefined | 0>): st
   return out.filter(Boolean).join(' ');
 }
 
-const TEXT_SIZES = /^text-(xs|sm|base|lg|xl|[2-9]xl|\[\d[^\]]*(px|rem|em)\])$/;
+const TEXT_SIZES = /^text-(2xs|xs|sm|base|lg|xl|[2-9]xl|\[\d[^\]]*(px|rem|em)\])$/;
 const FONT_WEIGHTS = /^font-(thin|extralight|light|normal|medium|semibold|bold|extrabold|black)$/;
 const SHADOWS = /^shadow(-(none|xs|sm|md|lg|xl|2xl))?$/;
 const ROUNDED = /^rounded(-(t|r|b|l|tl|tr|br|bl|s|e|ss|se|es|ee))?(-.+)?$/;

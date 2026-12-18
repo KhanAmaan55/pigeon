@@ -90,7 +90,7 @@ export function ExampleView({
         <span
           data-testid="example-file"
           title={filePath}
-          className="flex min-w-0 flex-1 items-center gap-1 font-mono text-[11px] text-fg-muted/80"
+          className="flex min-w-0 flex-1 items-center gap-1 font-mono text-xs text-fg-muted/80"
         >
           <FileJson size={12} className="shrink-0" aria-hidden />
           <span className="truncate">{filePath}</span>

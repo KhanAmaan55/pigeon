@@ -74,7 +74,7 @@ export function ActivityBar({
         </span>
         <span
           className={cx(
-            'text-2xs leading-3',
+            'text-2xs leading-tight',
             selected ? 'font-semibold text-fg' : 'font-medium text-fg-muted group-hover:text-fg',
           )}
         >
