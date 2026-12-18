@@ -139,7 +139,7 @@ function ProjectHistoryView({ project }: { project: OpenProject }) {
             <option value="error">No response</option>
           </Select>
         </div>
-        <div className="flex items-center justify-between gap-2 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <label htmlFor={`${id}-record`} className="flex items-center gap-2 text-fg-muted">
             <Checkbox
               id={`${id}-record`}
@@ -150,7 +150,7 @@ function ProjectHistoryView({ project }: { project: OpenProject }) {
             Record sends
           </label>
           {confirmClear ? (
-            <span className="flex items-center gap-1.5">
+            <span className="flex flex-wrap items-center gap-1.5">
               <span className="text-fg-muted">Clear all?</span>
               <Button
                 variant="danger"
