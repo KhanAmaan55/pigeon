@@ -1099,7 +1099,8 @@ describe('external changes & conflicts', () => {
     await user.click(screen.getByTestId('activity-pending'));
     const item = await screen.findByTestId('pending-changes-item');
     expect(item.textContent).toContain('Pay invoice');
-    expect(within(item).getByTestId('pending-missing')).toBeTruthy();
+    // The count was already 1 before the files changed: wait for the reload itself.
+    await within(item).findByTestId('pending-missing', {}, { timeout: 2000 });
     // It can't be written: the list says so by name.
     expect(screen.getByTestId('pending-missing-note').textContent).toContain(
       'Pay invoice is not in the project’s files any more',
