@@ -1,2 +1,2 @@
 /** Pigeon's version, sent as `User-Agent: Pigeon/<version>`. Set by `pnpm version:sync` from the root package.json. */
-export const PIGEON_VERSION = '1.0.1';
+export const PIGEON_VERSION = '1.1.0';
