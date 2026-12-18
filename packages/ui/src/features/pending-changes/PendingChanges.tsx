@@ -197,6 +197,7 @@ function ProjectPendingChanges({ project }: { project: OpenProject }) {
 
   const discard = async () => {
     setBusy(true);
+    setError(null);
     try {
       for (const id of effective) await session.discard(id);
     } catch (cause) {
