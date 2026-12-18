@@ -184,7 +184,8 @@ export function VariablesEditor({
   return (
     <div data-testid={testId} className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
-        <EditableTitle title={title} onRename={readOnly ? undefined : onRename} />
+        {/* Keyed by scope: switching to another environment ends an edit in progress. */}
+        <EditableTitle key={scope} title={title} onRename={readOnly ? undefined : onRename} />
         <Button
           size="sm"
           data-testid="env-reset-current"
