@@ -1109,6 +1109,44 @@ describe('external changes & conflicts', () => {
     expect(screen.queryByTestId('pending-count')).toBeNull();
   });
 
+  it('lists a saved new request whose folder is gone from the files, and discards it', async () => {
+    const { platform, fs } = await fixturePlatform();
+    const appStore = createAppStore(platform);
+    render(<PigeonApp platform={platform} appStore={appStore} />);
+    const user = userEvent.setup();
+    await user.click(screen.getByTestId('open-folder'));
+    await screen.findByTestId('explorer');
+    const session = appStore.getState().project!.session;
+    await act(async () => {
+      session.apply({
+        type: 'createRequest',
+        id: 'export-audit',
+        parentId: 'nested-folder',
+        name: 'Export audit',
+        request: { url: { raw: 'http://api.test/audit', query: [], pathVariables: [], extra: {} } },
+      });
+      await session.save();
+    });
+    // Another tool removes the Admin folder, and the new request's folder with it.
+    const USERS = 'users-api.postman_collection.json';
+    const json = JSON.parse(await fs.readText(USERS)) as { item: PostmanItem[] };
+    json.item = json.item.filter((item) => item.id !== 'admin-folder');
+    await fs.writeFileAtomic(USERS, JSON.stringify(json));
+    await waitFor(() => expect(screen.queryByText('Admin')).toBeNull(), { timeout: 2000 });
+    // The folder's saved edit (its new child) is a conflict; the new request is listed too.
+    expect(screen.getByTestId('pending-count').textContent).toBe('2');
+
+    await user.click(screen.getByTestId('activity-pending'));
+    await screen.findAllByTestId('pending-changes-item');
+    const item = screen
+      .getAllByTestId('pending-changes-item')
+      .find((row) => row.textContent?.includes('Export audit'))!;
+    expect(within(item).getByTestId('pending-missing')).toBeTruthy();
+    await user.click(screen.getByTestId('discard-selected'));
+    await screen.findByTestId('pending-empty');
+    expect(session.staleDrafts).toEqual([]);
+  });
+
   it('asks to reload unsaved edits whose file changed', async () => {
     const { fs, user } = await openFixture();
     await user.dblClick(screen.getByText('Pay invoice'));

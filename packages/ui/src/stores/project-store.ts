@@ -92,6 +92,12 @@ export function createProjectStore(session: ProjectSession) {
       if (state !== 'clean') changes[draft.ref.id] = state;
     }
     for (const id of session.unsavedIds()) changes[id] = 'unsaved';
+    // A saved edit that no longer applies (e.g. a new request whose folder is gone) is listed
+    // too, so Pending Changes can discard it.
+    for (const draft of session.staleDrafts) {
+      changes[draft.ref.id] ??=
+        draft.op === 'create' ? 'created' : draft.op === 'delete' ? 'deleted' : 'updated';
+    }
     for (const conflict of session.conflicts) changes[conflict.entityId] = 'conflict';
     return {
       model: session.getWorkingModel(),
