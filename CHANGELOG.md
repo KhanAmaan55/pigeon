@@ -6,6 +6,29 @@ All notable changes to Pigeon are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- In-app updates on desktop: Pigeon checks for a new release at most once a day (Settings →
+  About → Updates turns it off or checks now) and offers **Restart to update** with the release
+  notes. Releases are signed with an update key the app verifies before installing.
+- Settings shows one category at a time (Appearance, Requests, Responses, Project, Keyboard,
+  About), picked from tabs, with a search across all of them and a plain description for every
+  setting, each saying whether it applies to all projects or only this one.
+- **Settings → Appearance → Text size**: Very small, Small, Medium (the default, as before),
+  Large or Very large, for all of Pigeon, code editors included. The theme can be picked there
+  too.
+- Settings → About: version with **Copy version info**, links to the source, issues, release
+  notes and license, and credits for the contributors.
+- Rename an environment from the pencil next to its name in the editor; renames save as soon as
+  you leave the field.
+- Resize the columns of variable, parameter and header tables by dragging the header edges;
+  widths are remembered per table.
+
+### Fixed
+
+- Pending Changes lists a saved edit whose item is no longer in the files (renamed or rewritten
+  outside Pigeon), so it can be discarded, instead of counting it in the badge but hiding it.
+
 ## [1.0.1] - 2026-12-15
 
 ### Added

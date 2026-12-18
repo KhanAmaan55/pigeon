@@ -110,6 +110,14 @@ Your operating system will warn you the first time you open Pigeon:
   `xattr -dr com.apple.quarantine /Applications/Pigeon.app`.
 - **Windows** shows "Windows protected your PC". Click **More info → Run anyway**.
 
+#### Updates
+
+Once installed, Pigeon checks for a new release at most once a day and shows **Update to x.y.z**
+in the status bar; click it to see what's new and **Restart to update**. Turn the daily check
+off, or check now, in Settings → About → Updates. The check only asks GitHub for the latest
+release; nothing about you or your projects is sent. Versions up to 1.0.1 can't update
+themselves: install the next release once from the links above.
+
 #### Verify your download (optional)
 
 Every release has a `SHA256SUMS` file. Download it next to the installer and run
@@ -548,8 +556,6 @@ start. Pigeon has no telemetry and makes no network requests other than the ones
   you share.
 - Built-in Git commits, pushes and pulls. Use your own Git tools.
 - Full Postman script compatibility (see [Scripts](#scripts)).
-- Auto-update: download new versions from the
-  [Releases](https://github.com/KhanAmaan55/pigeon/releases) page.
 
 ## FAQ
 
