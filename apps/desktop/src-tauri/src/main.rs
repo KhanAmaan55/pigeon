@@ -23,12 +23,21 @@ fn main() {
         .plugin(tauri_plugin_os::init())
         // Used from Rust only (`save_file`, project pickers); the webview gets no dialog permissions.
         .plugin(tauri_plugin_dialog::init())
+        // "Restart to update" relaunches the app after installing (docs/platform.md, Updates).
+        .plugin(tauri_plugin_process::init())
         .manage(http::HttpState::default())
         .manage(watch::Watchers::default())
         .manage(menu::Zoom::default())
         .manage(oauth::OAuthListeners::default())
         .setup(|app| {
             project_fs::setup(app)?;
+            // Only release builds made with the update key carry `plugins.updater` (its public
+            // key and endpoint, injected by .github/workflows/release.yml); other builds can't
+            // verify updates, so they don't offer them.
+            if updater_configured(&app.config().plugins.0) {
+                app.handle()
+                    .plugin(tauri_plugin_updater::Builder::new().build())?;
+            }
             window_state::setup(app)
         })
         .on_window_event(window_state::on_window_event)
@@ -67,6 +76,8 @@ fn main() {
             keychain::keychain_clear,
             oauth::oauth_begin,
             oauth::oauth_complete,
+            menu::open_link,
+            updates_enabled,
             history::history_append,
             history::history_list,
             history::history_get,
@@ -105,6 +116,8 @@ fn main() {
             keychain::keychain_clear,
             oauth::oauth_begin,
             oauth::oauth_complete,
+            menu::open_link,
+            updates_enabled,
             history::history_append,
             history::history_list,
             history::history_get,
@@ -119,9 +132,39 @@ fn main() {
         .expect("error while running Pigeon");
 }
 
+/// Whether this build can update itself (Settings → About shows why not when it can't).
+#[tauri::command]
+fn updates_enabled(app: tauri::AppHandle) -> bool {
+    updater_configured(&app.config().plugins.0)
+}
+
+/// Whether this build was made with the update key: `plugins.updater` has a public key.
+fn updater_configured(plugins: &std::collections::HashMap<String, serde_json::Value>) -> bool {
+    plugins
+        .get("updater")
+        .and_then(|updater| updater.get("pubkey"))
+        .and_then(serde_json::Value::as_str)
+        .is_some_and(|key| !key.trim().is_empty())
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::Value;
+
+    #[test]
+    fn offers_updates_only_with_an_update_key() {
+        use std::collections::HashMap;
+        let plugins = |value: Value| HashMap::from([("updater".to_owned(), value)]);
+        assert!(!super::updater_configured(&HashMap::new()));
+        assert!(!super::updater_configured(&plugins(
+            serde_json::json!({ "pubkey": "" })
+        )));
+        assert!(super::updater_configured(&plugins(
+            serde_json::json!({ "pubkey": "dW50cnVzdGVk", "endpoints": [] })
+        )));
+        // The checked-in config has no key: local builds never offer updates.
+        assert!(config()["plugins"]["updater"].is_null());
+    }
 
     fn config() -> Value {
         serde_json::from_str(include_str!("../tauri.conf.json")).expect("tauri.conf.json is JSON")
