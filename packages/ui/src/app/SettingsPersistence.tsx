@@ -60,8 +60,10 @@ export function SettingsPersistence() {
             .getState()
             .setVolatileHeaders(stored.volatileHeaders.filter((h) => typeof h === 'string'));
         }
-        loaded.current = true;
+        // Readiness first: the save below must not run for it, or a failed read would write
+        // the defaults over the stored preferences.
         preferences?.getState().markLoaded();
+        loaded.current = true;
       });
     return () => {
       cancelled = true;
