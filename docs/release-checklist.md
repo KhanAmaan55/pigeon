@@ -102,11 +102,16 @@ Record the results (OS version, artifact, date, who) in the release notes.
 ### After publishing
 
 The update feed only follows published releases, so this check comes once the draft is
-published (with the update key):
+published. It needs a **previous release built with the update key** installed, since only those
+can update themselves:
 
 | # | Check | macOS | Windows | Linux |
 |---|---|---|---|---|
-| 1 | With the previous release installed, Settings → About → **Check for updates** offers this one; **Restart to update** installs it and Pigeon reopens on the new version with its projects | ☐ | ☐ | ☐ |
+| 1 | With the previous keyed release installed, Settings → About → **Check for updates** offers this one; **Restart to update** installs it and Pigeon reopens on the new version with its projects | ☐ | ☐ | ☐ |
+
+**The first keyed release (1.1.0)** has no keyed release before it, so skip the check and confirm
+instead that the published release has `latest.json` listing every platform with a signature.
+The next release is the first one to run the check above.
 
 If it fails, fix it in a patch release: the published release stays installable by hand.
 
