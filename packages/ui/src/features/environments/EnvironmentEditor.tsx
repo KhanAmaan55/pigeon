@@ -1,9 +1,10 @@
 import type { ProjectEnvVariable, ProjectSession } from '@pigeon/core';
 import { environmentPath } from '@pigeon/formats';
-import { Copy, Eye, RotateCcw, Upload } from 'lucide-react';
+import { Copy, Eye, Pencil, RotateCcw, Upload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
 import { usePlatform } from '../../app/PlatformProvider';
+import { IconButton } from '../../components/IconButton';
 
 import type { KeyValueColumn } from '../../components/KeyValueTable';
 import { KeyValueTable } from '../../components/KeyValueTable';
@@ -19,6 +20,8 @@ import {
 } from '../../components/ui';
 import { useProjectState } from '../../stores/AppStoreProvider';
 import { HelpLink } from '../help/WebLimitations';
+
+import { renameEnvironment } from './rename';
 
 /** A variable as a key/value row: `disabled` = !enabled; the type rides in `type`. */
 interface VariableRow {
@@ -69,6 +72,8 @@ export interface VariablesEditorProps {
   types?: ReadonlyArray<{ value: string; label: string }>;
   /** "Persist current as shared" (environments). */
   onPersist?: () => void;
+  /** Renames the scope from its title (environments); rejects with a message to show. */
+  onRename?: (name: string) => Promise<void>;
   testId?: string;
 }
 
@@ -103,6 +108,7 @@ export function EnvironmentEditor({
       scope={`env:${environmentId}`}
       readOnly={session.readOnly || environment.broken === true}
       onPersist={() => session.persistCurrentAsShared(environmentId)}
+      onRename={(name) => renameEnvironment(session, environmentId, name)}
       testId="environment-editor"
     />
   );
@@ -119,6 +125,7 @@ export function VariablesEditor({
   readOnly,
   types = ENVIRONMENT_TYPES,
   onPersist,
+  onRename,
   testId = 'variables-editor',
 }: VariablesEditorProps) {
   const current = useProjectState((s) => s.currentValues[scope] ?? NO_VALUES, NO_VALUES);
@@ -177,7 +184,7 @@ export function VariablesEditor({
   return (
     <div data-testid={testId} className="flex h-full min-h-0 flex-col">
       <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
-        <h2 className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</h2>
+        <EditableTitle title={title} onRename={readOnly ? undefined : onRename} />
         <Button
           size="sm"
           data-testid="env-reset-current"
@@ -269,6 +276,77 @@ export function VariablesEditor({
 }
 
 /** A current value; secrets are masked, shown while the eye is held, and can be copied. */
+/**
+ * The editor's title. With `onRename`, a pencil next to the name (or a double-click on it) turns
+ * it into a field: Enter or leaving the field renames, Escape cancels.
+ */
+function EditableTitle({
+  title,
+  onRename,
+}: {
+  title: string;
+  onRename: ((name: string) => Promise<void>) | undefined;
+}) {
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const titleClass = 'min-w-0 truncate text-lg font-semibold';
+  if (!onRename) return <h2 className={`${titleClass} flex-1`}>{title}</h2>;
+  if (editing) {
+    return (
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        <input
+          aria-label="Environment name"
+          data-testid="env-title-input"
+          autoFocus
+          defaultValue={title}
+          onFocus={(event) => event.currentTarget.select()}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              event.currentTarget.dataset['cancelled'] = 'true';
+              setEditing(false);
+            }
+            if (event.key === 'Enter') event.currentTarget.blur();
+          }}
+          onBlur={(event) => {
+            const input = event.currentTarget;
+            setEditing(false);
+            if (input.dataset['cancelled']) return;
+            setError(null);
+            onRename(input.value).catch((cause: unknown) =>
+              setError(cause instanceof Error ? cause.message : String(cause)),
+            );
+          }}
+          className="h-7 min-w-0 max-w-md flex-1 rounded border border-accent bg-bg px-2 text-lg font-semibold ring-3 ring-focus outline-none"
+        />
+      </div>
+    );
+  }
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-1">
+      <h2
+        className={titleClass}
+        data-testid="env-title"
+        onDoubleClick={() => setEditing(true)}
+        title="Double-click to rename"
+      >
+        {title}
+      </h2>
+      <IconButton
+        label="Rename environment"
+        data-testid="env-rename"
+        icon={<Pencil size={13} aria-hidden />}
+        onClick={() => setEditing(true)}
+        className="size-7 shrink-0"
+      />
+      {error && (
+        <span role="alert" data-testid="env-rename-error" className="truncate text-xs text-fail">
+          {error}
+        </span>
+      )}
+    </div>
+  );
+}
+
 function CurrentValueCell({
   secret,
   disabled,

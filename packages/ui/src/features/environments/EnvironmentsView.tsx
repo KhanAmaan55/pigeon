@@ -11,6 +11,8 @@ import type { OpenProject } from '../../stores/app-store';
 import { useAppStore, useProjectState } from '../../stores/AppStoreProvider';
 import { disposeTabEditor } from '../tabs/editor-registry';
 
+import { renameEnvironment } from './rename';
+
 const BADGES: Record<string, { label: string; className: string }> = {
   created: { label: 'A', className: 'text-pass' },
   updated: { label: 'M', className: 'text-warn' },
@@ -128,7 +130,7 @@ function ProjectEnvironments({ project }: { project: OpenProject }) {
             changes[GLOBALS_ENTITY_ID] !== 'unsaved' &&
             BADGES[changes[GLOBALS_ENTITY_ID]] && (
               <span
-                className={`font-mono text-[10px] font-bold ${BADGES[changes[GLOBALS_ENTITY_ID]]!.className}`}
+                className={`font-mono text-2xs font-bold ${BADGES[changes[GLOBALS_ENTITY_ID]]!.className}`}
               >
                 {BADGES[changes[GLOBALS_ENTITY_ID]]!.label}
               </span>
@@ -168,11 +170,10 @@ function ProjectEnvironments({ project }: { project: OpenProject }) {
                       onBlur={(event) => {
                         const name = event.currentTarget.value;
                         setRenaming(null);
-                        if (name.trim() && name !== environment.name) {
-                          edit(() =>
-                            session.apply({ type: 'renameEnvironment', id: environment.id, name }),
-                          );
-                        }
+                        setError(null);
+                        renameEnvironment(session, environment.id, name).catch((cause: unknown) =>
+                          setError(cause instanceof Error ? cause.message : String(cause)),
+                        );
                       }}
                       className="h-6 min-w-0 flex-1 rounded border border-accent bg-bg px-1.5 ring-3 ring-focus outline-none"
                     />
@@ -187,7 +188,7 @@ function ProjectEnvironments({ project }: { project: OpenProject }) {
                   {change && change !== 'unsaved' && BADGES[change] && (
                     <span
                       data-testid="environment-badge"
-                      className={`font-mono text-[10px] font-bold ${BADGES[change].className}`}
+                      className={`font-mono text-2xs font-bold ${BADGES[change].className}`}
                     >
                       {BADGES[change].label}
                     </span>
