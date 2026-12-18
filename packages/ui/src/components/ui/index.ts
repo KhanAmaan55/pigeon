@@ -15,7 +15,7 @@ export {
   DialogTrigger,
 } from './Dialog';
 export type { DialogWidth } from './Dialog';
-export { Checkbox, fieldClass, Input, Select, Textarea } from './Field';
+export { Checkbox, fieldClass, Input, Select, Switch, Textarea } from './Field';
 export type { FieldSize } from './Field';
 export { menu } from './menu';
 export { Tabs, TabsContent, TabsList, TabsTrigger, tabTriggerClass } from './Tabs';

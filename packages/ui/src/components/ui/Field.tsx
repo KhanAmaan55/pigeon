@@ -94,3 +94,23 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
     />
   );
 });
+
+/** An on/off setting: a checkbox drawn as a switch (`role="switch"`, so it reads as one). */
+export const Switch = forwardRef<HTMLInputElement, CheckboxProps>(function Switch(
+  { className, ...props },
+  ref,
+) {
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      role="switch"
+      className={cx(
+        'relative h-5 w-9 shrink-0 cursor-default appearance-none rounded-full bg-border transition-colors duration-150 checked:bg-accent focus-visible:ring-3 focus-visible:ring-focus focus-visible:outline-none disabled:opacity-50',
+        "before:absolute before:top-0.5 before:left-0.5 before:size-4 before:rounded-full before:bg-white before:shadow-sm before:transition-transform before:duration-150 before:content-[''] checked:before:translate-x-4",
+        className,
+      )}
+      {...props}
+    />
+  );
+});
