@@ -13,13 +13,18 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   icon?: ReactNode;
 };
 
+/*
+ * Minimum heights, not fixed ones, and no `nowrap`: a label wider than the space it has (a
+ * narrow sidebar, a large text size) wraps onto a second line instead of running out of the
+ * button. In a row the button still keeps its width (`shrink-0`).
+ */
 const base =
-  'inline-flex shrink-0 cursor-default select-none items-center justify-center whitespace-nowrap rounded-full font-medium transition-[background-color,color,border-color,box-shadow] duration-150 disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex max-w-full shrink-0 cursor-default select-none items-center justify-center text-center rounded-full font-medium transition-[background-color,color,border-color,box-shadow] duration-150 disabled:pointer-events-none disabled:opacity-50';
 
 const sizes: Record<ButtonSize, string> = {
-  xs: 'h-6 gap-1 px-2.5 text-xs [&_svg]:size-3',
-  sm: 'h-7 gap-1.5 px-3 text-sm [&_svg]:size-3.5',
-  md: 'h-8 gap-2 px-4 text-base [&_svg]:size-4',
+  xs: 'min-h-6 gap-1 px-2.5 py-0.5 text-xs [&_svg]:size-3 [&_svg]:shrink-0',
+  sm: 'min-h-7 gap-1.5 px-3 py-1 text-sm [&_svg]:size-3.5 [&_svg]:shrink-0',
+  md: 'min-h-8 gap-2 px-4 py-1 text-base [&_svg]:size-4 [&_svg]:shrink-0',
 };
 
 const variants: Record<ButtonVariant, string> = {
@@ -30,7 +35,7 @@ const variants: Record<ButtonVariant, string> = {
   ghost: 'text-fg-muted hover:bg-hover hover:text-fg',
   danger:
     'border border-border-strong bg-surface-raised text-fail hover:border-fail/40 hover:bg-fail/10',
-  link: 'h-auto px-0 text-accent-text underline-offset-2 hover:underline',
+  link: 'min-h-0 px-0 py-0 text-accent-text underline-offset-2 hover:underline',
 };
 
 /** Classes for something that looks like a button but isn't one (a label, an anchor). */
