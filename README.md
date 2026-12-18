@@ -9,7 +9,7 @@ your Git repository, and catches API regressions by comparing responses with sav
 
 [![Latest release](https://img.shields.io/github/v/release/KhanAmaan55/pigeon?label=release)](https://github.com/KhanAmaan55/pigeon/releases/latest)
 [![CI](https://github.com/KhanAmaan55/pigeon/actions/workflows/ci.yml/badge.svg)](https://github.com/KhanAmaan55/pigeon/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 ![Platforms](https://img.shields.io/badge/platforms-macOS%20%7C%20Windows%20%7C%20Linux%20%7C%20Web-lightgrey)
 
 **[Download for macOS](https://github.com/KhanAmaan55/pigeon/releases/latest/download/Pigeon-macOS-universal.dmg)** ·
@@ -585,7 +585,7 @@ Almost always CORS or mixed content. Use the desktop app, run the web version on
 start the [CORS proxy](#the-web-version).
 
 **Is it free?**
-Yes, Pigeon is open source under the MIT License.
+Yes, Pigeon is open source under the Apache License 2.0.
 
 ## Building from source
 
@@ -622,4 +622,4 @@ Contributions are welcome: bug reports, ideas and pull requests. Please read
 To report a security issue privately, see [SECURITY.md](SECURITY.md). Changes are listed in the
 [CHANGELOG](CHANGELOG.md).
 
-Pigeon is released under the [MIT License](LICENSE).
+Pigeon is released under the [Apache License 2.0](LICENSE).
