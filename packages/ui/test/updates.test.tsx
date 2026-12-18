@@ -7,7 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PigeonApp } from '../src/app/PigeonApp';
 import { PREFERENCES_KEY } from '../src/app/SettingsPersistence';
 import { noteBlocks, noteSpans } from '../src/features/updates/UpdateUi';
-import { CHECK_INTERVAL_MS, UPDATES_KEY } from '../src/features/updates/updates';
+import {
+  CHECK_INTERVAL_MS,
+  createUpdatesStore,
+  UPDATES_KEY,
+} from '../src/features/updates/updates';
 import { openSettingsCategory } from '../src/features/settings/SettingsView';
 
 beforeEach(() => {
@@ -126,6 +130,42 @@ describe('updates', () => {
       ),
     );
     expect(screen.queryByTestId('status-update')).toBeNull();
+  });
+
+  it('does not write default preferences over stored ones when reading them failed', async () => {
+    const updater = new MemoryUpdater();
+    const platform = platformWith(updater);
+    const get = platform.appState.get.bind(platform.appState);
+    platform.appState.get = ((scope: string, key: string) =>
+      key === PREFERENCES_KEY
+        ? Promise.reject(new Error('disk busy'))
+        : get(scope as 'app', key)) as typeof platform.appState.get;
+    const set = vi.spyOn(platform.appState, 'set');
+    render(<PigeonApp platform={platform} />);
+    // The automatic check waits for the preferences, so it running means they were "loaded".
+    await waitFor(() => expect(updater.checks).toBe(1));
+    expect(set.mock.calls.filter(([, key]) => key === PREFERENCES_KEY)).toEqual([]);
+  });
+
+  it('keeps an offered update through a later check, even one that fails', async () => {
+    const updater = new MemoryUpdater();
+    updater.next = NEXT;
+    const store = createUpdatesStore(updater);
+    await waitFor(() => expect(store.getState().enabled).toBe(true));
+    await store.getState().check();
+    store.getState().openDialog();
+
+    updater.failCheck = new Error('offline');
+    const checking = store.getState().check();
+    // While the feed is read again, the offer (and its open dialog) stays.
+    expect(store.getState().status).toEqual({ kind: 'checking', update: NEXT });
+    await checking;
+    expect(store.getState().status).toMatchObject({ kind: 'error', update: NEXT });
+    expect(store.getState().dialogOpen).toBe(true);
+
+    // Restart to update still works from there.
+    await store.getState().install();
+    expect(updater.installed).toEqual(['9.9.9']);
   });
 
   it('shows CHANGELOG notes as headings, bullets and paragraphs', () => {

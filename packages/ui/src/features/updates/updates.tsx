@@ -24,7 +24,8 @@ const WAKE_MS = 60 * 60 * 1000;
 
 export type UpdateStatus =
   | { kind: 'idle' }
-  | { kind: 'checking' }
+  /** `update`: the one already offered, kept while the feed is read again. */
+  | { kind: 'checking'; update?: AvailableUpdate }
   | { kind: 'latest'; checkedAt: number }
   | { kind: 'available'; update: AvailableUpdate }
   | { kind: 'installing'; update: AvailableUpdate; progress: number | null }
@@ -59,15 +60,21 @@ export function createUpdatesStore(
       if (!updater || !get().enabled) return;
       const { status } = get();
       if (status.kind === 'checking' || status.kind === 'installing') return;
-      set({ status: { kind: 'checking' } });
+      // A check (the daily one, say) must not take away an update that is already offered.
+      const offered =
+        status.kind === 'available' || status.kind === 'error' ? status.update : undefined;
+      set({ status: offered ? { kind: 'checking', update: offered } : { kind: 'checking' } });
       try {
         const update = await updater.check();
         const checkedAt = now();
         remember(update ? { checkedAt, available: update.version } : { checkedAt });
         set({ status: update ? { kind: 'available', update } : { kind: 'latest', checkedAt } });
       } catch (error) {
+        const failed = `Could not check for updates: ${message(error)}`;
         set({
-          status: { kind: 'error', message: `Could not check for updates: ${message(error)}` },
+          status: offered
+            ? { kind: 'error', message: failed, update: offered }
+            : { kind: 'error', message: failed },
         });
       }
     },
