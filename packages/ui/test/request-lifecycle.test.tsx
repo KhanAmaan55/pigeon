@@ -12,6 +12,7 @@ import { RequestEditor } from '../src/features/request-editor/RequestEditor';
 import { ScratchRequestProvider } from '../src/features/request-editor/ScratchRequestProvider';
 import { UNSUPPORTED_SETTING_REASONS } from '../src/features/request-editor/SettingsTab';
 import { ResponseViewer } from '../src/features/response-viewer/ResponseViewer';
+import { openSettingsCategory } from '../src/features/settings/SettingsView';
 
 afterEach(cleanup);
 
@@ -45,6 +46,7 @@ function slowTransport(reply: MockResponseInit = { body: 'ok' }) {
 
 function renderApp(transport: MockTransport, capabilities: Partial<Capabilities> = {}) {
   const platform = createMemoryPlatform({ transport, capabilities, os: 'linux' });
+  openSettingsCategory('requests');
   render(
     <PlatformProvider platform={platform}>
       <PreferencesProvider>

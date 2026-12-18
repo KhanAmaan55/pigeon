@@ -1,6 +1,6 @@
 /**
- * Settings → Secrets: where this project's secret current values and OAuth tokens are
- * kept on this machine, the keychain fallback notice, and "Forget all secrets for this project".
+ * Settings → This project → Secret values: where this project's secret current values and OAuth
+ * tokens are kept on this machine, the keychain fallback notice, and "Forget all secrets".
  */
 
 import type { OperatingSystem, SecretBackend } from '@pigeon/platform';
@@ -60,14 +60,7 @@ export function SecretsSettings() {
   };
 
   return (
-    <section
-      aria-labelledby="secrets-settings-title"
-      data-testid="secrets-settings"
-      className="border-b border-border/60 p-4 text-sm"
-    >
-      <h2 id="secrets-settings-title" className="mb-3 text-xs font-medium text-fg-muted">
-        Secrets
-      </h2>
+    <div data-testid="secrets-settings" className="text-sm">
       {backend === undefined ? (
         <p className="text-xs text-fg-muted">
           Secret values are not kept for this project (it is read-only).
@@ -75,8 +68,7 @@ export function SecretsSettings() {
       ) : (
         <div className="flex flex-col gap-3 text-xs">
           <p data-testid="secrets-backend" className="leading-relaxed text-fg-muted">
-            Secret variable values and OAuth tokens of this project are stored on this machine in{' '}
-            {secretBackendLabel(backend, platform.os)}. They are never written to project files.
+            Stored in <span className="text-fg">{secretBackendLabel(backend, platform.os)}</span>.
           </p>
           {notice && (
             <Callout tone="warn" data-testid="secrets-notice" role="status">
@@ -86,7 +78,8 @@ export function SecretsSettings() {
           {confirming ? (
             <span className="flex flex-wrap items-center gap-1.5">
               <span className="text-fg-muted">
-                Remove every secret value and token of this project? This cannot be undone.
+                Remove every secret value and token of this project from this machine? This cannot
+                be undone.
               </span>
               <Button
                 variant="danger"
@@ -113,6 +106,6 @@ export function SecretsSettings() {
           )}
         </div>
       )}
-    </section>
+    </div>
   );
 }

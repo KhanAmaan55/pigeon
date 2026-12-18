@@ -9,6 +9,7 @@ import { useAppStore, useAppStoreApi } from '../stores/AppStoreProvider';
 import { newRequest } from '../features/explorer/actions';
 import { useGitTracking } from '../features/git/git-status';
 import { useCorsProxyActivation } from '../features/settings/CorsProxySettings';
+import { openSettingsCategory } from '../features/settings/SettingsView';
 import type { AppCommand } from './commands';
 import { COMMAND_EVENT } from './commands';
 import type { CommandId } from '../features/command-palette/commands';
@@ -73,9 +74,9 @@ export function AppShell() {
   useCommand('view.toggleSidebar', () => setSidebarHidden((hidden) => !hidden));
   useCommand('help.webLimitations', () => appStore.getState().openHelp());
   useCommand('settings.keyboard', () => {
+    openSettingsCategory('keyboard');
     setView('settings');
     setSidebarHidden(false);
-    setTimeout(() => document.getElementById('settings-keyboard')?.scrollIntoView?.(), 0);
   });
 
   // App commands from the desktop menus (`pigeon:command` DOM events, see

@@ -66,6 +66,7 @@ async function scanMainScreens(page: Page) {
     await scan(page, 'project');
 
     await page.getByTestId('activity-settings').click();
+    await page.getByRole('tab', { name: 'Keyboard' }).click();
     await expect(page.getByTestId('keyboard-settings')).toBeVisible();
     await scan(page, 'settings');
 

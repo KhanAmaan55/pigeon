@@ -1,5 +1,5 @@
 /**
- * Settings → CORS proxy (web only): route this project's requests through a proxy you
+ * Settings → This project → CORS proxy (web only): route this project's requests through a proxy you
  * run yourself (`pnpm --filter @pigeon/cors-proxy start`). URL and token are kept in this
  * browser's local state for the project, never in project files. `useCorsProxyActivation` turns
  * the active project's setting on when the project opens and off when no project is open.
@@ -60,14 +60,7 @@ export function CorsProxySettings() {
   const localKey = useAppStore((s) => s.project?.session.localKey ?? null);
   if (!platform.corsProxy) return null;
   return (
-    <section
-      aria-labelledby="cors-proxy-title"
-      data-testid="cors-proxy-settings"
-      className="border-b border-border/60 p-4 text-sm"
-    >
-      <h2 id="cors-proxy-title" className="mb-3 text-xs font-medium text-fg-muted">
-        CORS proxy
-      </h2>
+    <div data-testid="cors-proxy-settings" className="text-sm">
       {localKey ? (
         <ProxyForm key={localKey} localKey={localKey} />
       ) : (
@@ -75,7 +68,7 @@ export function CorsProxySettings() {
           Open a project to route its requests through a proxy.
         </p>
       )}
-    </section>
+    </div>
   );
 }
 
