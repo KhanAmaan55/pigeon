@@ -9,12 +9,17 @@ the draft.
    `pnpm version:sync`. It copies the version to the workspace packages, the Rust crate
    (`apps/desktop/src-tauri/Cargo.toml`) and `PIGEON_VERSION` (the `User-Agent`); Tauri reads the
    root `package.json` directly. `packages/core/test/version.test.ts` fails when they drift.
-2. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
-3. `.github/workflows/release.yml` builds macOS (universal `.dmg`), Windows (NSIS `-setup.exe`
+2. Run `pnpm credits:sync`. It copies the repository's contributors from GitHub (bots left out;
+   names, logins and commit counts only) into `packages/ui/src/features/settings/contributors.json`,
+   which Settings → About credits, so the app never contacts GitHub itself. Unauthenticated calls
+   are limited to 60 an hour: set `GITHUB_TOKEN` (or `GH_TOKEN`, e.g. `GH_TOKEN=$(gh auth token)`)
+   if it fails.
+3. Commit, then tag and push: `git tag v0.2.0 && git push origin v0.2.0`.
+4. `.github/workflows/release.yml` builds macOS (universal `.dmg`), Windows (NSIS `-setup.exe`
    and `.msi`) and Linux (`.AppImage`, `.deb`), runs the `--smoke` check on the **installed**
    artifacts (the mounted DMG, the silently installed NSIS build, the AppImage and the installed
    `.deb`), and attaches everything plus `SHA256SUMS` to a **draft** GitHub release.
-4. Work through §3 on each OS with the draft's artifacts, then publish the draft.
+5. Work through §3 on each OS with the draft's artifacts, then publish the draft.
 
 `workflow_dispatch` runs the same builds without creating a release (artifacts only).
 
@@ -29,7 +34,33 @@ a warning.
 | macOS | + `APPLE_ID`, `APPLE_PASSWORD` (app-specific password), `APPLE_TEAM_ID` | Notarized and stapled |
 | Windows | `WINDOWS_CERTIFICATE` (base64 `.pfx`), `WINDOWS_CERTIFICATE_PASSWORD` | Authenticode-signed `.exe`/`.msi` (SHA-256, DigiCert timestamp) |
 
-The app identifier is `io.github.khanamaan55.pigeon` (final: changing it would move the app-data folder). Auto-update is not part of this release (D-11).
+The app identifier is `io.github.khanamaan55.pigeon` (final: changing it would move the app-data folder).
+
+### In-app updates (update key)
+
+Installed apps check `releases/latest/download/latest.json` (at most once a day, unless turned
+off in Settings → About → Updates) and offer **Restart to update**. Updates are signed with a
+Tauri updater key (free, separate from the code-signing certificates above); the app only
+installs files signed with it. Without the key, builds work as before but can't update
+themselves, and the workflow warns.
+
+One-time setup:
+
+1. Generate the key on your machine and keep the private key and its password safe (a password
+   manager): `pnpm --filter @pigeon/desktop tauri signer generate -w ~/.tauri/pigeon.key`.
+   **If either is lost, installed apps can't verify any later update**, and everyone has to
+   reinstall once by hand from a build with a new key.
+2. Repository → Settings → Secrets and variables → Actions:
+   - secret `TAURI_SIGNING_PRIVATE_KEY`: the contents of `~/.tauri/pigeon.key`;
+   - secret `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: its password;
+   - **variable** (not secret) `TAURI_UPDATER_PUBKEY`: the contents of `~/.tauri/pigeon.key.pub`.
+
+With the key, each build also signs an update file (macOS `Pigeon-macOS-universal.app.tar.gz`,
+the Windows installers, the AppImage and, when the bundler signs it, the `.deb`), and the
+release gets `latest.json` (`scripts/updater-manifest.mjs`) listing them with their signatures.
+`latest/download` only follows **published** releases, so installed apps see an update when the
+draft is published, not before. Apps from a release without the key (1.0.1 and earlier) have no
+updater: their users install the first release with it by hand once.
 
 ### Opening unsigned builds
 
@@ -64,7 +95,8 @@ network** for items 3–8: Pigeon must work fully offline.
 | 9 | Dark mode follows the OS and the theme toggle | ☐ | ☐ | ☐ |
 | 10 | Window size and position are restored after a restart (and maximized stays maximized) | ☐ | ☐ | ☐ |
 | 11 | Secrets: set a secret variable's current value, quit, start again — the value is back; it is in the native store (macOS Keychain Access / Windows Credential Manager → Generic credentials / Linux `secret-tool search service pigeon:<project id>` or Seahorse) under `pigeon:<project id>`, and no `secrets.json` exists in the app data. Settings → Secrets → Forget all secrets removes the entries. Linux without a Secret Service: Settings → Secrets shows the fallback notice and values still survive a restart. `cargo test keychain::tests::os_store_round_trip -- --ignored` passes | ☐ | ☐ | ☐ |
-| 12 | Uninstall (drag to Trash / Apps & features / `apt remove pigeon` or delete the AppImage) removes the app; the project folders are untouched | ☐ | ☐ | ☐ |
+| 12 | Updates (with the update key): install the previous release, publish this one, then Settings → About → **Check for updates** offers it; **Restart to update** installs it and Pigeon reopens on the new version with its projects | ☐ | ☐ | ☐ |
+| 13 | Uninstall (drag to Trash / Apps & features / `apt remove pigeon` or delete the AppImage) removes the app; the project folders are untouched | ☐ | ☐ | ☐ |
 
 Record the results (OS version, artifact, date, who) in the release notes.
 
