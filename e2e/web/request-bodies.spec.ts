@@ -71,8 +71,8 @@ test('an urlencoded body with special characters is parsed back exactly', async 
     ['pct', '100% {{x}}'],
   ];
   for (const [index, [key, value]] of fields.entries()) {
-    await rows.getByLabel('Key').nth(index).fill(key);
-    await rows.getByLabel('Value').nth(index).fill(value);
+    await rows.getByLabel('Key', { exact: true }).nth(index).fill(key);
+    await rows.getByLabel('Value', { exact: true }).nth(index).fill(value);
   }
 
   const echo = await sendAndEcho<Echo>(page);
@@ -85,11 +85,11 @@ test('form-data with two text fields and a file arrives with names, file name, s
 }) => {
   await postToEcho(page, 'formdata');
   const table = page.getByTestId('formdata-table');
-  await table.getByLabel('Key').nth(0).fill('name');
-  await table.getByLabel('Value').nth(0).fill('Ada Lovelace');
-  await table.getByLabel('Key').nth(1).fill('note');
-  await table.getByLabel('Value').nth(1).fill('héllo & "quotes"');
-  await table.getByLabel('Key').nth(2).fill('avatar');
+  await table.getByLabel('Key', { exact: true }).nth(0).fill('name');
+  await table.getByLabel('Value', { exact: true }).nth(0).fill('Ada Lovelace');
+  await table.getByLabel('Key', { exact: true }).nth(1).fill('note');
+  await table.getByLabel('Value', { exact: true }).nth(1).fill('héllo & "quotes"');
+  await table.getByLabel('Key', { exact: true }).nth(2).fill('avatar');
   await table.getByTestId('formdata-kind-select').nth(2).selectOption('file');
   const png = Buffer.from(Uint8Array.from({ length: 2048 }, (_, i) => (i * 7) % 256));
   await table

@@ -356,8 +356,8 @@ test.describe('environments', () => {
     await page.getByTestId('environment-rename-input').press('Enter');
 
     const table = page.getByTestId('env-variables');
-    await table.getByLabel('Key').last().fill('baseUrl');
-    await table.getByLabel('Shared value').first().fill('http://localhost:3000');
+    await table.getByLabel('Key', { exact: true }).last().fill('baseUrl');
+    await table.getByLabel('Shared value', { exact: true }).first().fill('http://localhost:3000');
     await page.getByTestId('env-current-value').first().fill('http://127.0.0.1:4010');
     await page.getByTestId('url-input').or(table).first().press('ControlOrMeta+Shift+s');
     await expect(page.getByTestId('toast')).toHaveText(/Wrote 1 file/);
@@ -392,8 +392,8 @@ test.describe('variables', () => {
       await page.getByTestId('environment-rename-input').fill(name);
       await page.getByTestId('environment-rename-input').press('Enter');
       const table = page.getByTestId('env-variables');
-      await table.getByLabel('Key').last().fill('baseUrl');
-      await table.getByLabel('Shared value').first().fill(url);
+      await table.getByLabel('Key', { exact: true }).last().fill('baseUrl');
+      await table.getByLabel('Shared value', { exact: true }).first().fill(url);
     }
     await page.getByTestId('activity-collections').click();
     // The workspace's own collection.
@@ -434,8 +434,8 @@ test.describe('collection variables', () => {
     await collection.click({ button: 'right' });
     await page.getByTestId('menu-variables').click();
     const table = page.getByTestId('env-variables');
-    await table.getByLabel('Key').last().fill('baseUrl');
-    await table.getByLabel('Shared value').first().fill(`${TEST_SERVER_URL}/json`);
+    await table.getByLabel('Key', { exact: true }).last().fill('baseUrl');
+    await table.getByLabel('Shared value', { exact: true }).first().fill(`${TEST_SERVER_URL}/json`);
     await collection.click({ button: 'right' });
     await page.getByTestId('menu-new-request').click();
     await page.getByTestId('url-input').fill('{{baseUrl}}/user');
@@ -446,10 +446,14 @@ test.describe('collection variables', () => {
     await page.getByTestId('new-environment').click();
     await page.getByTestId('environment-rename-input').fill('Broken');
     await page.getByTestId('environment-rename-input').press('Enter');
-    await page.getByTestId('env-variables').getByLabel('Key').last().fill('baseUrl');
     await page
       .getByTestId('env-variables')
-      .getByLabel('Shared value')
+      .getByLabel('Key', { exact: true })
+      .last()
+      .fill('baseUrl');
+    await page
+      .getByTestId('env-variables')
+      .getByLabel('Shared value', { exact: true })
       .first()
       .fill('http://127.0.0.1:9');
     await page.getByTestId('environment-selector').click();
@@ -477,7 +481,7 @@ test.describe('secret variables', () => {
     await page.getByTestId('environment-rename-input').fill('Prod');
     await page.getByTestId('environment-rename-input').press('Enter');
     const table = page.getByTestId('env-variables');
-    await table.getByLabel('Key').last().fill('token');
+    await table.getByLabel('Key', { exact: true }).last().fill('token');
     await table.getByTestId('env-variable-type').first().selectOption('secret');
     const current = table.getByTestId('env-current-value').first();
     await current.fill('live-token-123');
@@ -492,7 +496,7 @@ test.describe('secret variables', () => {
     await expect(current).toHaveAttribute('type', 'password');
 
     await page.getByTestId('browser-secrets-dismiss').click();
-    await table.getByLabel('Key').first().press('ControlOrMeta+s');
+    await table.getByLabel('Key', { exact: true }).first().press('ControlOrMeta+s');
     await expect(page.getByTestId('request-tab-unsaved')).toHaveCount(0);
     await page.waitForTimeout(700); // tabs and UI state are written after a short debounce
     await page.reload();
