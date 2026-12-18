@@ -6,7 +6,7 @@
 //   node scripts/updater-manifest.mjs <release-dir> <version> <tag> <notes.md>
 //
 // Without any signatures (no update key) it writes nothing: that release can't be installed
-// by the updater, and installed apps keep the last feed.
+// by the updater, and the workflow carries the previous release's feed forward instead.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
