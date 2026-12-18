@@ -68,6 +68,8 @@ export function createUpdatesStore(
   remember: (check: StoredUpdateCheck) => void = () => undefined,
   now: () => number = Date.now,
 ) {
+  // The offer shown was restored from an earlier launch, so this run has not read the feed yet.
+  let restored = false;
   const store = createStore<UpdatesState>()((set, get) => ({
     enabled: updater ? null : false,
     status: { kind: 'idle' },
@@ -82,6 +84,7 @@ export function createUpdatesStore(
       set({ status: offered ? { kind: 'checking', update: offered } : { kind: 'checking' } });
       try {
         const update = await updater.check();
+        restored = false;
         const checkedAt = now();
         remember(update ? { checkedAt, available: update } : { checkedAt });
         set({ status: update ? { kind: 'available', update } : { kind: 'latest', checkedAt } });
@@ -99,6 +102,13 @@ export function createUpdatesStore(
       const update =
         status.kind === 'available' || status.kind === 'error' ? status.update : undefined;
       if (!updater || !update) return;
+      if (restored) {
+        // Read the feed first, and install only the version the user saw: a newer one (or none)
+        // replaces the offer, with its own notes, for the user to confirm again.
+        await get().check();
+        const fresh = get().status;
+        if (fresh.kind !== 'available' || fresh.update.version !== update.version) return;
+      }
       set({ status: { kind: 'installing', update, progress: null } });
       try {
         await updater.installAndRestart((progress) =>
@@ -116,7 +126,9 @@ export function createUpdatesStore(
     },
     offer: (update) => {
       const { kind } = get().status;
-      if (kind === 'idle' || kind === 'latest') set({ status: { kind: 'available', update } });
+      if (kind !== 'idle' && kind !== 'latest') return;
+      restored = true;
+      set({ status: { kind: 'available', update } });
     },
     openDialog: () => set({ dialogOpen: true }),
     closeDialog: () => set({ dialogOpen: false }),
