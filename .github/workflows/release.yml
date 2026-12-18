@@ -321,16 +321,18 @@ jobs:
           # A 404 means there is no earlier feed yet (nothing to keep); any other failure stops the
           # release rather than publish one that would break update checks.
           if [ ! -f release/latest.json ]; then
+            code=0
             status=$(curl -sSL --retry 3 --retry-all-errors -o previous.json -w '%{http_code}' \
-              "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json" || true)
-            case "$status" in
-              200)
+              "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/latest.json") || code=$?
+            # A failed transfer can still report 200 (a partial file): curl must succeed too.
+            case "$code:$status" in
+              0:200)
                 mv previous.json release/latest.json
                 echo "::warning::No update key: carried the previous latest.json forward." ;;
-              404)
+              0:404)
                 echo "No earlier latest.json to carry forward." ;;
               *)
-                echo "::error::Could not read the previous latest.json (HTTP ${status:-none}); not publishing without it."
+                echo "::error::Could not read the previous latest.json (curl exit $code, HTTP ${status:-none}); not publishing without it."
                 exit 1 ;;
             esac
           fi
