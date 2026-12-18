@@ -7,6 +7,7 @@ import { PROXY_START_COMMAND } from '../settings/CorsProxySettings';
 import type { HelpSectionId } from '../help/WebLimitations';
 import { HelpLink } from '../help/WebLimitations';
 import { openSettingsCategory } from '../settings/SettingsView';
+import { useAppStore } from '../../stores/AppStoreProvider';
 
 /** Web: the Web limitations sections that explain an error kind. */
 const WEB_ERROR_SECTIONS: Partial<
@@ -36,6 +37,7 @@ const WARN_KINDS: ReadonlySet<ExecutionError['kind']> = new Set([
 export function ErrorCard({ error }: { error: ExecutionError }) {
   const { transport } = useCapabilities();
   const canProxy = usePlatform().corsProxy !== undefined;
+  const hasProject = useAppStore((s) => s.project !== null);
   const sections = transport === 'fetch' ? (WEB_ERROR_SECTIONS[error.kind] ?? []) : [];
   const tone = WARN_KINDS.has(error.kind) ? 'warn' : 'fail';
   return (
@@ -77,18 +79,26 @@ export function ErrorCard({ error }: { error: ExecutionError }) {
                 {PROXY_START_COMMAND}
               </code>{' '}
               on your machine, then{' '}
-              <button
-                type="button"
-                data-testid="response-error-proxy-settings"
-                onClick={() => {
-                  // The CORS proxy is a setting of the project.
-                  openSettingsCategory('project');
-                  window.dispatchEvent(new CustomEvent('pigeon:open-view', { detail: 'settings' }));
-                }}
-                className="text-accent-text underline underline-offset-2 hover:no-underline"
-              >
-                enter its URL and token in Settings
-              </button>
+              {/* The proxy is a setting of a project: without one there's nowhere to enter it. */}
+              {hasProject ? (
+                <button
+                  type="button"
+                  data-testid="response-error-proxy-settings"
+                  onClick={() => {
+                    openSettingsCategory('project');
+                    window.dispatchEvent(
+                      new CustomEvent('pigeon:open-view', { detail: 'settings' }),
+                    );
+                  }}
+                  className="text-accent-text underline underline-offset-2 hover:no-underline"
+                >
+                  enter its URL and token in Settings
+                </button>
+              ) : (
+                <span data-testid="response-error-proxy-needs-project">
+                  open a project and enter its URL and token in its Settings
+                </span>
+              )}
               . Requests then bypass CORS; nothing goes through a hosted service.
             </div>
           )}
