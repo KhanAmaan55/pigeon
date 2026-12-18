@@ -38,9 +38,14 @@ export function SettingsPersistence() {
     let cancelled = false;
     void appState
       .get<StoredPreferences>('app', PREFERENCES_KEY)
-      .catch(() => undefined)
-      .then((stored) => {
+      .then(
+        (stored) => ({ read: true, stored }),
+        () => ({ read: false, stored: undefined }),
+      )
+      .then(({ read, stored }) => {
         if (cancelled) return;
+        // Unread preferences may have turned the update check off: no automatic checks then.
+        if (!read && preferences) preferences.getState().setCheckForUpdates(false);
         if (stored?.theme && THEMES.includes(stored.theme)) setPreference(stored.theme);
         if (stored?.execution && preferences) preferences.getState().setExecution(stored.execution);
         if (typeof stored?.autoCompare === 'boolean' && preferences) {
