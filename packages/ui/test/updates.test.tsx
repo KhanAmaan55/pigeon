@@ -1,4 +1,5 @@
 import type { Platform } from '@pigeon/platform';
+import { PIGEON_VERSION } from '@pigeon/core';
 import { createMemoryPlatform, MemoryUpdater } from '@pigeon/platform';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -37,7 +38,7 @@ afterEach(() => {
 
 const NEXT = {
   version: '9.9.9',
-  currentVersion: '1.0.1',
+  currentVersion: PIGEON_VERSION,
   notes: '### Added\n\n- Restart to update.',
 };
 
@@ -64,7 +65,7 @@ describe('updates', () => {
     expect(updater.checks).toBe(1);
     const stored = await platform.appState.get<{ checkedAt: number }>('app', UPDATES_KEY);
     expect(stored?.checkedAt).toBeGreaterThan(Date.now() - 60_000);
-    expect(stored).toMatchObject({ available: '9.9.9' });
+    expect(stored).toMatchObject({ available: NEXT });
 
     await user.click(pill);
     const dialog = await screen.findByTestId('update-dialog');
@@ -96,16 +97,30 @@ describe('updates', () => {
     expect(recent.checks).toBe(0);
     cleanup();
 
-    // An update found earlier (then "Later") is offered again at the next launch.
+    // An update found earlier (then "Later") is offered again at the next launch, from what
+    // was stored: no new feed request within the day.
     const offered = new MemoryUpdater();
     offered.next = NEXT;
     const relaunched = platformWith(offered);
     await relaunched.appState.set('app', UPDATES_KEY, {
       checkedAt: Date.now() - 60_000,
-      available: '9.9.9',
+      available: NEXT,
     });
     render(<PigeonApp platform={relaunched} />);
     expect((await screen.findByTestId('status-update')).textContent).toBe('Update to 9.9.9');
+    expect(offered.checks).toBe(0);
+    cleanup();
+
+    // An offer stored by another version (Pigeon was updated since) is dropped.
+    const stale = new MemoryUpdater();
+    const updated = platformWith(stale);
+    await updated.appState.set('app', UPDATES_KEY, {
+      checkedAt: Date.now() - 60_000,
+      available: { ...NEXT, currentVersion: '0.0.1' },
+    });
+    render(<PigeonApp platform={updated} />);
+    await act(async () => new Promise((r) => setTimeout(r, 50)));
+    expect(screen.queryByTestId('status-update')).toBeNull();
   });
 
   it('checks when asked from Settings → About and says when it is the latest', async () => {

@@ -39,8 +39,11 @@ export class DesktopUpdater implements Updater {
   }
 
   async installAndRestart(onProgress?: (fraction: number | null) => void): Promise<void> {
+    // An update offered from an earlier check (a previous launch) has no handle here yet: read
+    // the feed now, when the user asks to install it.
+    this.#pending ??= await check({ timeout: CHECK_TIMEOUT_MS });
     const update = this.#pending;
-    if (!update) throw new Error('Check for updates first.');
+    if (!update) throw new Error('This update is no longer available.');
     let total: number | undefined;
     let received = 0;
     await update.downloadAndInstall(
