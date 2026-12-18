@@ -148,7 +148,7 @@ export default defineConfig(
   {
     // Repository scripts run in Node (e.g. `pnpm version:sync`).
     files: ['scripts/**/*.mjs'],
-    languageOptions: { globals: { process: 'readonly', console: 'readonly' } },
+    languageOptions: { globals: { process: 'readonly', console: 'readonly', fetch: 'readonly' } },
   },
   {
     // Plain-JS probe that src-tauri injects into the webview (see src/smoke.rs).

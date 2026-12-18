@@ -37,7 +37,8 @@
     "clean": "tsc -b --clean",
     "test:e2e": "pnpm --filter @pigeon/web build:e2e && playwright test",
     "test:perf": "vitest run --config vitest.perf.config.ts && pnpm --filter @pigeon/web build:e2e && playwright test --config playwright.perf.config.ts",
-    "version:sync": "node scripts/sync-version.mjs"
+    "version:sync": "node scripts/sync-version.mjs",
+    "credits:sync": "node scripts/sync-contributors.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
