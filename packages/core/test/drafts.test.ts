@@ -240,6 +240,25 @@ describe('ProjectSession save', () => {
     expect(session.changeState('get-invoices')).toBe('updated');
   });
 
+  it('keeps edits unsaved, and earlier drafts as they were, when saving fails', async () => {
+    const fs = await fixtureFs();
+    const appState = new MemoryAppState();
+    const session = await ProjectSession.fromFs(fs, { appState });
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { method: 'PUT' } });
+    await session.save();
+    session.apply({ type: 'updateRequest', id: 'get-invoices', patch: { method: 'DELETE' } });
+    vi.spyOn(appState, 'set').mockRejectedValueOnce(new Error('disk full'));
+
+    await expect(session.save()).rejects.toThrow('disk full');
+    expect(session.changeState('get-invoices')).toBe('unsaved');
+    expect(session.drafts.find((d) => d.ref.id === 'get-invoices')?.data?.['method']).toBe('PUT');
+
+    await session.save();
+    expect(session.changeState('get-invoices')).toBe('updated');
+    const restarted = await ProjectSession.fromFs(fs, { appState });
+    expect(restarted.findRequest('get-invoices')?.method).toBe('DELETE');
+  });
+
   it('keeps stale drafts and drafts across a reload', async () => {
     const fs = await fixtureFs();
     const appState = new MemoryAppState();

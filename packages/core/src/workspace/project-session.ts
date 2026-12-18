@@ -563,6 +563,8 @@ export class ProjectSession {
       }
     }
     const now = new Date().toISOString();
+    const before = new Map(this.#drafts);
+    const saved: string[] = [];
     for (const id of targets) {
       if (!this.#unsaved.has(id) && ids !== undefined && !this.#drafts.has(id)) continue;
       const draft = createDraft(
@@ -575,9 +577,21 @@ export class ProjectSession {
       if (draft) this.#drafts.set(id, draft);
       else this.#drafts.delete(id);
       this.#savedCache = null;
-      this.#unsaved.delete(id);
+      if (this.#unsaved.delete(id)) saved.push(id);
     }
-    await this.#persistDrafts();
+    try {
+      await this.#persistDrafts();
+    } catch (error) {
+      // Nothing was saved: the edits stay unsaved and the drafts as they were, so Save can be
+      // tried again.
+      this.#drafts.clear();
+      for (const [id, draft] of before) this.#drafts.set(id, draft);
+      for (const id of saved) this.#unsaved.add(id);
+      this.#savedCache = null;
+      void this.#local?.update({ drafts: [...this.#drafts.values(), ...this.#staleDrafts] });
+      this.#emit();
+      throw error;
+    }
     this.#emit();
   }
 
