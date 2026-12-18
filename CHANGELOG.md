@@ -6,6 +6,8 @@ All notable changes to Pigeon are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+
 ### Added
 
 - In-app updates on desktop: Pigeon checks for a new release at most once a day (Settings →
@@ -92,6 +94,7 @@ First public release.
 - Desktop app for macOS, Windows and Linux (Tauri 2), and a static web app with an optional
   self-hosted CORS proxy.
 
-[Unreleased]: https://github.com/KhanAmaan55/pigeon/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/KhanAmaan55/pigeon/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/KhanAmaan55/pigeon/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/KhanAmaan55/pigeon/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/KhanAmaan55/pigeon/releases/tag/v1.0.0
