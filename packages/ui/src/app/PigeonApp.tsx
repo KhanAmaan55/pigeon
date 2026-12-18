@@ -15,6 +15,8 @@ import { AppShell } from './AppShell';
 import { PlatformProvider } from './PlatformProvider';
 import { PreferencesProvider } from './preferences';
 import { SettingsPersistence } from './SettingsPersistence';
+import { UpdateDialog } from '../features/updates/UpdateUi';
+import { UpdatesProvider } from '../features/updates/updates';
 import { ThemeProvider } from './theme';
 
 /** Root component rendered by apps/web and apps/desktop, each with its own `Platform`. */
@@ -35,14 +37,17 @@ export function PigeonApp({
             <ThemeProvider>
               <TooltipProvider delayDuration={400}>
                 <SettingsPersistence />
-                <CommandsProvider>
-                  <AppShell />
-                  <CommandPalette />
-                  <CookieManager />
-                  <InitProjectDialog />
-                  <ImportDialog />
-                  <WebLimitationsDialog />
-                </CommandsProvider>
+                <UpdatesProvider>
+                  <CommandsProvider>
+                    <AppShell />
+                    <CommandPalette />
+                    <CookieManager />
+                    <InitProjectDialog />
+                    <ImportDialog />
+                    <WebLimitationsDialog />
+                    <UpdateDialog />
+                  </CommandsProvider>
+                </UpdatesProvider>
               </TooltipProvider>
             </ThemeProvider>
           </PreferencesProvider>
