@@ -119,6 +119,7 @@ export function KeyValueTable<T extends KeyValue = KeyValue>({
     return (
       <ColumnResizer
         name={columnNames[id] ?? id}
+        width={columns.widths?.[id]}
         onBegin={() => tableRef.current && columns.begin(tableRef.current)}
         onMove={(deltaPx) => columns.move(index, deltaPx)}
         onEnd={columns.end}
@@ -455,12 +456,15 @@ const RESIZE_STEP_PX = 24;
  */
 function ColumnResizer({
   name,
+  width,
   onBegin,
   onMove,
   onEnd,
   onReset,
 }: {
   name: string;
+  /** The column's width, % of the table; `undefined` while it has its default width. */
+  width: number | undefined;
   onBegin: () => void;
   onMove: (deltaPx: number) => void;
   onEnd: () => void;
@@ -481,6 +485,11 @@ function ColumnResizer({
       role="separator"
       aria-orientation="vertical"
       aria-label={`Resize ${name} column`}
+      // A focusable separator is a control: it reports the column's width.
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(width ?? 50)}
+      aria-valuetext={width === undefined ? 'Default width' : `${Math.round(width)}% of the table`}
       tabIndex={0}
       data-testid="kv-column-resizer"
       title="Drag to resize · double-click to reset"
