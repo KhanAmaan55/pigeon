@@ -58,6 +58,8 @@
       Object.getOwnPropertyDescriptor(prototype, 'value').set.call(element, value);
       element.dispatchEvent(new window.Event('input', { bubbles: true }));
     };
+    const settingsTab = (category) =>
+      document.querySelector(`[data-testid="settings-chip"][data-category="${category}"]`);
     const waitFor = async (what, check) => {
       for (let attempt = 0; attempt < 50; attempt++) {
         const found = await check();
@@ -114,8 +116,10 @@
     if (!lines.includes('cookie: smoke=1')) throw new Error(`Cookie header not sent: ${echoed}`);
 
     // The desktop platform is wired in: capabilities and an OS detected by plugin-os.
+    // Settings shows one category at a time; the diagnostics are under About.
     document.querySelector('[data-testid="activity-settings"]').click();
-    await delay(100);
+    (await waitFor('About settings tab', () => settingsTab('about'))).click();
+    await waitFor('diagnostics', () => find('capability-bypassesCors'));
     if (text('capability-bypassesCors') !== 'true') throw new Error('desktop capabilities missing');
     const os = text('diagnostics-os');
     if (!['macOS', 'Windows', 'Linux'].includes(os)) throw new Error(`OS not detected: ${os}`);
@@ -249,6 +253,7 @@
       throw new Error('the OAuth token is not in the keychain');
     }
     document.querySelector('[data-testid="activity-settings"]').click();
+    (await waitFor('Project settings tab', () => settingsTab('project'))).click();
     const backend = await waitFor('secrets settings', () => find('secrets-backend'));
     if (
       !/Keychain|Credential Manager|Secret Service/.test(backend.textContent) ||
