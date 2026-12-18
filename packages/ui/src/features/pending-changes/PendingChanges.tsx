@@ -16,6 +16,11 @@ interface PendingEntity {
   name: string;
   kind: 'collection' | 'folder' | 'request' | 'environment';
   state: 'unsaved' | 'created' | 'updated' | 'deleted' | 'conflict';
+  /**
+   * A saved edit whose item is in neither the files nor the edits, e.g. the file was renamed or
+   * its ids changed outside Pigeon. Named from the edit; it can only be discarded.
+   */
+  missing?: true;
 }
 
 /** The project's pending entities: saved drafts and unsaved edits (data-model.md §10). */
@@ -48,7 +53,23 @@ function pendingEntities(
     }
     const found =
       locateEntity(session.getWorkingModel(), id) ?? locateEntity(session.getBaseModel(), id);
-    if (!found) continue;
+    if (!found) {
+      const conflict = session.conflictOf(id);
+      const draft =
+        session.drafts.find((d) => d.ref.id === id) ??
+        session.staleDrafts.find((d) => d.ref.id === id);
+      const name = conflict?.name ?? draft?.data?.['name'];
+      const kind = conflict?.kind ?? draft?.ref.kind;
+      entities.push({
+        id,
+        name: typeof name === 'string' && name !== '' ? name : id,
+        kind:
+          kind === 'collection' || kind === 'folder' || kind === 'environment' ? kind : 'request',
+        state: state as PendingEntity['state'],
+        missing: true,
+      });
+      continue;
+    }
     entities.push({
       id,
       name: found.entity.name,
@@ -223,7 +244,17 @@ function ProjectPendingChanges({ project }: { project: OpenProject }) {
                   {BADGES[entity.state].label}
                 </Badge>
                 <span className="min-w-0 flex-1 truncate">{entity.name}</span>
-                <span className="text-xs text-fg-muted">{entity.kind}</span>
+                {entity.missing ? (
+                  <span
+                    data-testid="pending-missing"
+                    title="Not in the project's files any more: its file was renamed, rewritten or removed outside Pigeon. Discard drops this saved edit."
+                    className="text-xs text-warn"
+                  >
+                    not in files
+                  </span>
+                ) : (
+                  <span className="text-xs text-fg-muted">{entity.kind}</span>
+                )}
               </label>
             </li>
           ))}
@@ -266,15 +297,34 @@ function ProjectPendingChanges({ project }: { project: OpenProject }) {
             className="mx-4 mt-2"
           >
             <p className="text-xs text-fail">
-              {conflict.path ?? conflict.entityId}:{' '}
+              {conflict.path ??
+                entities.find((entity) => entity.id === conflict.entityId)?.name ??
+                conflict.entityId}
+              :{' '}
               {conflict.reason === 'broken-file'
                 ? 'the file could not be read; fix it on disk first.'
                 : conflict.reason === 'deleted-on-disk'
-                  ? 'the file was deleted on disk.'
+                  ? conflict.path
+                    ? 'the file was deleted on disk.'
+                    : 'not in the project’s files any more; discard this edit.'
                   : 'the file changed on disk since you saved.'}
             </p>
           </Callout>
         ))}
+        {(() => {
+          const missing = entities.filter((e) => e.missing && effective.has(e.id));
+          if (missing.length === 0) return null;
+          return (
+            <Callout data-testid="pending-missing-note" tone="warn" className="mx-4 mt-2">
+              <p className="text-xs text-warn">
+                {missing.map((e) => e.name).join(', ')} {missing.length === 1 ? 'is' : 'are'} not in
+                the project’s files any more, so {missing.length === 1 ? 'it' : 'they'} can’t be
+                written. Discard {missing.length === 1 ? 'it' : 'them'}, or make the change again on
+                the request as it is now.
+              </p>
+            </Callout>
+          );
+        })()}
         {plan?.warnings.map((warning) => (
           <Callout key={warning} data-testid="pending-warning" tone="warn" className="mx-4 mt-2">
             <p className="text-xs text-warn">{warning}</p>
