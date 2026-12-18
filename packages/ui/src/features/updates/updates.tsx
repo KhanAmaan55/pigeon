@@ -1,3 +1,4 @@
+import { PIGEON_VERSION } from '@pigeon/core';
 import type { AvailableUpdate, Updater } from '@pigeon/platform';
 import type { ReactNode } from 'react';
 import { createContext, useContext, useEffect, useState } from 'react';
@@ -7,12 +8,25 @@ import { usePlatform } from '../../app/PlatformProvider';
 import { usePreferencesStore } from '../../app/preferences';
 
 /**
- * `app` / `updates` in local app state: when the feed was last read and the newer version it
- * offered, if any (offered again at the next launch, not a day later).
+ * `app` / `updates` in local app state: when the feed was last read and the update it offered,
+ * if any. The offer is shown again at the next launch without reading the feed again.
  */
 export interface StoredUpdateCheck {
   checkedAt: number;
-  available?: string;
+  available?: AvailableUpdate;
+}
+
+/** A stored offer still worth showing: well formed, and found by the version running now. */
+function storedOffer(value: unknown): AvailableUpdate | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const { version, currentVersion, date, notes } = value as Record<string, unknown>;
+  if (typeof version !== 'string' || currentVersion !== PIGEON_VERSION) return undefined;
+  return {
+    version,
+    currentVersion,
+    ...(typeof date === 'string' ? { date } : {}),
+    ...(typeof notes === 'string' ? { notes } : {}),
+  };
 }
 
 /** Key of `StoredUpdateCheck`. */
@@ -41,6 +55,8 @@ export interface UpdatesState {
   check: () => Promise<void>;
   /** Downloads and installs the available update, then restarts. */
   install: () => Promise<void>;
+  /** Shows an update found earlier (stored), without reading the feed. */
+  offer: (update: AvailableUpdate) => void;
   openDialog: () => void;
   closeDialog: () => void;
 }
@@ -67,7 +83,7 @@ export function createUpdatesStore(
       try {
         const update = await updater.check();
         const checkedAt = now();
-        remember(update ? { checkedAt, available: update.version } : { checkedAt });
+        remember(update ? { checkedAt, available: update } : { checkedAt });
         set({ status: update ? { kind: 'available', update } : { kind: 'latest', checkedAt } });
       } catch (error) {
         const failed = `Could not check for updates: ${message(error)}`;
@@ -97,6 +113,10 @@ export function createUpdatesStore(
           },
         });
       }
+    },
+    offer: (update) => {
+      const { kind } = get().status;
+      if (kind === 'idle' || kind === 'latest') set({ status: { kind: 'available', update } });
     },
     openDialog: () => set({ dialogOpen: true }),
     closeDialog: () => set({ dialogOpen: false }),
@@ -157,10 +177,12 @@ function AutoUpdateCheck({ store }: { store: UpdatesStore }) {
         .get<Partial<Record<keyof StoredUpdateCheck, unknown>>>('app', UPDATES_KEY)
         .catch(() => undefined);
       const last = typeof stored?.checkedAt === 'number' ? stored.checkedAt : 0;
-      const offered =
-        typeof stored?.available === 'string' && store.getState().status.kind === 'idle';
       if (stopped) return;
-      if (offered || Date.now() - last >= CHECK_INTERVAL_MS) await store.getState().check();
+      // An update found earlier (then "Later") is offered again from what was stored: the feed
+      // is still read at most once a day.
+      const offered = storedOffer(stored?.available);
+      if (offered) store.getState().offer(offered);
+      if (Date.now() - last >= CHECK_INTERVAL_MS) await store.getState().check();
     };
     void wake();
     const timer = setInterval(() => void wake(), WAKE_MS);
