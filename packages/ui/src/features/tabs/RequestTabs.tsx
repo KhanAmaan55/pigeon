@@ -198,7 +198,7 @@ export function RequestTabs({ project }: { project: OpenProject }) {
                   />
                 ) : (
                   <span
-                    className={`font-mono text-[10px] font-bold ${
+                    className={`font-mono text-2xs font-bold ${
                       // On the accent fill the method reads in white (contrast).
                       active ? 'text-accent-fg' : methodColorClass(request?.method ?? '')
                     }`}

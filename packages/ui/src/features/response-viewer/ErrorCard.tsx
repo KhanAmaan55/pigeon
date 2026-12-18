@@ -50,7 +50,7 @@ export function ErrorCard({ error }: { error: ExecutionError }) {
             </span>
             <code
               data-testid="response-error-kind"
-              className="ml-auto rounded bg-hover px-1.5 font-mono text-[11px] text-fg-muted"
+              className="ml-auto rounded bg-hover px-1.5 font-mono text-xs text-fg-muted"
             >
               {error.kind}
             </code>

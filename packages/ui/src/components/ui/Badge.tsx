@@ -23,7 +23,7 @@ export function Badge({
   return (
     <span
       className={cx(
-        'inline-flex h-4 min-w-4 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-[10px] leading-none font-semibold',
+        'inline-flex h-4 min-w-4 shrink-0 items-center justify-center gap-1 rounded-full px-1.5 text-2xs leading-none font-semibold',
         tones[tone],
         className,
       )}
@@ -39,7 +39,7 @@ export function Kbd({ className, children }: { className?: string; children: Rea
   return (
     <kbd
       className={cx(
-        'inline-flex h-4 items-center rounded-sm border border-border bg-sunken px-1 font-mono text-[10px] text-fg-muted',
+        'inline-flex h-4 items-center rounded-sm border border-border bg-sunken px-1 font-mono text-2xs text-fg-muted',
         className,
       )}
     >

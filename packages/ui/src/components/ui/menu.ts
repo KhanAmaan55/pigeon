@@ -10,5 +10,5 @@ export const menu = {
     'flex h-8 cursor-default select-none items-center gap-2.5 rounded-md px-2.5 text-fail outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-fail/10 [&_svg]:size-3.5',
   separator: 'mx-1 my-1.5 h-px bg-border',
   label: 'px-2.5 pt-2 pb-1 text-xs font-semibold text-fg-muted',
-  shortcut: 'ml-auto pl-4 font-mono text-[10px] text-fg-muted',
+  shortcut: 'ml-auto pl-4 font-mono text-2xs text-fg-muted',
 } as const;

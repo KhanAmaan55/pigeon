@@ -469,7 +469,7 @@ const RunRow = memo(function RunRow({
         )}
       </span>
       <span
-        className={`w-12 shrink-0 font-mono text-[10px] font-bold ${methodColorClass(entry.method)}`}
+        className={`w-12 shrink-0 font-mono text-2xs font-bold ${methodColorClass(entry.method)}`}
       >
         {methodLabel(entry.method)}
       </span>

@@ -179,7 +179,7 @@ function QuickOpen({ onDone }: { onDone: () => void }) {
           <span className="flex w-10 shrink-0 justify-end">
             {item.kind === 'request' ? (
               <span
-                className={`font-mono text-[10px] font-bold ${methodColorClass(item.method ?? '')}`}
+                className={`font-mono text-2xs font-bold ${methodColorClass(item.method ?? '')}`}
               >
                 {methodLabel(item.method ?? '')}
               </span>
@@ -254,7 +254,7 @@ function FilterList<T>({
               onSelect(results[current]);
             }
           }}
-          className="h-full min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-muted"
+          className="h-full min-w-0 flex-1 bg-transparent text-lg text-fg outline-none placeholder:text-fg-muted"
         />
       </div>
       <ul id="palette-results" role="listbox" className="min-h-0 flex-1 overflow-y-auto p-1.5">
@@ -270,7 +270,7 @@ function FilterList<T>({
             data-testid={testId}
             onMouseMove={() => setActive(index)}
             onClick={() => onSelect(item)}
-            className="group flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 text-[13px] aria-selected:bg-hover [&[aria-selected=true]_.text-fg-muted]:text-fg"
+            className="group flex h-8 cursor-default items-center gap-2.5 rounded-md px-2.5 text-base aria-selected:bg-hover [&[aria-selected=true]_.text-fg-muted]:text-fg"
           >
             {render(item)}
           </li>

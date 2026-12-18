@@ -772,7 +772,7 @@ function ExplorerRow({
           )}
           <span
             data-testid="explorer-example-code"
-            className={`shrink-0 font-mono text-[10px] font-bold ${statusClass(row.code ?? 0)}`}
+            className={`shrink-0 font-mono text-2xs font-bold ${statusClass(row.code ?? 0)}`}
           >
             {row.code}
           </span>
@@ -780,7 +780,7 @@ function ExplorerRow({
       ) : row.kind === 'request' ? (
         <span
           data-testid="explorer-method"
-          className={`w-10 shrink-0 text-right font-mono text-[11px] font-bold ${methodColorClass(row.method ?? '')}`}
+          className={`w-10 shrink-0 text-right font-mono text-xs font-bold ${methodColorClass(row.method ?? '')}`}
         >
           {methodLabel(row.method ?? '')}
         </span>
@@ -818,7 +818,7 @@ function ExplorerRow({
             event.stopPropagation();
             onToggleExamples();
           }}
-          className="inline-flex h-4 shrink-0 items-center gap-0.5 rounded-full bg-hover px-1.5 text-[10px] leading-none font-medium text-fg-muted hover:bg-border hover:text-fg"
+          className="inline-flex h-4 shrink-0 items-center gap-0.5 rounded-full bg-hover px-1.5 text-2xs leading-none font-medium text-fg-muted hover:bg-border hover:text-fg"
         >
           <Bookmark size={9} aria-hidden />
           {row.exampleCount}
@@ -834,7 +834,7 @@ function ExplorerRow({
                 ? 'Deleted (saved locally; the file still exists)'
                 : 'Modified (saved locally, not in the files yet)'
           }
-          className={`shrink-0 font-mono text-[10px] font-bold ${
+          className={`shrink-0 font-mono text-2xs font-bold ${
             row.change === 'created'
               ? 'text-pass'
               : row.change === 'deleted'
@@ -850,7 +850,7 @@ function ExplorerRow({
           data-testid="explorer-conflict"
           title="Conflict: the file changed on disk since you saved your changes"
           aria-label="(conflict)"
-          className="shrink-0 font-mono text-[10px] font-bold text-fail"
+          className="shrink-0 font-mono text-2xs font-bold text-fail"
         >
           !
         </span>

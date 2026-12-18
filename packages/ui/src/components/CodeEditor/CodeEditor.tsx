@@ -67,7 +67,7 @@ export interface CodeEditorProps {
 const theme = EditorView.theme({
   '&': {
     height: '100%',
-    fontSize: '13px',
+    fontSize: 'var(--text-base)',
     color: 'var(--pg-fg)',
     backgroundColor: 'var(--pg-bg)',
   },
@@ -95,7 +95,7 @@ const theme = EditorView.theme({
   },
   '.cm-panels.cm-panels-top': { borderBottom: '1px solid var(--pg-border)' },
   '.cm-panels.cm-panels-bottom': { borderTop: '1px solid var(--pg-border)' },
-  '.cm-panels input, .cm-panels button': { fontSize: '12px' },
+  '.cm-panels input, .cm-panels button': { fontSize: 'var(--text-sm)' },
   '.cm-panel.cm-search': { padding: '6px 8px' },
   '.cm-textfield': {
     backgroundColor: 'var(--pg-sunken)',

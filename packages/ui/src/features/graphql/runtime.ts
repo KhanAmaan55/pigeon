@@ -153,7 +153,7 @@ export function graphqlEditorExtension(
           dom.className = 'cm-graphql-hover';
           dom.dataset['testid'] = 'graphql-hover';
           dom.style.cssText =
-            'max-width: 28rem; padding: 4px 8px; white-space: pre-wrap; font-size: 12px;';
+            'max-width: 28rem; padding: 4px 8px; white-space: pre-wrap; font-size: var(--text-sm);';
           // Markdown code fences and emphasis, shown as plain text.
           dom.textContent = markdown.replace(/```\w*\n?/g, '').replace(/\*\*/g, '');
           return { dom };
