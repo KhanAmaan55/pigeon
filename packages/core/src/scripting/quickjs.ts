@@ -7,6 +7,7 @@
 
 import type { InterruptHandler, QuickJSWASMModule } from 'quickjs-emscripten-core';
 
+import { DEFAULT_GENERATORS, dynamicValue } from '../variables/resolve';
 import { PRELUDE } from './prelude';
 import type { ScriptRunInput, ScriptRunner, ScriptRunOutput, ScriptState } from './types';
 import { SCRIPT_MEMORY_BYTES, SCRIPT_TIMEOUT_MS } from './types';
@@ -71,6 +72,12 @@ export function createQuickJsRunner(): ScriptRunner {
           logs = JSON.parse(dumped.value) as typeof logs;
       };
       try {
+        const dynamic = vm.newFunction('__dynamic', (name) => {
+          const value = dynamicValue(vm.getString(name), DEFAULT_GENERATORS);
+          return value === undefined ? vm.undefined : vm.newString(value);
+        });
+        vm.setProp(vm.global, '__dynamic', dynamic);
+        dynamic.dispose();
         const setup = evaluate(
           `var __state = ${JSON.stringify(input.state)};\n${PRELUDE}`,
           'prelude.js',

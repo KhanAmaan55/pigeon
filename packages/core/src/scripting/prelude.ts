@@ -10,6 +10,9 @@ var __logs = [];
 (function () {
   var state = __state;
   var vars = state.variables;
+  // Host function: the value of a dynamic variable ('$guid', …), undefined for other names.
+  var dynamic = globalThis.__dynamic;
+  delete globalThis.__dynamic;
   // What console.log and JSON.stringify show of a scope: its variables, not its methods.
   function variableList(map) { return Object.keys(map).map(function (key) { return { key: key, value: map[key] }; }); }
   function str(value) {
@@ -130,7 +133,9 @@ var __logs = [];
     toJSON: function () { return { values: variableList(variables.toObject()) }; },
     replaceIn: function (template) {
       return String(template).replace(/\{\{([^{}]+)\}\}/g, function (all, name) {
-        var value = lookup(name.trim()); return value === undefined ? all : value;
+        var key = name.trim();
+        var value = key.charAt(0) === '$' ? dynamic(key) : lookup(key);
+        return value === undefined ? all : value;
       });
     }
   };

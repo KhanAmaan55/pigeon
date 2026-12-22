@@ -185,6 +185,17 @@ describe('pre-request scripts in a send', () => {
     expect(none.logs.map((l) => l.message)).toEqual(['undefined', 'undefined']);
   });
 
+  it('replaceIn generates dynamic variables, so a script can keep one id', async () => {
+    const result = await evaluate(`
+      pm.environment.set('id', pm.variables.replaceIn('{{$guid}}'));
+      console.log(pm.variables.replaceIn('{{a}} {{$timestamp}} {{$nope}} {{nope}}'));
+      console.log(typeof __dynamic);
+    `);
+    expect(result.ok && result.state.writes[0]?.value).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-/);
+    expect(result.logs[0]?.message).toMatch(/^env \d{10} \{\{\$nope\}\} \{\{nope\}\}$/);
+    expect(result.logs[1]?.message).toBe('undefined');
+  });
+
   it('prints the variables of a scope', async () => {
     const result = await evaluate('console.log(pm.environment); console.log(pm.globals);');
     expect(result.logs.map((l) => l.message)).toEqual([
