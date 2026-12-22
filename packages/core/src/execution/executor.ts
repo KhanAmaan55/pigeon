@@ -60,9 +60,7 @@ export class RequestExecutor {
         requestName: ctx.preRequest.requestName,
       });
       // Console output and errors never show secret values (as everywhere else).
-      const secrets = [...(ctx.scopes?.layers ?? [])].flatMap((layer) =>
-        [...layer.values.values()].filter((v) => v.secret).map((v) => v.value),
-      );
+      const secrets = scopeSecrets(ctx.scopes);
       ctx.preRequest.onLogs?.(
         scripted.logs.map((entry) => ({ ...entry, message: maskSecrets(entry.message, secrets) })),
       );
@@ -292,6 +290,15 @@ function requestUri(url: string): string {
   return `${parsed.pathname}${parsed.search}`;
 }
 
+/** Every secret value a script can read, also as it looks inside printed JSON. */
+function scopeSecrets(scopes: ExecutionContext['scopes']): string[] {
+  return (scopes?.layers ?? []).flatMap((layer) =>
+    [...layer.values.values()]
+      .filter((v) => v.secret)
+      .flatMap((v) => [v.value, JSON.stringify(v.value).slice(1, -1)]),
+  );
+}
+
 /** Runs the test scripts of `ctx.tests` on a response; `undefined` when none. */
 async function runTests(
   request: Request,
@@ -300,7 +307,9 @@ async function runTests(
   secrets: readonly string[],
 ): Promise<TestRun | undefined> {
   if (!ctx.tests || ctx.tests.scripts.length === 0) return undefined;
-  const mask = (text: string) => maskSecrets(text, secrets);
+  // Scripts can print any variable, not only those the request used.
+  const all = [...secrets, ...scopeSecrets(ctx.scopes)];
+  const mask = (text: string) => maskSecrets(text, all);
   const { run, writes, logs } = await runTestScripts(ctx.tests.runner, ctx.tests.scripts, {
     request,
     response,

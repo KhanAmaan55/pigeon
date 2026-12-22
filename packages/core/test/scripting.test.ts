@@ -204,6 +204,37 @@ describe('pre-request scripts in a send', () => {
     ]);
   });
 
+  it('masks every secret a script prints, also ones the request does not use', async () => {
+    const layers = [
+      scopeLayer('environment', 'Dev', 'env:dev', [
+        { key: 'token', value: 'top-"secret"-token', type: 'secret', enabled: true },
+      ]),
+    ];
+    const logs: string[] = [];
+    const scripts = [{ place: 'this request', code: 'console.log(pm.environment)' }];
+    const onLogs = (entries: Array<{ message: string }>) =>
+      logs.push(...entries.map((e) => e.message));
+    const transport = new MockTransport().on({ url: /./ }, () => ({ body: 'ok' }));
+    const request = createRequest({
+      url: { raw: 'https://api.test/', query: [], pathVariables: [], extra: {} },
+    });
+    await new RequestExecutor(transport).execute(
+      request,
+      createExecutionContext({
+        capabilities: MEMORY_CAPABILITIES,
+        scopes: { layers },
+        preRequest: { runner, scripts, requestName: 'X', onLogs },
+        tests: { runner, scripts, requestName: 'X', onLogs },
+      }),
+    );
+    expect(logs).toHaveLength(2);
+    for (const log of logs) {
+      expect(log).toContain('"name":"Dev"');
+      expect(log).toContain('"key":"token"');
+      expect(log).not.toContain('secret');
+    }
+  });
+
   it('a failing script names its place, stops the send and keeps earlier logs', async () => {
     const transport = new MockTransport().on({ url: /./ }, { body: 'ok' });
     const result = await new RequestExecutor(transport).execute(
