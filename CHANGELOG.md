@@ -6,6 +6,15 @@ All notable changes to Pigeon are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Scripts can read `pm.environment.name`; it was always `undefined`, even with an environment
+  selected. `console.log` shows `undefined` instead of an empty line,
+  and `console.log(pm.environment)` its name and variables instead of `{}`.
+- `pm.variables.replaceIn('{{$guid}}')` and the other dynamic variables generate a value in
+  scripts instead of staying as typed.
+- Test script output masks every secret variable, not only those the request used.
+
 ## [1.1.0] - 2026-12-18
 
 ### Added
