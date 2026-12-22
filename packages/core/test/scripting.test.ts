@@ -169,6 +169,30 @@ describe('pre-request scripts in a send', () => {
     ]);
   });
 
+  it('gives scripts the name of the selected environment, or undefined without one', async () => {
+    const run = (layers: ReturnType<typeof scopes>['layers']) =>
+      runPreRequestScripts(
+        runner,
+        [
+          { place: 'collection API', code: 'console.log(pm.environment.name)' },
+          { place: 'this request', code: 'console.log(pm.environment.name)' },
+        ],
+        { request: createRequest(), scopes: { layers }, requestName: 'X' },
+      );
+    const all = scopes().layers;
+    expect((await run(all)).logs.map((l) => l.message)).toEqual(['Dev', 'Dev']);
+    const none = await run(all.filter((l) => l.kind !== 'environment'));
+    expect(none.logs.map((l) => l.message)).toEqual(['undefined', 'undefined']);
+  });
+
+  it('prints the variables of a scope', async () => {
+    const result = await evaluate('console.log(pm.environment); console.log(pm.globals);');
+    expect(result.logs.map((l) => l.message)).toEqual([
+      '{"values":[{"key":"a","value":"env"}]}',
+      '{"values":[{"key":"c","value":"glob"}]}',
+    ]);
+  });
+
   it('a failing script names its place, stops the send and keeps earlier logs', async () => {
     const transport = new MockTransport().on({ url: /./ }, { body: 'ok' });
     const result = await new RequestExecutor(transport).execute(

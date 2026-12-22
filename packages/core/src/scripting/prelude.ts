@@ -10,6 +10,8 @@ var __logs = [];
 (function () {
   var state = __state;
   var vars = state.variables;
+  // What console.log and JSON.stringify show of a scope: its variables, not its methods.
+  function variableList(map) { return Object.keys(map).map(function (key) { return { key: key, value: map[key] }; }); }
   function str(value) {
     if (value === undefined || value === null) return '';
     if (typeof value === 'string') return value;
@@ -26,6 +28,7 @@ var __logs = [];
       get: function (key) { var m = map(); return has(m, key) ? m[key] : undefined; },
       has: function (key) { return has(map(), key); },
       toObject: function () { return Object.assign({}, map() || {}); },
+      toJSON: function () { return { name: api.name, values: variableList(map() || {}) }; },
       set: function (key, value) {
         if (!writable) throw new Error('NotSupportedInPigeon: ' + name + '.set');
         if (map() === null) throw new Error('No environment is selected: pm.environment.set("' + key + '") has nowhere to go');
@@ -124,6 +127,7 @@ var __logs = [];
     toObject: function () {
       return Object.assign({}, vars.globals, vars.collection, vars.folders, vars.environment || {}, vars.local);
     },
+    toJSON: function () { return { values: variableList(variables.toObject()) }; },
     replaceIn: function (template) {
       return String(template).replace(/\{\{([^{}]+)\}\}/g, function (all, name) {
         var value = lookup(name.trim()); return value === undefined ? all : value;
@@ -131,7 +135,7 @@ var __logs = [];
     }
   };
   var pm = {
-    environment: scope('environment', true),
+    environment: Object.assign(scope('environment', true), { name: vars.environmentName }),
     collectionVariables: scope('collection', true),
     globals: scope('globals', true),
     variables: variables,
@@ -345,7 +349,7 @@ var __logs = [];
     return Array.prototype.map.call(args, function (a) {
       if (typeof a === 'string') return a;
       if (a instanceof Error) return a.name + ': ' + a.message;
-      try { return JSON.stringify(a); } catch (e) { return String(a); }
+      try { var json = JSON.stringify(a); return json === undefined ? String(a) : json; } catch (e) { return String(a); }
     }).join(' ');
   }
   function logger(level) {

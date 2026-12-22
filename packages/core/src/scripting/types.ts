@@ -8,6 +8,8 @@
 export interface ScriptVariables {
   /** `null` when no environment is selected. */
   environment: Record<string, string> | null;
+  /** The selected environment's name (`pm.environment.name`); absent when none is selected. */
+  environmentName?: string;
   collection: Record<string, string>;
   /** Folder variables (a Pigeon extension), merged outermost first; read-only for scripts. */
   folders: Record<string, string>;

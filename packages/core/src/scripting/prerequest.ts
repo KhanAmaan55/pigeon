@@ -89,8 +89,10 @@ export function scriptVariables(scopes: VariableScopes): ScriptVariables {
     if (layer.kind !== 'folder') continue;
     for (const [key, v] of layer.values) folders[key] = v.value;
   }
+  const environment = scopes.layers.find((l) => l.kind === 'environment');
   return {
     environment: layerRecord(scopes, 'environment'),
+    ...(environment ? { environmentName: environment.name } : {}),
     collection: layerRecord(scopes, 'collection') ?? {},
     folders,
     globals: layerRecord(scopes, 'globals') ?? {},
