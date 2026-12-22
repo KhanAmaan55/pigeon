@@ -369,6 +369,35 @@ export class ProjectSession {
     this.#emit();
   }
 
+  /**
+   * Adds the variables of `keys` that `scope` (`env:<id>`, `collection:<id>`, `globals`) does not
+   * have, with empty shared values. Saved right away (as a draft) unless the scope's owner has
+   * other unsaved edits, which stay the user's to save.
+   */
+  addMissingVariables(scope: string, keys: readonly string[]): void {
+    if (this.readOnly) return;
+    const values = variablesOfScope(this.#working, scope);
+    const missing = keys.filter((key) => !values.some((v) => v.key === key));
+    if (missing.length === 0) return;
+    const next = [
+      ...values,
+      ...missing.map((key) => ({ key, value: '', type: 'default', enabled: true })),
+    ];
+    const [kind = '', ...rest] = scope.split(':');
+    const id = kind === 'globals' ? GLOBALS_ENTITY_ID : rest.join(':');
+    const hadUnsaved = this.isUnsaved(id);
+    try {
+      if (kind === 'globals') this.apply({ type: 'setGlobals', values: next });
+      else if (kind === 'env') this.apply({ type: 'setEnvironmentValues', id, values: next });
+      else this.apply({ type: 'setContainerVariables', id, values: next });
+    } catch {
+      // The scope was deleted during the send, or its file is broken: nowhere to add them.
+      return;
+    }
+    // A failed save leaves the edit unsaved, so nothing is lost.
+    if (!hadUnsaved && this.#local) void this.save([id]).catch(() => undefined);
+  }
+
   #setPlainValue(scope: string, key: string, value: string | undefined): void {
     const all = { ...this.#local?.state.currentValues };
     const values = { ...all[scope] };

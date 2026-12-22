@@ -292,7 +292,8 @@ a clear `NotSupportedInPigeon` error. Scripts have no network, file or timer acc
 5 seconds, and can be turned off per project in **Settings → Scripts**.
 
 `pm.environment.set` and similar calls change **current values** on your machine, never the
-shared values in the project files.
+shared values in the project files. Setting a variable that doesn't exist yet adds it with an
+empty shared value.
 
 ## Regression checks
 

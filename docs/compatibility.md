@@ -118,7 +118,7 @@ Tauri, file system or `require`. Settings → Scripts turns execution off per pr
 
 | API | Support |
 |---|---|
-| `pm.environment`, `pm.collectionVariables`, `pm.globals`: `get`, `set`, `unset`, `has`, `toObject`, `replaceIn` | Yes. `set`/`unset` change **current values** (this machine), never shared values in files; this send sees them at once. `pm.environment.set` with no environment selected throws |
+| `pm.environment`, `pm.collectionVariables`, `pm.globals`: `get`, `set`, `unset`, `has`, `toObject`, `replaceIn` | Yes. `set`/`unset` change **current values** (this machine), never shared values in files; this send sees them at once. `set` adds a variable the scope doesn't have, with an empty shared value (a change to commit or discard). `pm.environment.set` with no environment selected throws |
 | `pm.environment.name` | Yes: the selected environment's name, `undefined` when none is selected |
 | `pm.variables`: `get`, `set`, `unset`, `has`, `toObject`, `replaceIn` | Yes. `get` resolves request-local → environment → folders → collection → globals; `set` makes a request-local variable for this send only. `replaceIn` also generates `{{$guid}}` and the other dynamic variables |
 | `pm.request`: `method`, `url` (`toString`, `update`, `getHost`, `getPath`; assignable), `headers` (`get`, `has`, `add`, `upsert`, `remove`, `toObject`, `each`, `count`), `addHeader`, `removeHeader`, `body.mode`, `body.raw` (read/write for raw bodies), `body.update` | Yes. Other body modes are read-only |
