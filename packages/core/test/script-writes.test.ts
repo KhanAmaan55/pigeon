@@ -96,6 +96,22 @@ describe('variables set by scripts', () => {
     expect(session.drafts).toEqual([]);
   });
 
+  it('a save that fails keeps the drafts of a save started after it', async () => {
+    const { fs, appState, session } = await open();
+    vi.spyOn(appState, 'set').mockImplementationOnce(() => Promise.reject(new Error('disk full')));
+    // Two scopes, so two saves at once: the first one fails.
+    applyScriptWrites(session, [
+      { scopeKey: 'env:env', key: 'a', value: '1' },
+      { scopeKey: 'collection:api', key: 'b', value: '2' },
+    ]);
+    await vi.waitFor(() => expect(session.unsavedIds()).toEqual(['env']));
+    expect(session.drafts.map((draft) => draft.ref.id)).toEqual(['api']);
+
+    await session.flushLocalState();
+    const restarted = await ProjectSession.fromFs(fs, { appState });
+    expect(restarted.drafts.map((draft) => draft.ref.id)).toEqual(['api']);
+  });
+
   it('ignores an environment deleted during the send', async () => {
     const { session } = await open();
     session.apply({ type: 'deleteEnvironment', id: 'env' });

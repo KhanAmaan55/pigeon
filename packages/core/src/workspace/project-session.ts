@@ -592,8 +592,7 @@ export class ProjectSession {
       }
     }
     const now = new Date().toISOString();
-    const before = new Map(this.#drafts);
-    const saved: string[] = [];
+    const changed: Array<{ id: string; before?: Draft; after?: Draft; wasUnsaved: boolean }> = [];
     for (const id of targets) {
       if (!this.#unsaved.has(id) && ids !== undefined && !this.#drafts.has(id)) continue;
       const draft = createDraft(
@@ -603,19 +602,29 @@ export class ProjectSession {
         (entityId) => this.#baseHash(entityId),
         now,
       );
+      const before = this.#drafts.get(id);
       if (draft) this.#drafts.set(id, draft);
       else this.#drafts.delete(id);
       this.#savedCache = null;
-      if (this.#unsaved.delete(id)) saved.push(id);
+      const wasUnsaved = this.#unsaved.delete(id);
+      changed.push({
+        id,
+        ...(before ? { before } : {}),
+        ...(draft ? { after: draft } : {}),
+        wasUnsaved,
+      });
     }
     try {
       await this.#persistDrafts();
     } catch (error) {
-      // Nothing was saved: the edits stay unsaved and the drafts as they were, so Save can be
-      // tried again.
-      this.#drafts.clear();
-      for (const [id, draft] of before) this.#drafts.set(id, draft);
-      for (const id of saved) this.#unsaved.add(id);
+      // Nothing was saved: the edits stay unsaved and their drafts as they were, so Save can be
+      // tried again. Drafts that changed since (another save, a discard) are not this save's.
+      for (const { id, before, after, wasUnsaved } of changed) {
+        if (this.#drafts.get(id) !== after) continue;
+        if (before) this.#drafts.set(id, before);
+        else this.#drafts.delete(id);
+        if (wasUnsaved) this.#unsaved.add(id);
+      }
       this.#savedCache = null;
       void this.#local?.update({ drafts: [...this.#drafts.values(), ...this.#staleDrafts] });
       this.#emit();
