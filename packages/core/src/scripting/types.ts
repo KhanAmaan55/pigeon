@@ -8,6 +8,8 @@
 export interface ScriptVariables {
   /** `null` when no environment is selected. */
   environment: Record<string, string> | null;
+  /** The selected environment's name (`pm.environment.name`); absent when none is selected. */
+  environmentName?: string;
   collection: Record<string, string>;
   /** Folder variables (a Pigeon extension), merged outermost first; read-only for scripts. */
   folders: Record<string, string>;
@@ -102,6 +104,8 @@ export type ScriptRunOutput =
       reason: 'error' | 'timeout' | 'memory';
       message: string;
       logs: Array<Omit<ConsoleEntry, 'source'>>;
+      /** Writes before it failed: not applied, but `message` and `logs` can show their values. */
+      writes?: ScriptWrite[];
     };
 
 /** Runs one script. Implementations: QuickJS in Node (`createQuickJsRunner`) or in a Worker. */

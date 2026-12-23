@@ -369,6 +369,35 @@ export class ProjectSession {
     this.#emit();
   }
 
+  /**
+   * Adds the variables of `keys` that `scope` (`env:<id>`, `collection:<id>`, `globals`) does not
+   * have, with empty shared values. Saved right away (as a draft) unless the scope's owner has
+   * other unsaved edits, which stay the user's to save.
+   */
+  addMissingVariables(scope: string, keys: readonly string[]): void {
+    if (this.readOnly) return;
+    const values = variablesOfScope(this.#working, scope);
+    const missing = keys.filter((key) => !values.some((v) => v.key === key));
+    if (missing.length === 0) return;
+    const next = [
+      ...values,
+      ...missing.map((key) => ({ key, value: '', type: 'default', enabled: true })),
+    ];
+    const [kind = '', ...rest] = scope.split(':');
+    const id = kind === 'globals' ? GLOBALS_ENTITY_ID : rest.join(':');
+    const hadUnsaved = this.isUnsaved(id);
+    try {
+      if (kind === 'globals') this.apply({ type: 'setGlobals', values: next });
+      else if (kind === 'env') this.apply({ type: 'setEnvironmentValues', id, values: next });
+      else this.apply({ type: 'setContainerVariables', id, values: next });
+    } catch {
+      // The scope was deleted during the send, or its file is broken: nowhere to add them.
+      return;
+    }
+    // A failed save leaves the edit unsaved, so nothing is lost.
+    if (!hadUnsaved && this.#local) void this.save([id]).catch(() => undefined);
+  }
+
   #setPlainValue(scope: string, key: string, value: string | undefined): void {
     const all = { ...this.#local?.state.currentValues };
     const values = { ...all[scope] };
@@ -563,8 +592,7 @@ export class ProjectSession {
       }
     }
     const now = new Date().toISOString();
-    const before = new Map(this.#drafts);
-    const saved: string[] = [];
+    const changed: Array<{ id: string; before?: Draft; after?: Draft; wasUnsaved: boolean }> = [];
     for (const id of targets) {
       if (!this.#unsaved.has(id) && ids !== undefined && !this.#drafts.has(id)) continue;
       const draft = createDraft(
@@ -574,19 +602,29 @@ export class ProjectSession {
         (entityId) => this.#baseHash(entityId),
         now,
       );
+      const before = this.#drafts.get(id);
       if (draft) this.#drafts.set(id, draft);
       else this.#drafts.delete(id);
       this.#savedCache = null;
-      if (this.#unsaved.delete(id)) saved.push(id);
+      const wasUnsaved = this.#unsaved.delete(id);
+      changed.push({
+        id,
+        ...(before ? { before } : {}),
+        ...(draft ? { after: draft } : {}),
+        wasUnsaved,
+      });
     }
     try {
       await this.#persistDrafts();
     } catch (error) {
-      // Nothing was saved: the edits stay unsaved and the drafts as they were, so Save can be
-      // tried again.
-      this.#drafts.clear();
-      for (const [id, draft] of before) this.#drafts.set(id, draft);
-      for (const id of saved) this.#unsaved.add(id);
+      // Nothing was saved: the edits stay unsaved and their drafts as they were, so Save can be
+      // tried again. Drafts that changed since (another save, a discard) are not this save's.
+      for (const { id, before, after, wasUnsaved } of changed) {
+        if (this.#drafts.get(id) !== after) continue;
+        if (before) this.#drafts.set(id, before);
+        else this.#drafts.delete(id);
+        if (wasUnsaved) this.#unsaved.add(id);
+      }
       this.#savedCache = null;
       void this.#local?.update({ drafts: [...this.#drafts.values(), ...this.#staleDrafts] });
       this.#emit();

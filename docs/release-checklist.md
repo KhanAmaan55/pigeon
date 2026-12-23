@@ -25,8 +25,11 @@ the draft.
 
 ## 2. Signing (D-11)
 
-Signing is optional: without the secrets the workflow builds unsigned installers and says so in
-a warning.
+Signing with a certificate is optional: without the secrets the workflow builds installers
+without one and says so in a warning. The macOS app is then signed ad hoc (`signingIdentity: "-"`
+in `tauri.conf.json`): Gatekeeper still warns, but macOS can remember the folder access people
+allow. An ad hoc signature changes with every build, so macOS may ask once more after an update;
+a Developer ID certificate avoids that.
 
 | OS | Secrets | Effect |
 |---|---|---|

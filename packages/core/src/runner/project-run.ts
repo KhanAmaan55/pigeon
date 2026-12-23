@@ -57,11 +57,20 @@ export function sendableRequest(request: ProjectRequest): Request {
   return rest;
 }
 
-/** Script variable writes become current values (`pm.environment.set`, …). */
+/**
+ * Script variable writes become current values (`pm.environment.set`, …). A variable the scope
+ * does not have yet is added to it with an empty shared value: the script's value stays local.
+ */
 export function applyScriptWrites(
   session: ProjectSession,
   writes: readonly CurrentValueWrite[],
 ): void {
+  const last = new Map(writes.map((write) => [`${write.scopeKey}\n${write.key}`, write]));
+  const added = new Map<string, string[]>();
+  for (const { scopeKey, key, value } of last.values()) {
+    if (value !== null) added.set(scopeKey, [...(added.get(scopeKey) ?? []), key]);
+  }
+  for (const [scopeKey, keys] of added) session.addMissingVariables(scopeKey, keys);
   for (const write of writes) {
     session.setCurrentValue(write.scopeKey, write.key, write.value ?? undefined);
   }

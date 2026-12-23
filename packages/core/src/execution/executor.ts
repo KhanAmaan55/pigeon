@@ -4,7 +4,7 @@ import type { FileRef, PickedFileStore, PreparedRequest, Transport } from '@pige
 import { TransportError } from '@pigeon/platform';
 
 import type { Request } from '../model/request';
-import { runPreRequestScripts } from '../scripting/prerequest';
+import { runPreRequestScripts, scriptSecrets } from '../scripting/prerequest';
 import { signAwsV4 } from './auth/awsv4';
 import { digestAuthorization, parseDigestChallenge } from './auth/digest';
 import type { OAuthToken, OAuthTokenStore } from './auth/oauth2';
@@ -13,7 +13,7 @@ import type { TestRun } from '../scripting/tests';
 import { runTestScripts } from '../scripting/tests';
 import { EMPTY_SCOPES } from '../variables/scopes';
 import { toExecutionError } from './errors';
-import { hasShortSecret, maskHeaders, maskSecrets } from './mask';
+import { hasShortSecret, maskHeaders, maskScriptText, maskSecrets } from './mask';
 import { deferredAuthOf, prepareRequest } from './prepare';
 import { resolveProjectFiles } from './project-files';
 import { normalizeResponse } from './response';
@@ -60,11 +60,10 @@ export class RequestExecutor {
         requestName: ctx.preRequest.requestName,
       });
       // Console output and errors never show secret values (as everywhere else).
-      const secrets = [...(ctx.scopes?.layers ?? [])].flatMap((layer) =>
-        [...layer.values.values()].filter((v) => v.secret).map((v) => v.value),
-      );
+      const secrets = scriptSecrets(ctx.scopes, scripted.written);
+      const mask = (text: string) => maskScriptText(text, secrets);
       ctx.preRequest.onLogs?.(
-        scripted.logs.map((entry) => ({ ...entry, message: maskSecrets(entry.message, secrets) })),
+        scripted.logs.map((entry) => ({ ...entry, message: mask(entry.message) })),
       );
       if (!scripted.ok) {
         return {
@@ -73,10 +72,7 @@ export class RequestExecutor {
           request: { method: request.method, url: request.url.raw, headers: [] },
           error: {
             kind: 'script',
-            message: maskSecrets(
-              `Pre-request script error in ${scripted.place}: ${scripted.message}`,
-              secrets,
-            ),
+            message: mask(`Pre-request script error in ${scripted.place}: ${scripted.message}`),
             hint: 'Fix the script in the Scripts tab, or turn off script execution for this project in Settings.',
           },
           warnings: [],
@@ -300,13 +296,15 @@ async function runTests(
   secrets: readonly string[],
 ): Promise<TestRun | undefined> {
   if (!ctx.tests || ctx.tests.scripts.length === 0) return undefined;
-  const mask = (text: string) => maskSecrets(text, secrets);
-  const { run, writes, logs } = await runTestScripts(ctx.tests.runner, ctx.tests.scripts, {
+  const { run, writes, logs, written } = await runTestScripts(ctx.tests.runner, ctx.tests.scripts, {
     request,
     response,
     scopes: ctx.scopes ?? EMPTY_SCOPES,
     requestName: ctx.tests.requestName,
   });
+  // Scripts can print any variable, not only those the request used.
+  const all = [...secrets, ...scriptSecrets(ctx.scopes, written)];
+  const mask = (text: string) => maskScriptText(text, all);
   ctx.tests.onWrites?.(writes);
   ctx.tests.onLogs?.(logs.map((entry) => ({ ...entry, message: mask(entry.message) })));
   return {

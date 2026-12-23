@@ -74,8 +74,9 @@ jobs:
           fi
           echo "VERSION=$version" >> "$GITHUB_ENV"
 
-      # Signing hooks (D-11): used when the secrets exist, otherwise an unsigned build with a
-      # warning (docs/release-checklist.md explains how to open unsigned builds).
+      # Signing hooks (D-11): used when the secrets exist, otherwise a build without a certificate
+      # and a warning (docs/release-checklist.md explains how to open those). On macOS that build is
+      # still signed ad hoc (`signingIdentity` in tauri.conf.json).
       - name: macOS signing
         if: runner.os == 'macOS'
         env:
@@ -87,7 +88,7 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           if [ -z "$APPLE_CERTIFICATE" ] || [ -z "$APPLE_SIGNING_IDENTITY" ]; then
-            echo "::warning::macOS signing secrets are not set: the app is unsigned and not notarized."
+            echo "::warning::macOS signing secrets are not set: the app is only signed ad hoc and not notarized."
             exit 0
           fi
           # Tauri imports the certificate, signs, and notarizes when these are set.
@@ -173,6 +174,8 @@ jobs:
         run: |
           dmg=$(ls "$BUNDLE_DIR"/dmg/*.dmg)
           hdiutil attach -nobrowse -readonly -mountpoint /tmp/pigeon-dmg "$dmg"
+          # Without a valid signature macOS forgets the folder access people allow.
+          codesign --verify --deep --strict --verbose=2 /tmp/pigeon-dmg/Pigeon.app
           /tmp/pigeon-dmg/Pigeon.app/Contents/MacOS/pigeon --smoke --timing | tee smoke.log
           hdiutil detach /tmp/pigeon-dmg
           grep -qx 'smoke-ok' smoke.log

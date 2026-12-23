@@ -169,6 +169,157 @@ describe('pre-request scripts in a send', () => {
     ]);
   });
 
+  it('gives scripts the name of the selected environment, or undefined without one', async () => {
+    const run = (layers: ReturnType<typeof scopes>['layers']) =>
+      runPreRequestScripts(
+        runner,
+        [
+          { place: 'collection API', code: 'console.log(pm.environment.name)' },
+          { place: 'this request', code: 'console.log(pm.environment.name)' },
+        ],
+        { request: createRequest(), scopes: { layers }, requestName: 'X' },
+      );
+    const all = scopes().layers;
+    expect((await run(all)).logs.map((l) => l.message)).toEqual(['Dev', 'Dev']);
+    const none = await run(all.filter((l) => l.kind !== 'environment'));
+    expect(none.logs.map((l) => l.message)).toEqual(['undefined', 'undefined']);
+  });
+
+  it('replaceIn generates dynamic variables, so a script can keep one id', async () => {
+    const result = await evaluate(`
+      pm.environment.set('id', pm.variables.replaceIn('{{$guid}}'));
+      console.log(pm.variables.replaceIn('{{a}} {{$timestamp}} {{$nope}} {{nope}}'));
+      console.log(typeof __dynamic);
+    `);
+    expect(result.ok && result.state.writes[0]?.value).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-/);
+    expect(result.logs[0]?.message).toMatch(/^env \d{10} \{\{\$nope\}\} \{\{nope\}\}$/);
+    expect(result.logs[1]?.message).toBe('undefined');
+  });
+
+  it('replaceIn still finds a variable whose own name starts with $', async () => {
+    const result = await evaluate(`
+      pm.variables.set('$x', 'saved');
+      console.log(pm.variables.replaceIn('{{$x}} {{$nope}}'));
+    `);
+    expect(result.logs.map((l) => l.message)).toEqual(['saved {{$nope}}']);
+  });
+
+  it('prints the variables of a scope', async () => {
+    const result = await evaluate('console.log(pm.environment); console.log(pm.globals);');
+    expect(result.logs.map((l) => l.message)).toEqual([
+      '{"values":[{"key":"a","value":"env"}]}',
+      '{"values":[{"key":"c","value":"glob"}]}',
+    ]);
+  });
+
+  it('masks every secret a script prints, also ones the request does not use', async () => {
+    const layers = [
+      scopeLayer('environment', 'Dev', 'env:dev', [
+        { key: 'token', value: 'top-"secret"-token', type: 'secret', enabled: true },
+      ]),
+    ];
+    const logs: string[] = [];
+    const scripts = [{ place: 'this request', code: 'console.log(pm.environment)' }];
+    const onLogs = (entries: Array<{ message: string }>) =>
+      logs.push(...entries.map((e) => e.message));
+    const transport = new MockTransport().on({ url: /./ }, () => ({ body: 'ok' }));
+    const request = createRequest({
+      url: { raw: 'https://api.test/', query: [], pathVariables: [], extra: {} },
+    });
+    await new RequestExecutor(transport).execute(
+      request,
+      createExecutionContext({
+        capabilities: MEMORY_CAPABILITIES,
+        scopes: { layers },
+        preRequest: { runner, scripts, requestName: 'X', onLogs },
+        tests: { runner, scripts, requestName: 'X', onLogs },
+      }),
+    );
+    expect(logs).toHaveLength(2);
+    for (const log of logs) {
+      expect(log).toContain('"name":"Dev"');
+      expect(log).toContain('"key":"token"');
+      expect(log).not.toContain('secret');
+    }
+  });
+
+  /** Sends a request whose scripts can read the secret `token`; everything they show. */
+  async function shown(code: string, listen: 'preRequest' | 'tests' = 'preRequest') {
+    const out: string[] = [];
+    const executor = new RequestExecutor(new MockTransport().on({ url: /./ }, () => ({})));
+    const result = await executor.execute(
+      createRequest({ url: { raw: 'https://api.test/', query: [], pathVariables: [], extra: {} } }),
+      createExecutionContext({
+        capabilities: MEMORY_CAPABILITIES,
+        scopes: scopes(),
+        [listen]: {
+          runner,
+          scripts: [{ place: 'this request', code }],
+          requestName: 'X',
+          onLogs: (entries: Array<{ message: string }>) =>
+            out.push(...entries.map((e) => e.message)),
+        },
+      }),
+    );
+    out.push(
+      result.error?.message ?? '',
+      ...(result.tests?.results ?? []).map((t) => t.message ?? ''),
+    );
+    return out.join('\n');
+  }
+
+  it.each(['preRequest', 'tests'] as const)(
+    'masks new values a script gives a secret variable (%s)',
+    async (listen) => {
+      const text = await shown(
+        `pm.environment.set('token', 'first-new-value');
+         console.log(pm.environment);
+         pm.environment.unset('token');
+         pm.environment.set('token', 'second "quoted" value');
+         console.log(pm.environment, pm.environment.get('token'));
+         pm.environment.set('ts', 'not-a-secret');
+         console.log(pm.environment.get('ts'));
+         throw new Error('failed with ' + pm.environment.get('token'));`,
+        listen,
+      );
+      expect(text).not.toMatch(/first-new|second|quoted/);
+      expect(text).toContain('not-a-secret');
+      expect(text).toContain('failed with ••••••');
+    },
+  );
+
+  it('keeps a variable secret when a script unsets and sets it again', async () => {
+    const outcome = await runPreRequestScripts(
+      runner,
+      [
+        {
+          place: 'this request',
+          code: "pm.environment.unset('token'); pm.environment.set('token', 'new-value');",
+        },
+      ],
+      { request: createRequest(), scopes: scopes(), requestName: 'X' },
+    );
+    expect(outcome.ok && outcome.scopes.layers[0]?.values.get('token')).toMatchObject({
+      value: 'new-value',
+      secret: true,
+    });
+  });
+
+  it('masks a secret that a length limit cuts in two', async () => {
+    const log = await shown(`console.log('x'.repeat(9992) + pm.environment.get('token'));`);
+    expect(log).toContain('xxx••••••');
+    expect(log).not.toContain('top-');
+
+    const assertion = await shown(
+      `pm.test('t', function () {
+         pm.expect({ pad: 'x'.repeat(170), token: pm.environment.get('token') }).to.equal(1);
+       });`,
+      'tests',
+    );
+    expect(assertion).toContain('••••••...');
+    expect(assertion).not.toContain('top-');
+  });
+
   it('a failing script names its place, stops the send and keeps earlier logs', async () => {
     const transport = new MockTransport().on({ url: /./ }, { body: 'ok' });
     const result = await new RequestExecutor(transport).execute(

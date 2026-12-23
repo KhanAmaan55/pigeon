@@ -6,6 +6,21 @@ All notable changes to Pigeon are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Scripts can read `pm.environment.name`; it was always `undefined`, even with an environment
+  selected. `console.log` shows `undefined` instead of an empty line,
+  and `console.log(pm.environment)` its name and variables instead of `{}`.
+- `pm.variables.replaceIn('{{$guid}}')` and the other dynamic variables generate a value in
+  scripts instead of staying as typed.
+- `pm.environment.set` (also collection variables and globals) adds a variable that doesn't exist
+  yet, with an empty shared value; before, later requests could not use it.
+- Script output masks every secret variable, not only those the request used, including values a
+  script gives them and secrets that a length limit cuts in two.
+- When saving fails, edits saved at the same time are no longer lost.
+- macOS remembers the access you allow to Desktop, Documents and other protected folders, instead
+  of asking again whenever you switch back to Pigeon. It may still ask once after an update.
+
 ## [1.1.0] - 2026-12-18
 
 ### Added

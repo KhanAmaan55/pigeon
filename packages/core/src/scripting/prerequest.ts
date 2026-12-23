@@ -19,6 +19,7 @@ import type {
   ScriptScope,
   ScriptState,
   ScriptVariables,
+  ScriptWrite,
 } from './types';
 
 export interface ScriptSource {
@@ -67,8 +68,16 @@ export type PreRequestOutcome =
       scopes: VariableScopes;
       writes: CurrentValueWrite[];
       logs: ConsoleEntry[];
+      /** Every value the scripts wrote, for masking what they show (`scriptSecrets`). */
+      written: ScriptWrite[];
     }
-  | { ok: false; place: string; message: string; logs: ConsoleEntry[] };
+  | {
+      ok: false;
+      place: string;
+      message: string;
+      logs: ConsoleEntry[];
+      written: ScriptWrite[];
+    };
 
 const LAYER_OF: Record<ScriptScope, 'environment' | 'collection' | 'globals'> = {
   environment: 'environment',
@@ -89,8 +98,10 @@ export function scriptVariables(scopes: VariableScopes): ScriptVariables {
     if (layer.kind !== 'folder') continue;
     for (const [key, v] of layer.values) folders[key] = v.value;
   }
+  const environment = scopes.layers.find((l) => l.kind === 'environment');
   return {
     environment: layerRecord(scopes, 'environment'),
+    ...(environment ? { environmentName: environment.name } : {}),
     collection: layerRecord(scopes, 'collection') ?? {},
     folders,
     globals: layerRecord(scopes, 'globals') ?? {},
@@ -140,6 +151,23 @@ function applyRequest(request: Request, changed: ScriptState['request']): Reques
   };
 }
 
+/**
+ * Every secret value scripts could show, also as it looks inside printed JSON: those they can
+ * read in `scopes` and those they `written` to secret variables, overwritten ones included.
+ */
+export function scriptSecrets(
+  scopes: VariableScopes | undefined,
+  written: readonly ScriptWrite[],
+): string[] {
+  const layers = scopes?.layers ?? [];
+  const isSecret = (write: ScriptWrite) =>
+    layers.some((l) => l.kind === LAYER_OF[write.scope] && l.values.get(write.key)?.secret);
+  return [
+    ...layers.flatMap((l) => [...l.values.values()].filter((v) => v.secret).map((v) => v.value)),
+    ...written.flatMap((write) => (write.value !== null && isSecret(write) ? [write.value] : [])),
+  ].flatMap((value) => [value, JSON.stringify(value).slice(1, -1)]);
+}
+
 /** `scopes` with the script's writes and its request-local variables (on top). */
 export function applyScopes(
   scopes: VariableScopes,
@@ -158,10 +186,10 @@ export function applyScopes(
     if (!layer) continue;
     if (write.value === null) layer.values.delete(write.key);
     else {
-      const before = layer.values.get(write.key);
       const value: ScopedValue = {
         value: write.value,
-        secret: before?.secret ?? false,
+        // As it was before the scripts: unsetting a secret first does not make it public.
+        secret: scopes.layers.find((l) => l.kind === kind)?.values.get(write.key)?.secret ?? false,
         scope: layer.kind,
         scopeName: layer.name,
         scopeKey: layer.key,
@@ -214,7 +242,8 @@ export async function runPreRequestScripts(
         source: script.place,
         at: Date.now(),
       });
-      return { ok: false, place: script.place, message: result.message, logs };
+      const written = result.writes ?? state.writes;
+      return { ok: false, place: script.place, message: result.message, logs, written };
     }
     state = result.state;
   }
@@ -225,5 +254,6 @@ export async function runPreRequestScripts(
     scopes,
     writes: persisted,
     logs,
+    written: state.writes,
   };
 }
