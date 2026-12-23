@@ -104,6 +104,8 @@ export type ScriptRunOutput =
       reason: 'error' | 'timeout' | 'memory';
       message: string;
       logs: Array<Omit<ConsoleEntry, 'source'>>;
+      /** Writes before it failed: not applied, but `message` and `logs` can show their values. */
+      writes?: ScriptWrite[];
     };
 
 /** Runs one script. Implementations: QuickJS in Node (`createQuickJsRunner`) or in a Worker. */

@@ -9,7 +9,13 @@ import type { InterruptHandler, QuickJSWASMModule } from 'quickjs-emscripten-cor
 
 import { DEFAULT_GENERATORS, dynamicValue } from '../variables/resolve';
 import { PRELUDE } from './prelude';
-import type { ScriptRunInput, ScriptRunner, ScriptRunOutput, ScriptState } from './types';
+import type {
+  ScriptRunInput,
+  ScriptRunner,
+  ScriptRunOutput,
+  ScriptState,
+  ScriptWrite,
+} from './types';
 import { SCRIPT_MEMORY_BYTES, SCRIPT_TIMEOUT_MS } from './types';
 
 type Deadline = (ms: number) => InterruptHandler;
@@ -29,6 +35,8 @@ function load(): Promise<{ quickjs: QuickJSWASMModule; deadline: Deadline }> {
   return loading;
 }
 
+type Output = { logs: ScriptRunOutput['logs']; writes: ScriptWrite[] };
+
 interface Dumped {
   name?: string;
   message?: string;
@@ -45,7 +53,7 @@ export function createQuickJsRunner(): ScriptRunner {
       runtime.setMaxStackSize(1024 * 1024);
       runtime.setInterruptHandler(deadline(Date.now() + timeoutMs));
       const vm = runtime.newContext();
-      let logs: ScriptRunOutput['logs'] = [];
+      let output: Output = { logs: [], writes: [] };
       const evaluate = (
         code: string,
         file: string,
@@ -63,13 +71,14 @@ export function createQuickJsRunner(): ScriptRunner {
         result.value.dispose();
         return { ok: true, value };
       };
-      const readLogs = () => {
+      // Read together: logs without the writes could not be masked.
+      const readOutput = () => {
         const dumped = evaluate(
-          'JSON.stringify(typeof __logs === "undefined" ? [] : __logs)',
-          'logs.js',
+          'JSON.stringify({ logs: __logs, writes: __state.writes })',
+          'output.js',
         );
         if (dumped.ok && typeof dumped.value === 'string')
-          logs = JSON.parse(dumped.value) as typeof logs;
+          output = JSON.parse(dumped.value) as Output;
       };
       try {
         const dynamic = vm.newFunction('__dynamic', (name) => {
@@ -82,22 +91,22 @@ export function createQuickJsRunner(): ScriptRunner {
           `var __state = ${JSON.stringify(input.state)};\n${PRELUDE}`,
           'prelude.js',
         );
-        if (!setup.ok) return failure(setup.error, logs, timeoutMs);
+        if (!setup.ok) return failure(setup.error, output, timeoutMs);
         // A function body, as in Postman (a top-level `return` ends the script).
         const ran = evaluate(`(function () {\n${input.code}\n})();`, 'script.js');
         // The deadline has passed after a timeout: reading the results must not be interrupted.
         runtime.removeInterruptHandler();
-        readLogs();
-        if (!ran.ok) return failure(ran.error, logs, timeoutMs);
+        readOutput();
+        if (!ran.ok) return failure(ran.error, output, timeoutMs);
         const out = evaluate('JSON.stringify(__state)', 'state.js');
         if (!out.ok || typeof out.value !== 'string') {
           return failure(
             out.ok ? { message: 'The script state could not be read' } : out.error,
-            logs,
+            output,
             timeoutMs,
           );
         }
-        return { ok: true, state: JSON.parse(out.value) as ScriptState, logs };
+        return { ok: true, state: JSON.parse(out.value) as ScriptState, logs: output.logs };
       } finally {
         vm.dispose();
         runtime.dispose();
@@ -106,19 +115,19 @@ export function createQuickJsRunner(): ScriptRunner {
   };
 }
 
-function failure(error: Dumped, logs: ScriptRunOutput['logs'], timeoutMs: number): ScriptRunOutput {
+function failure(error: Dumped, output: Output, timeoutMs: number): ScriptRunOutput {
   const message = error.message ?? String(error);
   if (/interrupted/i.test(message)) {
     return {
       ok: false,
       reason: 'timeout',
       message: `The script did not finish within ${timeoutMs / 1000} s and was stopped.`,
-      logs,
+      ...output,
     };
   }
   if (/out of memory/i.test(message)) {
-    return { ok: false, reason: 'memory', message: 'The script ran out of memory.', logs };
+    return { ok: false, reason: 'memory', message: 'The script ran out of memory.', ...output };
   }
   const name = error.name && error.name !== 'Error' ? `${error.name}: ` : '';
-  return { ok: false, reason: 'error', message: `${name}${message}`, logs };
+  return { ok: false, reason: 'error', message: `${name}${message}`, ...output };
 }

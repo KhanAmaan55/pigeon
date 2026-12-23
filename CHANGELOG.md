@@ -15,7 +15,8 @@ All notable changes to Pigeon are listed here. The format follows
   scripts instead of staying as typed.
 - `pm.environment.set` (also collection variables and globals) adds a variable that doesn't exist
   yet, with an empty shared value; before, later requests could not use it.
-- Test script output masks every secret variable, not only those the request used.
+- Script output masks every secret variable, not only those the request used, including values a
+  script gives them and secrets that a length limit cuts in two.
 - When saving fails, edits saved at the same time are no longer lost.
 - macOS remembers the access you allow to Desktop, Documents and other protected folders, instead
   of asking again whenever you switch back to Pigeon. It may still ask once after an update.

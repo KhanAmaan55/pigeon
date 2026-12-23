@@ -1,3 +1,5 @@
+import { TEXT_CUT } from '../execution/mask';
+
 /**
  * The `pm` subset inside the sandbox (docs/compatibility.md): plain JavaScript evaluated
  * before the user's script. It works on `__state` (JSON from the host) and collects `console`
@@ -13,6 +15,8 @@ var __logs = [];
   // Host function: the value of a dynamic variable ('$guid', …), undefined for other names.
   var dynamic = globalThis.__dynamic;
   delete globalThis.__dynamic;
+  // The host masks secrets after this; the mark tells it where one may have been cut in two.
+  function cut(text, length) { return text.slice(0, length) + ${JSON.stringify(TEXT_CUT)}; }
   // What console.log and JSON.stringify show of a scope: its variables, not its methods.
   function variableList(map) { return Object.keys(map).map(function (key) { return { key: key, value: map[key] }; }); }
   function str(value) {
@@ -163,7 +167,7 @@ var __logs = [];
     if (typeof value === 'string') return "'" + value + "'";
     if (value === undefined) return 'undefined';
     if (typeof value === 'number' || typeof value === 'boolean' || value === null) return String(value);
-    try { var json = JSON.stringify(value); return json.length > 200 ? json.slice(0, 197) + '...' : json; } catch (e) { return String(value); }
+    try { var json = JSON.stringify(value); return json.length > 200 ? cut(json, 197) + '...' : json; } catch (e) { return String(value); }
   }
   function typeOf(value) {
     if (value === null) return 'null';
@@ -361,7 +365,8 @@ var __logs = [];
   function logger(level) {
     return function () {
       if (__logs.length >= 200) return;
-      __logs.push({ level: level, message: format(arguments).slice(0, 10000), at: Date.now() });
+      var message = format(arguments);
+      __logs.push({ level: level, message: message.length > 10000 ? cut(message, 10000) : message, at: Date.now() });
     };
   }
   globalThis.pm = pm;

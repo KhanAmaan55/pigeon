@@ -10,7 +10,7 @@ import type { NormalizedResponse } from '../execution/types';
 import type { VariableScopes } from '../variables/scopes';
 import type { CurrentValueWrite, ScriptSource } from './prerequest';
 import { applyScopes, scriptRequest, scriptVariables } from './prerequest';
-import type { ConsoleEntry, ScriptRunner, ScriptState, TestResult } from './types';
+import type { ConsoleEntry, ScriptRunner, ScriptState, ScriptWrite, TestResult } from './types';
 import { MAX_SCRIPT_BODY } from './types';
 
 export interface TestCounts {
@@ -59,7 +59,13 @@ export async function runTestScripts(
     scopes: VariableScopes;
     requestName: string;
   },
-): Promise<{ run: TestRun; writes: CurrentValueWrite[]; logs: ConsoleEntry[] }> {
+): Promise<{
+  run: TestRun;
+  writes: CurrentValueWrite[];
+  logs: ConsoleEntry[];
+  /** Every value the scripts wrote, failed ones included, for masking (`scriptSecrets`). */
+  written: ScriptWrite[];
+}> {
   let state: ScriptState = {
     request: scriptRequest(input.request),
     response: scriptResponse(input.response),
@@ -70,9 +76,11 @@ export async function runTestScripts(
   };
   const results: TestResult[] = [];
   const logs: ConsoleEntry[] = [];
+  const written: ScriptWrite[] = [];
   for (const script of scripts) {
     const output = await runner.run({ code: script.code, state: { ...state, tests: [] } });
     logs.push(...output.logs.map((entry) => ({ ...entry, source: script.place })));
+    written.push(...((output.ok ? output.state.writes : output.writes) ?? []));
     if (output.ok) {
       results.push(...(output.state.tests ?? []).map((t) => ({ ...t, place: script.place })));
       state = output.state;
@@ -87,5 +95,5 @@ export async function runTestScripts(
     }
   }
   const { persisted } = applyScopes(input.scopes, state.variables, state.writes);
-  return { run: { results, counts: countTests(results) }, writes: persisted, logs };
+  return { run: { results, counts: countTests(results) }, writes: persisted, logs, written };
 }
