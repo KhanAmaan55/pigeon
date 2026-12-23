@@ -122,6 +122,10 @@ jobs:
         run: cargo test --locked --manifest-path "$TAURI_DIR/Cargo.toml"
       - name: tauri build (unsigned)
         run: pnpm --filter @pigeon/desktop build
+      # Without a valid signature macOS forgets the folder access people allow.
+      - name: Verify the app signature (macOS)
+        if: runner.os == 'macOS'
+        run: codesign --verify --deep --strict --verbose=2 "$TAURI_DIR/target/release/bundle/macos/Pigeon.app"
       - name: Smoke launch
         working-directory: ${{ env.TAURI_DIR }}/target/release
         run: |
