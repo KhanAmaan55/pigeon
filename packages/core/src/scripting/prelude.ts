@@ -134,7 +134,8 @@ var __logs = [];
     replaceIn: function (template) {
       return String(template).replace(/\{\{([^{}]+)\}\}/g, function (all, name) {
         var key = name.trim();
-        var value = key.charAt(0) === '$' ? dynamic(key) : lookup(key);
+        var value = key.charAt(0) === '$' ? dynamic(key) : undefined;
+        if (value === undefined) value = lookup(key);
         return value === undefined ? all : value;
       });
     }

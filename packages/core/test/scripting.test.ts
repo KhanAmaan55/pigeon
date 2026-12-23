@@ -196,6 +196,14 @@ describe('pre-request scripts in a send', () => {
     expect(result.logs[1]?.message).toBe('undefined');
   });
 
+  it('replaceIn still finds a variable whose own name starts with $', async () => {
+    const result = await evaluate(`
+      pm.variables.set('$x', 'saved');
+      console.log(pm.variables.replaceIn('{{$x}} {{$nope}}'));
+    `);
+    expect(result.logs.map((l) => l.message)).toEqual(['saved {{$nope}}']);
+  });
+
   it('prints the variables of a scope', async () => {
     const result = await evaluate('console.log(pm.environment); console.log(pm.globals);');
     expect(result.logs.map((l) => l.message)).toEqual([
